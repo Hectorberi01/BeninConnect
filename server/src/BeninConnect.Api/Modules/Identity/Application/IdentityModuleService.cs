@@ -1,15 +1,13 @@
-using BeninConnect.Modules.Identity.Application;
 using BeninConnect.Modules.Identity.Contracts;
 using BeninConnect.Modules.Identity.Domain;
-using BeninConnect.Modules.Identity.Infrastructure.Persistence;
 using BeninConnect.Shared.Application;
 using BeninConnect.Shared.Domain;
 using Microsoft.EntityFrameworkCore;
 
-namespace BeninConnect.Modules.Identity.Infrastructure;
+namespace BeninConnect.Modules.Identity.Application;
 
 /// <summary>Implémentation du contrat public (appel direct en monolithe, client HTTP/gRPC après découpage).</summary>
-public sealed class IdentityModuleService(IdentityDbContext db, TimeProvider clock, IPasswordHasher hasher, IEmailSender email, UserViews views)
+public sealed class IdentityModuleService(IIdentityDb db, TimeProvider clock, IPasswordHasher hasher, IEmailSender email, UserViews views)
     : IIdentityModule, IModuleStatistics
 {
     public async Task<bool> SendEmailAsync(Guid userId, string subject, string textBody, CancellationToken ct)

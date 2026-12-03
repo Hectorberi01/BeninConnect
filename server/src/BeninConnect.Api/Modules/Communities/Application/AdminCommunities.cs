@@ -17,9 +17,7 @@ public sealed record GetAdminCommunitiesQuery(string? Search) : IQuery<IReadOnly
 
 public sealed record DeleteCommunityCommand(Guid Id) : ICommand<bool>;
 
-public sealed class AdminCommunityHandlers(ICommunitiesDb db, IIdentityModule identity, IFeedModule feed, IAdminSession admin, IEventBus bus) :
-    IRequestHandler<GetAdminCommunitiesQuery, IReadOnlyList<AdminCommunityDto>>,
-    IRequestHandler<DeleteCommunityCommand, bool>
+public sealed class GetAdminCommunitiesHandler(ICommunitiesDb db, IIdentityModule identity, IFeedModule feed) : IRequestHandler<GetAdminCommunitiesQuery, IReadOnlyList<AdminCommunityDto>>
 {
     public async Task<IReadOnlyList<AdminCommunityDto>> Handle(GetAdminCommunitiesQuery request, CancellationToken ct)
     {
@@ -37,7 +35,10 @@ public sealed class AdminCommunityHandlers(ICommunitiesDb db, IIdentityModule id
         return list.Select(c => new AdminCommunityDto(c.Id, c.Name, c.Category, c.City, c.Country, c.Visibility,
             owners.GetValueOrDefault(c.OwnerId) ?? "—", c.Members, posts.GetValueOrDefault(c.Id), c.Requests, c.CreatedAt)).ToList();
     }
+}
 
+public sealed class DeleteCommunityHandler(ICommunitiesDb db, IAdminSession admin, IEventBus bus) : IRequestHandler<DeleteCommunityCommand, bool>
+{
     public async Task<bool> Handle(DeleteCommunityCommand request, CancellationToken ct)
     {
         var community = await db.Communities.FirstOrDefaultAsync(c => c.Id == request.Id, ct) ?? throw new NotFoundException("Communauté");

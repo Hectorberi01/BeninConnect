@@ -38,13 +38,7 @@ public sealed record DeleteNotificationCommand(Guid Id) : ICommand<CountDto>;
 /// <summary>Supprime toutes mes notifications (ou celles d'une catégorie).</summary>
 public sealed record ClearNotificationsCommand(NotificationCategory? Category) : ICommand<CountDto>;
 
-public sealed class NotificationHandlers(INotificationsDb db, ICurrentUser me) :
-    IRequestHandler<GetNotificationsQuery, IReadOnlyList<NotificationDto>>,
-    IRequestHandler<GetUnreadNotificationCountQuery, CountDto>,
-    IRequestHandler<MarkNotificationReadCommand, NotificationDto>,
-    IRequestHandler<MarkAllNotificationsReadCommand, CountDto>,
-    IRequestHandler<DeleteNotificationCommand, CountDto>,
-    IRequestHandler<ClearNotificationsCommand, CountDto>
+public sealed class GetNotificationsHandler(INotificationsDb db, ICurrentUser me) : IRequestHandler<GetNotificationsQuery, IReadOnlyList<NotificationDto>>
 {
     public async Task<IReadOnlyList<NotificationDto>> Handle(GetNotificationsQuery request, CancellationToken ct)
     {
@@ -56,10 +50,16 @@ public sealed class NotificationHandlers(INotificationsDb db, ICurrentUser me) :
 
         return (await query.OrderByDescending(n => n.CreatedAt).Take(100).ToListAsync(ct)).Select(n => n.ToDto()).ToList();
     }
+}
 
+public sealed class GetUnreadNotificationCountHandler(INotificationsDb db, ICurrentUser me) : IRequestHandler<GetUnreadNotificationCountQuery, CountDto>
+{
     public async Task<CountDto> Handle(GetUnreadNotificationCountQuery request, CancellationToken ct) =>
         new(await db.Notifications.CountAsync(n => n.UserId == me.Id && !n.IsRead, ct));
+}
 
+public sealed class MarkNotificationReadHandler(INotificationsDb db, ICurrentUser me) : IRequestHandler<MarkNotificationReadCommand, NotificationDto>
+{
     public async Task<NotificationDto> Handle(MarkNotificationReadCommand request, CancellationToken ct)
     {
         var notification = await db.Notifications.FirstOrDefaultAsync(n => n.Id == request.Id && n.UserId == me.Id, ct)
@@ -68,7 +68,10 @@ public sealed class NotificationHandlers(INotificationsDb db, ICurrentUser me) :
         await db.SaveChangesAsync(ct);
         return notification.ToDto();
     }
+}
 
+public sealed class MarkAllNotificationsReadHandler(INotificationsDb db, ICurrentUser me) : IRequestHandler<MarkAllNotificationsReadCommand, CountDto>
+{
     public async Task<CountDto> Handle(MarkAllNotificationsReadCommand request, CancellationToken ct)
     {
         var unread = await db.Notifications.Where(n => n.UserId == me.Id && !n.IsRead).ToListAsync(ct);
@@ -80,13 +83,19 @@ public sealed class NotificationHandlers(INotificationsDb db, ICurrentUser me) :
         await db.SaveChangesAsync(ct);
         return new CountDto(unread.Count);
     }
+}
 
+public sealed class DeleteNotificationHandler(INotificationsDb db, ICurrentUser me) : IRequestHandler<DeleteNotificationCommand, CountDto>
+{
     public async Task<CountDto> Handle(DeleteNotificationCommand request, CancellationToken ct)
     {
         var deleted = await db.Notifications.Where(n => n.Id == request.Id && n.UserId == me.Id).ExecuteDeleteAsync(ct);
         return deleted == 0 ? throw new NotFoundException("Notification") : new CountDto(deleted);
     }
+}
 
+public sealed class ClearNotificationsHandler(INotificationsDb db, ICurrentUser me) : IRequestHandler<ClearNotificationsCommand, CountDto>
+{
     public async Task<CountDto> Handle(ClearNotificationsCommand request, CancellationToken ct)
     {
         var query = db.Notifications.Where(n => n.UserId == me.Id);

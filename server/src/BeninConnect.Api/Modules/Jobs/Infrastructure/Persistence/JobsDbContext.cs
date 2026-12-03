@@ -26,6 +26,7 @@ public sealed class JobsDbContext(DbContextOptions<JobsDbContext> options) : Mod
         base.OnModelCreating(b);
         b.Entity<JobOffer>(e =>
         {
+            e.HasRowVersion();
             e.ToTable("imported_job_offers");
             e.HasKey(x => x.Id);
             e.Property(x => x.Id).ValueGeneratedNever();
@@ -80,6 +81,7 @@ public sealed class JobsDbContext(DbContextOptions<JobsDbContext> options) : Mod
         var json = new JsonSerializerOptions(JsonSerializerDefaults.Web);
         b.Entity<JobSourceConfig>(e =>
         {
+            e.HasRowVersion();
             e.ToTable("sources");
             e.HasKey(x => x.Source);
             e.Property(x => x.ClientId).HasMaxLength(200);
@@ -96,6 +98,7 @@ public sealed class JobsDbContext(DbContextOptions<JobsDbContext> options) : Mod
 
         b.Entity<JobSettings>(e =>
         {
+            e.HasRowVersion();
             e.ToTable("settings");
             e.HasKey(x => x.Id);
             e.Property(x => x.Id).ValueGeneratedNever();

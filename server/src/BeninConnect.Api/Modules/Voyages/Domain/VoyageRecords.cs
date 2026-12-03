@@ -143,10 +143,6 @@ public sealed class RouteAlert
 /// <summary>Signalement d'un trajet, d'une réservation ou d'un avis (un par membre et par cible).</summary>
 public sealed class TripReport
 {
-    private TripReport()
-    {
-    }
-
     public Guid Id { get; private set; }
     public VoyageReportTarget TargetType { get; private set; }
     public Guid TargetId { get; private set; }
@@ -155,8 +151,13 @@ public sealed class TripReport
     public DateTimeOffset CreatedAt { get; private set; }
     public bool Handled { get; private set; }
     public string? Decision { get; private set; }
-
-    public static TripReport Create(VoyageReportTarget target, Guid targetId, Guid authorId, string reason, DateTimeOffset now) =>
+    private TripReport() { }
+    public static TripReport Create(
+        VoyageReportTarget target, 
+        Guid targetId, 
+        Guid authorId, 
+        string reason, 
+        DateTimeOffset now) =>
         new()
         {
             Id = Guid.CreateVersion7(now),
@@ -181,18 +182,13 @@ public sealed class TripReport
 public sealed class VoyagesSettings
 {
     public const int SingletonId = 1;
-
-    private VoyagesSettings()
-    {
-    }
-
     public int Id { get; private set; }
     public bool Enabled { get; private set; }
     public DateTimeOffset? UpdatedAt { get; private set; }
     public string? UpdatedBy { get; private set; }
-
+    
+    private VoyagesSettings() { }
     public static VoyagesSettings CreateDefault() => new() { Id = SingletonId };
-
     public void SetEnabled(bool enabled, string adminName, DateTimeOffset now)
     {
         Enabled = enabled;

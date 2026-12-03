@@ -10,13 +10,14 @@ public sealed record GetPrivacyQuery : IQuery<PrivacySettingsDto>;
 
 public sealed record UpdatePrivacyCommand(bool PrivateProfile, bool ShowCity, bool AllowMessages) : ICommand<PrivacySettingsDto>;
 
-public sealed class PrivacyHandlers(IIdentityDb db, ICurrentUser me) :
-    IRequestHandler<GetPrivacyQuery, PrivacySettingsDto>,
-    IRequestHandler<UpdatePrivacyCommand, PrivacySettingsDto>
+public sealed class GetPrivacyHandler(IIdentityDb db, ICurrentUser me) : IRequestHandler<GetPrivacyQuery, PrivacySettingsDto>
 {
     public async Task<PrivacySettingsDto> Handle(GetPrivacyQuery request, CancellationToken ct) =>
         (await db.Users.AsNoTracking().FirstOrDefaultAsync(u => u.Id == me.Id, ct) ?? throw new NotFoundException("Compte")).Privacy();
+}
 
+public sealed class UpdatePrivacyHandler(IIdentityDb db, ICurrentUser me) : IRequestHandler<UpdatePrivacyCommand, PrivacySettingsDto>
+{
     public async Task<PrivacySettingsDto> Handle(UpdatePrivacyCommand request, CancellationToken ct)
     {
         var user = await db.Users.FindAsync([me.Id], ct) ?? throw new NotFoundException("Compte");

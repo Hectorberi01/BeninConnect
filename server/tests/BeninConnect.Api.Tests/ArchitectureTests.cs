@@ -1,4 +1,6 @@
 using System.Text.RegularExpressions;
+using BeninConnect.Modules.Identity.Contracts;
+using BeninConnect.Shared.Application;
 
 namespace BeninConnect.Api.Tests;
 
@@ -75,6 +77,17 @@ public sealed partial class ArchitectureTests
             .Where(r => r.Reference.StartsWith("Microsoft.", StringComparison.Ordinal))
             .Select(r => $"{r.File} → {r.Reference}"));
         Assert.Empty(violations.Distinct());
+    }
+
+    /// <summary>Un module qui efface des données à la suppression d'un compte les déclare aussi pour la réconciliation (identity.orphan-member-data).</summary>
+    [Fact]
+    public void Modules_erasing_member_data_declare_their_member_references()
+    {
+        static string? ModuleOf(Type t) => t.Namespace?.Split('.') is ["BeninConnect", "Modules", var module, ..] ? module : null;
+        var types = typeof(IMemberReferences).Assembly.GetTypes().Where(t => t is { IsClass: true, IsAbstract: false }).ToList();
+        var erasing = types.Where(t => typeof(IIntegrationEventHandler<MemberDeleted>).IsAssignableFrom(t)).Select(ModuleOf).Distinct();
+        var declaring = types.Where(t => typeof(IMemberReferences).IsAssignableFrom(t)).Select(ModuleOf).ToHashSet();
+        Assert.Empty(erasing.Where(m => !declaring.Contains(m)));
     }
 
     [Fact]

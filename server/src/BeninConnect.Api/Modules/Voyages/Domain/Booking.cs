@@ -2,7 +2,9 @@ using BeninConnect.Shared.Domain;
 
 namespace BeninConnect.Modules.Voyages.Domain;
 
-/// <summary>Kilos réservés par un expéditeur sur un trajet. La livraison est prouvée par un code à 6 chiffres donné par le destinataire.</summary>
+/// <summary>
+///Kilos réservés par un expéditeur sur un trajet. La livraison est prouvée par un code à 6 chiffres donné par le destinataire.
+///</summary>
 public sealed class Booking
 {
     private Booking()

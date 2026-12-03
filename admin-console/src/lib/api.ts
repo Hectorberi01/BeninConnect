@@ -72,6 +72,8 @@ export async function api<T>(path: string, init: { method?: string; body?: unkno
     // corps vide
   }
   if (response.status === 403) throw new ApiError(detail ?? "Votre rôle ne permet pas cette action.", 403)
+  // 503 : panne technique expliquée par l'API (ex. pg_dump absent)
+  if (response.status === 503 && detail) throw new ApiError(detail, 503)
   if (response.status >= 500) throw new ApiError("L'API a rencontré une erreur. Réessayez.", response.status)
   throw new ApiError(detail ?? `Requête refusée (${response.status}).`, response.status)
 }

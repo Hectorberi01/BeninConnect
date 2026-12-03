@@ -20,6 +20,8 @@ public sealed class CommunitiesModule : IModule
         services.AddModuleDbContext<CommunitiesDbContext>(builder.Configuration, Name, CommunitiesDbContext.SchemaName);
         services.AddScoped<ICommunitiesDb>(sp => sp.GetRequiredService<CommunitiesDbContext>());
         services.AddModuleHandlers("BeninConnect.Modules.Communities");
+        services.AddScoped<CommunitySupport>();
+        services.AddScoped<IMemberReferences, CommunitiesMemberReferences>();
         services.AddScoped<CommunitiesModuleService>();
         services.AddScoped<ICommunitiesModule>(sp => sp.GetRequiredService<CommunitiesModuleService>());
         services.AddScoped<IModuleStatistics>(sp => sp.GetRequiredService<CommunitiesModuleService>());

@@ -17,6 +17,7 @@ public sealed class CommunitiesDbContext(DbContextOptions<CommunitiesDbContext> 
         base.OnModelCreating(b);
         b.Entity<Community>(e =>
         {
+            e.HasRowVersion();
             e.ToTable("communities");
             e.HasKey(x => x.Id);
             e.HasIndex(x => x.Name).IsUnique();

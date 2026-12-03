@@ -57,28 +57,11 @@ public sealed record CreateEventCommand(
 
 public sealed record ToggleParticipationCommand(Guid EventId) : ICommand<ParticipationDto>;
 
-public sealed class EventHandlers(IEventsDb db, ICommunitiesModule communities, ICurrentUser me, TimeProvider clock) :
-    IRequestHandler<GetEventsQuery, IReadOnlyList<EventDto>>,
-    IRequestHandler<GetEventQuery, EventDto>,
-    IRequestHandler<GetCommunityEventsQuery, IReadOnlyList<EventDto>>,
-    IRequestHandler<GetParticipantEventsQuery, IReadOnlyList<EventDto>>,
-    IRequestHandler<GetEventCategoriesQuery, IReadOnlyList<string>>,
-    IRequestHandler<GetEventCitiesQuery, IReadOnlyList<string>>,
-    IRequestHandler<CreateEventCommand, EventDto>,
-    IRequestHandler<ToggleParticipationCommand, ParticipationDto>
+public sealed class GetEventsHandler(TimeProvider clock, EventSupport support) : IRequestHandler<GetEventsQuery, IReadOnlyList<EventDto>>
 {
-    private IQueryable<CommunityEvent> Upcoming
-    {
-        get
-        {
-            var now = clock.GetUtcNow();
-            return db.Events.AsNoTracking().Include(e => e.Participants).Where(e => e.EndsAt >= now);
-        }
-    }
-
     public async Task<IReadOnlyList<EventDto>> Handle(GetEventsQuery request, CancellationToken ct)
     {
-        var query = Upcoming;
+        var query = support.Upcoming;
         if (!string.IsNullOrWhiteSpace(request.Search))
         {
             var q = request.Search.Trim().ToLower();
@@ -108,25 +91,43 @@ public sealed class EventHandlers(IEventsDb db, ICommunitiesModule communities, 
 
         return (await query.OrderBy(e => e.StartsAt).ToListAsync(ct)).Select(e => e.ToDto()).ToList();
     }
+}
 
+public sealed class GetEventHandler(IEventsDb db) : IRequestHandler<GetEventQuery, EventDto>
+{
     public async Task<EventDto> Handle(GetEventQuery request, CancellationToken ct) =>
         (await db.Events.AsNoTracking().Include(e => e.Participants).FirstOrDefaultAsync(e => e.Id == request.Id, ct)
          ?? throw new NotFoundException("Événement")).ToDto();
+}
 
+public sealed class GetCommunityEventsHandler(EventSupport support) : IRequestHandler<GetCommunityEventsQuery, IReadOnlyList<EventDto>>
+{
     public async Task<IReadOnlyList<EventDto>> Handle(GetCommunityEventsQuery request, CancellationToken ct) =>
-        (await Upcoming.Where(e => e.CommunityId == request.CommunityId).OrderBy(e => e.StartsAt).ToListAsync(ct))
+        (await support.Upcoming.Where(e => e.CommunityId == request.CommunityId).OrderBy(e => e.StartsAt).ToListAsync(ct))
         .Select(e => e.ToDto()).ToList();
+}
 
+public sealed class GetParticipantEventsHandler(EventSupport support) : IRequestHandler<GetParticipantEventsQuery, IReadOnlyList<EventDto>>
+{
     public async Task<IReadOnlyList<EventDto>> Handle(GetParticipantEventsQuery request, CancellationToken ct) =>
-        (await Upcoming.Where(e => e.Participants.Any(p => p.UserId == request.UserId)).OrderBy(e => e.StartsAt).ToListAsync(ct))
+        (await support.Upcoming.Where(e => e.Participants.Any(p => p.UserId == request.UserId)).OrderBy(e => e.StartsAt).ToListAsync(ct))
         .Select(e => e.ToDto()).ToList();
+}
 
+public sealed class GetEventCategoriesHandler() : IRequestHandler<GetEventCategoriesQuery, IReadOnlyList<string>>
+{
     public Task<IReadOnlyList<string>> Handle(GetEventCategoriesQuery request, CancellationToken ct) =>
         Task.FromResult<IReadOnlyList<string>>(EventsCatalog.Categories);
+}
 
+public sealed class GetEventCitiesHandler(IEventsDb db) : IRequestHandler<GetEventCitiesQuery, IReadOnlyList<string>>
+{
     public async Task<IReadOnlyList<string>> Handle(GetEventCitiesQuery request, CancellationToken ct) =>
         await db.Events.AsNoTracking().Select(e => e.City).Distinct().OrderBy(c => c).ToListAsync(ct);
+}
 
+public sealed class CreateEventHandler(IEventsDb db, ICommunitiesModule communities, ICurrentUser me, TimeProvider clock) : IRequestHandler<CreateEventCommand, EventDto>
+{
     public async Task<EventDto> Handle(CreateEventCommand request, CancellationToken ct)
     {
         if (request.CommunityId is { } communityId
@@ -144,7 +145,10 @@ public sealed class EventHandlers(IEventsDb db, ICommunitiesModule communities, 
         await db.SaveChangesAsync(ct);
         return created.ToDto();
     }
+}
 
+public sealed class ToggleParticipationHandler(IEventsDb db, ICurrentUser me, TimeProvider clock) : IRequestHandler<ToggleParticipationCommand, ParticipationDto>
+{
     public async Task<ParticipationDto> Handle(ToggleParticipationCommand request, CancellationToken ct)
     {
         var ev = await db.Events.Include(e => e.Participants).FirstOrDefaultAsync(e => e.Id == request.EventId, ct)
@@ -152,5 +156,18 @@ public sealed class EventHandlers(IEventsDb db, ICommunitiesModule communities, 
         var participating = ev.ToggleParticipation(me.Id, clock.GetUtcNow());
         await db.SaveChangesAsync(ct);
         return new ParticipationDto(participating, ev.ToDto());
+    }
+}
+
+/// <summary>Outils communs aux handlers de ce cas d'usage.</summary>
+public sealed class EventSupport(IEventsDb db, TimeProvider clock)
+{
+    public IQueryable<CommunityEvent> Upcoming
+    {
+        get
+        {
+            var now = clock.GetUtcNow();
+            return db.Events.AsNoTracking().Include(e => e.Participants).Where(e => e.EndsAt >= now);
+        }
     }
 }

@@ -102,6 +102,7 @@ public sealed class VoyagesDbContext(DbContextOptions<VoyagesDbContext> options)
 
         b.Entity<VoyagesSettings>(e =>
         {
+            e.HasRowVersion();
             e.ToTable("settings");
             e.HasKey(x => x.Id);
             e.Property(x => x.Id).ValueGeneratedNever();

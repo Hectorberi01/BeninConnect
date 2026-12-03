@@ -1,7 +1,9 @@
 using System.Net;
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
+using System.Text.Json;
 using BeninConnect.Modules.Administration.Application;
+using BeninConnect.Modules.Feed.Application;
 using BeninConnect.Modules.Identity.Application;
 using BeninConnect.Modules.Notifications.Application;
 using BeninConnect.Modules.Notifications.Domain;
@@ -60,7 +62,7 @@ public sealed class BackgroundJobsTests(ApiFactory factory)
         foreach (var key in new[]
                  {
                      "administration.daily-backup", "administration.backup-verify", "administration.audit-retention", "jobs.import",
-                     "services.review-reminders", "voyages.trip-lifecycle", "notifications.purge", "identity.accounts-cleanup", "media.orphans",
+                     "services.review-reminders", "voyages.trip-lifecycle", "notifications.purge", "identity.accounts-cleanup", "identity.orphan-member-data", "media.orphans",
                  })
         {
             Assert.Contains(key, keys);
@@ -160,6 +162,37 @@ public sealed class BackgroundJobsTests(ApiFactory factory)
             Assert.False(await db.AuditEntries.AnyAsync(e => e.Id == entry.Id));
             Assert.True(await db.AuditEntries.AnyAsync(e => e.Action == "Tâche planifiée lancée manuellement")); // celle de la rétention
         }
+    }
+
+    [Fact]
+    public async Task Data_of_an_account_deleted_without_its_event_is_erased_by_reconciliation()
+    {
+        var http = factory.CreateClient();
+        var email = $"orphelin.{Guid.NewGuid():N}@exemple.test";
+        (await http.PostAsJsonAsync("api/auth/register",
+            new { firstName = "Test", lastName = "Orphelin", email, country = "Bénin", city = "Cotonou", password = "Motdepasse1" })).EnsureSuccessStatusCode();
+        var verified = await (await http.PostAsJsonAsync("api/auth/verify-email", new { email, code = "123456" }))
+            .EnsureSuccessStatusCode().Content.ReadFromJsonAsync<JsonElement>();
+        http.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", verified.GetProperty("token").GetString());
+        var memberId = verified.GetProperty("user").GetProperty("id").GetGuid();
+        (await http.PostAsJsonAsync("api/posts", new { content = "Publication d'un compte mal supprimé", visibility = "Public" })).EnsureSuccessStatusCode();
+
+        // Suppression interrompue : le compte a disparu d'Identity, MemberDeleted n'a jamais été traité
+        using (var scope = factory.Services.CreateScope())
+        {
+            await scope.ServiceProvider.GetRequiredService<IIdentityDb>().Users.Where(u => u.Id == memberId).ExecuteDeleteAsync();
+        }
+
+        var dev = await AdminAsync("dev@beninconnect.test");
+        var erased = false;
+        for (var i = 0; i < 5 && !erased; i++) // 100 comptes par passage : d'autres tests ont pu laisser des orphelins
+        {
+            Assert.Equal("Succeeded", (await RunAsync(dev, "identity.orphan-member-data")).Status);
+            using var scope = factory.Services.CreateScope();
+            erased = !await scope.ServiceProvider.GetRequiredService<IFeedDb>().Posts.AnyAsync(p => p.AuthorId == memberId);
+        }
+
+        Assert.True(erased);
     }
 
     [Fact]

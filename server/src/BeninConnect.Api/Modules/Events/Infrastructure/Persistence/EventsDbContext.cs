@@ -16,6 +16,7 @@ public sealed class EventsDbContext(DbContextOptions<EventsDbContext> options) :
         base.OnModelCreating(b);
         b.Entity<CommunityEvent>(e =>
         {
+            e.HasRowVersion();
             e.ToTable("events");
             e.HasKey(x => x.Id);
             e.Property(x => x.Title).HasMaxLength(80);

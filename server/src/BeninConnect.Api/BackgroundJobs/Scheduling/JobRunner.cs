@@ -129,7 +129,7 @@ public sealed class JobRunner(
             {
                 log.LogError(ex, "Tâche planifiée {Job} en échec", job.Key);
                 status = JobRunStatus.Failed;
-                summary = ex is DomainException or InvalidOperationException ? ex.Message : $"Erreur : {ex.Message}";
+                summary = ex is DomainException or InfrastructureException or InvalidOperationException ? ex.Message : $"Erreur : {ex.Message}";
             }
 
             var run = new JobRunDto(started, clock.GetUtcNow(), watch.ElapsedMilliseconds, status, Truncate(summary), trigger);

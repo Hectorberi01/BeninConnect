@@ -75,25 +75,11 @@ public sealed record LeaveCommunityCommand(Guid CommunityId) : ICommand<Membersh
 
 public sealed record CancelJoinRequestCommand(Guid CommunityId) : ICommand<MembershipDto>;
 
-public sealed class CommunityHandlers(ICommunitiesDb db, IIdentityModule identity, IEventBus bus, ICurrentUser me, TimeProvider clock) :
-    IRequestHandler<GetCommunitiesQuery, IReadOnlyList<CommunityDto>>,
-    IRequestHandler<GetCommunityQuery, CommunityDto>,
-    IRequestHandler<ChangeCommunityCoverCommand, CommunityDto>,
-    IRequestHandler<GetCommunitiesByIdsQuery, IReadOnlyList<CommunityDto>>,
-    IRequestHandler<GetMemberCommunitiesQuery, IReadOnlyList<CommunityDto>>,
-    IRequestHandler<GetCommunityCategoriesQuery, IReadOnlyList<string>>,
-    IRequestHandler<GetCommunityMembersQuery, IReadOnlyList<CommunityMemberDto>>,
-    IRequestHandler<GetMyJoinRequestsQuery, IReadOnlyList<Guid>>,
-    IRequestHandler<CreateCommunityCommand, CommunityDto>,
-    IRequestHandler<JoinCommunityCommand, MembershipDto>,
-    IRequestHandler<LeaveCommunityCommand, MembershipDto>,
-    IRequestHandler<CancelJoinRequestCommand, MembershipDto>
+public sealed class GetCommunitiesHandler(CommunitySupport support) : IRequestHandler<GetCommunitiesQuery, IReadOnlyList<CommunityDto>>
 {
-    private IQueryable<Community> Read => db.Communities.AsNoTracking().Include(c => c.Members);
-
     public async Task<IReadOnlyList<CommunityDto>> Handle(GetCommunitiesQuery request, CancellationToken ct)
     {
-        var query = Read;
+        var query = support.Read;
         if (!string.IsNullOrWhiteSpace(request.Search))
         {
             var q = request.Search.Trim().ToLower();
@@ -104,26 +90,41 @@ public sealed class CommunityHandlers(ICommunitiesDb db, IIdentityModule identit
         var list = await query.ToListAsync(ct);
         return list.OrderByDescending(c => c.Members.Count).Select(c => c.ToDto()).ToList();
     }
+}
 
+public sealed class GetCommunityHandler(CommunitySupport support) : IRequestHandler<GetCommunityQuery, CommunityDto>
+{
     public async Task<CommunityDto> Handle(GetCommunityQuery request, CancellationToken ct) =>
-        (await Read.FirstOrDefaultAsync(c => c.Id == request.Id, ct) ?? throw new NotFoundException("Communauté")).ToDto();
+        (await support.Read.FirstOrDefaultAsync(c => c.Id == request.Id, ct) ?? throw new NotFoundException("Communauté")).ToDto();
+}
 
+public sealed class GetCommunitiesByIdsHandler(CommunitySupport support) : IRequestHandler<GetCommunitiesByIdsQuery, IReadOnlyList<CommunityDto>>
+{
     public async Task<IReadOnlyList<CommunityDto>> Handle(GetCommunitiesByIdsQuery request, CancellationToken ct)
     {
         var ids = request.Ids.Distinct().Take(500).ToList();
-        return (await Read.Where(c => ids.Contains(c.Id)).ToListAsync(ct)).Select(c => c.ToDto()).ToList();
+        return (await support.Read.Where(c => ids.Contains(c.Id)).ToListAsync(ct)).Select(c => c.ToDto()).ToList();
     }
+}
 
+public sealed class GetMemberCommunitiesHandler(CommunitySupport support) : IRequestHandler<GetMemberCommunitiesQuery, IReadOnlyList<CommunityDto>>
+{
     public async Task<IReadOnlyList<CommunityDto>> Handle(GetMemberCommunitiesQuery request, CancellationToken ct) =>
-        (await Read.Where(c => c.Members.Any(m => m.UserId == request.UserId)).OrderBy(c => c.Name).ToListAsync(ct))
+        (await support.Read.Where(c => c.Members.Any(m => m.UserId == request.UserId)).OrderBy(c => c.Name).ToListAsync(ct))
         .Select(c => c.ToDto()).ToList();
+}
 
+public sealed class GetCommunityCategoriesHandler() : IRequestHandler<GetCommunityCategoriesQuery, IReadOnlyList<string>>
+{
     public Task<IReadOnlyList<string>> Handle(GetCommunityCategoriesQuery request, CancellationToken ct) =>
         Task.FromResult<IReadOnlyList<string>>(CommunitiesCatalog.Categories);
+}
 
+public sealed class GetCommunityMembersHandler(IIdentityModule identity, ICurrentUser me, CommunitySupport support) : IRequestHandler<GetCommunityMembersQuery, IReadOnlyList<CommunityMemberDto>>
+{
     public async Task<IReadOnlyList<CommunityMemberDto>> Handle(GetCommunityMembersQuery request, CancellationToken ct)
     {
-        var community = await Read.FirstOrDefaultAsync(c => c.Id == request.CommunityId, ct) ?? throw new NotFoundException("Communauté");
+        var community = await support.Read.FirstOrDefaultAsync(c => c.Id == request.CommunityId, ct) ?? throw new NotFoundException("Communauté");
         if (community.IsPrivate && !community.IsMember(me.Id))
         {
             throw new ForbiddenException("Cette communauté est privée.");
@@ -136,12 +137,18 @@ public sealed class CommunityHandlers(ICommunitiesDb db, IIdentityModule identit
             .OrderByDescending(m => m.Role).ThenBy(m => m.User.FirstName)
             .ToList();
     }
+}
 
+public sealed class GetMyJoinRequestsHandler(ICommunitiesDb db, ICurrentUser me) : IRequestHandler<GetMyJoinRequestsQuery, IReadOnlyList<Guid>>
+{
     public async Task<IReadOnlyList<Guid>> Handle(GetMyJoinRequestsQuery request, CancellationToken ct) =>
         await db.Communities.AsNoTracking()
             .SelectMany(c => c.JoinRequests).Where(r => r.UserId == me.Id).Select(r => r.CommunityId)
             .ToListAsync(ct);
+}
 
+public sealed class CreateCommunityHandler(ICommunitiesDb db, ICurrentUser me, TimeProvider clock) : IRequestHandler<CreateCommunityCommand, CommunityDto>
+{
     public async Task<CommunityDto> Handle(CreateCommunityCommand request, CancellationToken ct)
     {
         var name = request.Name.Trim();
@@ -158,10 +165,13 @@ public sealed class CommunityHandlers(ICommunitiesDb db, IIdentityModule identit
         await db.SaveChangesAsync(ct);
         return community.ToDto();
     }
+}
 
+public sealed class JoinCommunityHandler(ICommunitiesDb db, IEventBus bus, ICurrentUser me, TimeProvider clock, CommunitySupport support) : IRequestHandler<JoinCommunityCommand, MembershipDto>
+{
     public async Task<MembershipDto> Handle(JoinCommunityCommand request, CancellationToken ct)
     {
-        var community = await LoadAsync(request.CommunityId, ct);
+        var community = await support.LoadAsync(request.CommunityId, ct);
         var before = community.StatusFor(me.Id);
         var status = community.Join(me.Id, clock.GetUtcNow());
         await db.SaveChangesAsync(ct);
@@ -173,32 +183,47 @@ public sealed class CommunityHandlers(ICommunitiesDb db, IIdentityModule identit
 
         return new MembershipDto(status);
     }
+}
 
+public sealed class LeaveCommunityHandler(ICommunitiesDb db, ICurrentUser me, CommunitySupport support) : IRequestHandler<LeaveCommunityCommand, MembershipDto>
+{
     public async Task<MembershipDto> Handle(LeaveCommunityCommand request, CancellationToken ct)
     {
-        var community = await LoadAsync(request.CommunityId, ct);
+        var community = await support.LoadAsync(request.CommunityId, ct);
         community.Leave(me.Id);
         await db.SaveChangesAsync(ct);
         return new MembershipDto(MembershipStatus.None);
     }
+}
 
+public sealed class CancelJoinRequestHandler(ICommunitiesDb db, ICurrentUser me, CommunitySupport support) : IRequestHandler<CancelJoinRequestCommand, MembershipDto>
+{
     public async Task<MembershipDto> Handle(CancelJoinRequestCommand request, CancellationToken ct)
     {
-        var community = await LoadAsync(request.CommunityId, ct);
+        var community = await support.LoadAsync(request.CommunityId, ct);
         community.CancelJoinRequest(me.Id);
         await db.SaveChangesAsync(ct);
         return new MembershipDto(community.StatusFor(me.Id));
     }
+}
 
+public sealed class ChangeCommunityCoverHandler(ICommunitiesDb db, ICurrentUser me, CommunitySupport support) : IRequestHandler<ChangeCommunityCoverCommand, CommunityDto>
+{
     public async Task<CommunityDto> Handle(ChangeCommunityCoverCommand request, CancellationToken ct)
     {
-        var community = await LoadAsync(request.CommunityId, ct);
+        var community = await support.LoadAsync(request.CommunityId, ct);
         community.ChangeCover(me.Id, request.CoverImage);
         await db.SaveChangesAsync(ct);
         return community.ToDto();
     }
+}
 
-    private async Task<Community> LoadAsync(Guid id, CancellationToken ct) =>
+/// <summary>Outils communs aux handlers de ce cas d'usage.</summary>
+public sealed class CommunitySupport(ICommunitiesDb db)
+{
+    public IQueryable<Community> Read => db.Communities.AsNoTracking().Include(c => c.Members);
+
+    public async Task<Community> LoadAsync(Guid id, CancellationToken ct) =>
         await db.Communities.Include(c => c.Members).Include(c => c.JoinRequests).FirstOrDefaultAsync(c => c.Id == id, ct)
         ?? throw new NotFoundException("Communauté");
 }

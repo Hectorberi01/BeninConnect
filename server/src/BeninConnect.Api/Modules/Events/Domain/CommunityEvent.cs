@@ -35,6 +35,9 @@ public sealed class CommunityEvent
     public string? ImagePath { get; private set; }
     public int? Capacity { get; private set; }
 
+    /// <summary>Incrémenté à chaque inscription ou désinscription : la ligne change, le verrou xmin protège la capacité.</summary>
+    public int Revision { get; private set; }
+
     public IReadOnlyCollection<EventParticipant> Participants => _participants;
 
     public bool IsFull => Capacity is { } capacity && _participants.Count >= capacity;
@@ -88,6 +91,7 @@ public sealed class CommunityEvent
         if (existing is not null)
         {
             _participants.Remove(existing);
+            Revision++;
             return false;
         }
 
@@ -97,6 +101,7 @@ public sealed class CommunityEvent
         }
 
         _participants.Add(new EventParticipant(Id, userId, now));
+        Revision++;
         return true;
     }
 }

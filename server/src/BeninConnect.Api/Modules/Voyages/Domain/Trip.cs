@@ -44,7 +44,10 @@ public sealed class Trip
     /// <summary>Jeton de concurrence (xmin) : deux acceptations simultanées ne dépassent pas la capacité.</summary>
     public uint Version { get; private set; }
 
-    public List<Booking> Bookings { get; private set; } = [];
+    private readonly List<Booking> _bookings = [];
+
+    /// <summary>Lecture seule : une réservation passe par RequestBooking (contrôle de capacité).</summary>
+    public IReadOnlyList<Booking> Bookings => _bookings;
 
     public decimal ReservedKg => Bookings.Where(b => b.HoldsCapacity).Sum(b => b.WeightKg);
 
@@ -128,7 +131,7 @@ public sealed class Trip
 
         // La capacité est vérifiée de nouveau à l'acceptation
         var booking = Booking.Request(this, senderId, kg, category, description, certified, now);
-        Bookings.Add(booking);
+        _bookings.Add(booking);
         Touch(now);
         return booking;
     }

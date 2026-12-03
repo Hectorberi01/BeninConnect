@@ -26,7 +26,6 @@ public sealed record VoyageVisibilityBody(string? Reason);
 
 public sealed record VoyagesEnabledBody(bool Enabled);
 
-public sealed record VoyagesStatusDto(bool Enabled);
 
 /// <summary>Module masqué par l'équipe : les routes membres répondent 404.</summary>
 public sealed class VoyagesEnabledFilter : IEndpointFilter
@@ -34,8 +33,8 @@ public sealed class VoyagesEnabledFilter : IEndpointFilter
     public async ValueTask<object?> InvokeAsync(EndpointFilterInvocationContext context, EndpointFilterDelegate next)
     {
         var http = context.HttpContext;
-        var db = http.RequestServices.GetRequiredService<IVoyagesDb>();
-        if (!await VoyagesData.IsEnabledAsync(db, http.RequestAborted))
+        var status = await http.RequestServices.GetRequiredService<ISender>().Send(new GetVoyagesStatusQuery(), http.RequestAborted);
+        if (!status.Enabled)
         {
             return Results.Problem(statusCode: StatusCodes.Status404NotFound, title: "Service indisponible",
                 detail: "Le service Voyages n'est pas encore disponible.");
@@ -56,6 +55,11 @@ public sealed class VoyagesModule : IModule
         services.AddModuleDbContext<VoyagesDbContext>(builder.Configuration, Name, VoyagesDbContext.SchemaName);
         services.AddScoped<IVoyagesDb>(sp => sp.GetRequiredService<VoyagesDbContext>());
         services.AddModuleHandlers("BeninConnect.Modules.Voyages");
+        services.AddScoped<AdminVoyageSupport>();
+        services.AddScoped<BookingSupport>();
+        services.AddScoped<TripSupport>();
+        services.AddScoped<AlertSupport>();
+        services.AddScoped<IMemberReferences, VoyagesMemberReferences>();
         services.AddScoped<TripLifecycle>();
         services.AddKeyedScoped<IScheduledTask, TripLifecycleTask>(VoyagesTasks.TripLifecycle);
         services.AddScoped<VoyagesModuleService>();
@@ -66,7 +70,7 @@ public sealed class VoyagesModule : IModule
     public void MapEndpoints(IEndpointRouteBuilder app)
     {
         // État du module pour l'application (accessible même masqué)
-        app.MapGet("/api/trips/status", async (IVoyagesDb db, CancellationToken ct) => new VoyagesStatusDto(await VoyagesData.IsEnabledAsync(db, ct)))
+        app.MapGet("/api/trips/status", (ISender s, CancellationToken ct) => s.Send(new GetVoyagesStatusQuery(), ct))
             .WithTags("Voyages").RequireAuthorization();
 
         var trips = app.MapGroup("/api/trips").WithTags("Voyages").RequireAuthorization().AddEndpointFilter<VoyagesEnabledFilter>();

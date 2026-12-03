@@ -30,7 +30,7 @@ public sealed class ProductionTests(ApiFactory factory)
     {
         using var scope = factory.Services.CreateScope();
         var modules = scope.ServiceProvider.GetServices<ModuleDatabase>().ToList();
-        Assert.Equal(13, modules.Count);
+        Assert.Equal(14, modules.Count); // 13 modules + outbox
         foreach (var module in modules)
         {
             var db = (DbContext)scope.ServiceProvider.GetRequiredService(module.ContextType);

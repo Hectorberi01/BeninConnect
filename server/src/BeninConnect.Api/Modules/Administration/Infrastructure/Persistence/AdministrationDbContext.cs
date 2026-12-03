@@ -23,6 +23,7 @@ public sealed class AdministrationDbContext(DbContextOptions<AdministrationDbCon
         base.OnModelCreating(b);
         b.Entity<AdminUser>(e =>
         {
+            e.HasRowVersion();
             e.ToTable("admin_users");
             e.HasKey(x => x.Id);
             e.Property(x => x.Id).ValueGeneratedNever();
@@ -45,6 +46,7 @@ public sealed class AdministrationDbContext(DbContextOptions<AdministrationDbCon
 
         b.Entity<HomeBanner>(e =>
         {
+            e.HasRowVersion();
             e.ToTable("banners");
             e.HasKey(x => x.Id);
             e.Property(x => x.Id).ValueGeneratedNever();

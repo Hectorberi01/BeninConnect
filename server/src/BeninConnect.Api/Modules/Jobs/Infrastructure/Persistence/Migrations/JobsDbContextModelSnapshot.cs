@@ -132,6 +132,12 @@ namespace BeninConnect.Api.Modules.Jobs.Infrastructure.Persistence.Migrations
                     b.Property<int>("ReportCount")
                         .HasColumnType("integer");
 
+                    b.Property<uint>("RowVersion")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("xid")
+                        .HasColumnName("xmin");
+
                     b.Property<string>("SalaryLabel")
                         .HasMaxLength(200)
                         .HasColumnType("character varying(200)");
@@ -249,6 +255,12 @@ namespace BeninConnect.Api.Modules.Jobs.Infrastructure.Persistence.Migrations
                     b.Property<int>("ReportThreshold")
                         .HasColumnType("integer");
 
+                    b.Property<uint>("RowVersion")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("xid")
+                        .HasColumnName("xmin");
+
                     b.HasKey("Id");
 
                     b.ToTable("settings", "jobs");
@@ -298,6 +310,12 @@ namespace BeninConnect.Api.Modules.Jobs.Infrastructure.Persistence.Migrations
 
                     b.Property<int>("LastUpdated")
                         .HasColumnType("integer");
+
+                    b.Property<uint>("RowVersion")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("xid")
+                        .HasColumnName("xmin");
 
                     b.Property<string>("Searches")
                         .IsRequired()

@@ -1,3 +1,4 @@
+using System.Linq.Expressions;
 using System.Text.RegularExpressions;
 using BeninConnect.Shared.Domain;
 
@@ -34,6 +35,9 @@ public sealed class Post
     public const int MaxLength = Contracts.FeedLimits.PostMaxLength;
     public const int MaxImages = 10;
     public const int MaxPinned = 3;
+
+    /// <summary>Visible hors de l'application (page de partage) : publique et non masquée.</summary>
+    public static readonly Expression<Func<Post, bool>> IsPubliclyVisible = p => !p.IsHidden && p.Visibility == PostVisibility.Public;
 
     private readonly List<PostLike> _likes = [];
 

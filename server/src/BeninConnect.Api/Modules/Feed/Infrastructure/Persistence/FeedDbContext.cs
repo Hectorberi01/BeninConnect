@@ -2,6 +2,7 @@ using BeninConnect.Modules.Feed.Application;
 using BeninConnect.Modules.Feed.Domain;
 using BeninConnect.Shared.Infrastructure;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Metadata;
 
 namespace BeninConnect.Modules.Feed.Infrastructure.Persistence;
 
@@ -13,6 +14,11 @@ public sealed class FeedDbContext(DbContextOptions<FeedDbContext> options) : Mod
     public DbSet<Post> Posts => Set<Post>();
     public DbSet<Comment> Comments => Set<Comment>();
     public DbSet<SavedPost> SavedPosts => Set<SavedPost>();
+
+    public Task AdjustCountersAsync(Guid postId, int comments, int shares, CancellationToken ct) =>
+        Posts.Where(p => p.Id == postId).ExecuteUpdateAsync(s => s
+            .SetProperty(p => p.CommentCount, p => Math.Max(0, p.CommentCount + comments))
+            .SetProperty(p => p.ShareCount, p => p.ShareCount + shares), ct);
 
     protected override void OnModelCreating(ModelBuilder b)
     {
@@ -27,6 +33,9 @@ public sealed class FeedDbContext(DbContextOptions<FeedDbContext> options) : Mod
             e.HasIndex(x => x.AuthorId);
             e.HasIndex(x => x.CommunityId);
             e.HasIndex(x => x.Tags).HasMethod("gin");
+            // Écrits à la création seulement, ensuite par AdjustCountersAsync (deux commentaires simultanés ne s'écrasent pas)
+            e.Property(x => x.CommentCount).Metadata.SetAfterSaveBehavior(PropertySaveBehavior.Ignore);
+            e.Property(x => x.ShareCount).Metadata.SetAfterSaveBehavior(PropertySaveBehavior.Ignore);
             e.HasMany(x => x.Likes).WithOne().HasForeignKey(l => l.PostId).OnDelete(DeleteBehavior.Cascade);
             e.Navigation(x => x.Likes).UsePropertyAccessMode(PropertyAccessMode.Field);
         });

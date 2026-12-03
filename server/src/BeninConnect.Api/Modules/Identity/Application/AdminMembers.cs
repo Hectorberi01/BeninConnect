@@ -39,13 +39,7 @@ public sealed record SuspendMemberCommand(Guid Id, string Reason) : ICommand<Adm
 
 public sealed record ReactivateMemberCommand(Guid Id) : ICommand<AdminMemberDto>;
 
-/// <summary>Console : membres ; compteurs fournis par Feed et Moderation via leurs contrats.</summary>
-public sealed class AdminMemberHandlers(IIdentityDb db, IFeedModule feed, IModerationModule moderation, ICommunitiesModule communities,
-    IEventsModule events, IMessagingModule messaging, INotificationsModule notifications, IAdminSession admin, TimeProvider clock) :
-    IRequestHandler<GetAdminMembersQuery, PagedResult<AdminMemberDto>>,
-    IRequestHandler<GetAdminMemberQuery, AdminMemberDetailDto>,
-    IRequestHandler<SuspendMemberCommand, AdminMemberDto>,
-    IRequestHandler<ReactivateMemberCommand, AdminMemberDto>
+public sealed class GetAdminMembersHandler(IIdentityDb db, AdminMemberSupport support) : IRequestHandler<GetAdminMembersQuery, PagedResult<AdminMemberDto>>
 {
     public async Task<PagedResult<AdminMemberDto>> Handle(GetAdminMembersQuery request, CancellationToken ct)
     {
@@ -66,13 +60,16 @@ public sealed class AdminMemberHandlers(IIdentityDb db, IFeedModule feed, IModer
 
         var total = await users.CountAsync(ct);
         var page = await users.OrderByDescending(u => u.JoinedAt).Skip(skip).Take(take).ToListAsync(ct);
-        return new PagedResult<AdminMemberDto>(await DescribeAsync(page, ct), total, skip);
+        return new PagedResult<AdminMemberDto>(await support.DescribeAsync(page, ct), total, skip);
     }
+}
 
+public sealed class GetAdminMemberHandler(IIdentityDb db, IFeedModule feed, IModerationModule moderation, ICommunitiesModule communities, IEventsModule events, IMessagingModule messaging, INotificationsModule notifications, AdminMemberSupport support) : IRequestHandler<GetAdminMemberQuery, AdminMemberDetailDto>
+{
     public async Task<AdminMemberDetailDto> Handle(GetAdminMemberQuery request, CancellationToken ct)
     {
         var user = await db.Users.AsNoTracking().FirstOrDefaultAsync(u => u.Id == request.Id, ct) ?? throw new NotFoundException("Membre");
-        var member = (await DescribeAsync([user], ct))[0];
+        var member = (await support.DescribeAsync([user], ct))[0];
         var memberships = await communities.GetMembershipsAsync(user.Id, ct);
         var posts = await feed.GetRecentPostsForAdminAsync(user.Id, 10, ct);
         var reports = await moderation.GetReportsAboutMemberAsync(user.Id, 20, ct);
@@ -92,26 +89,36 @@ public sealed class AdminMemberHandlers(IIdentityDb db, IFeedModule feed, IModer
             await db.Blocks.CountAsync(b => b.BlockedId == user.Id, ct),
             await notifications.GetDevicesAsync(user.Id, ct));
     }
+}
 
+public sealed class SuspendMemberHandler(IIdentityDb db, IAdminSession admin, TimeProvider clock, AdminMemberSupport support) : IRequestHandler<SuspendMemberCommand, AdminMemberDto>
+{
     public async Task<AdminMemberDto> Handle(SuspendMemberCommand request, CancellationToken ct)
     {
         var user = await db.Users.FirstOrDefaultAsync(u => u.Id == request.Id, ct) ?? throw new NotFoundException("Membre");
         user.Suspend(request.Reason, clock.GetUtcNow());
         await db.SaveChangesAsync(ct);
         await admin.LogAsync("Membre suspendu", "User", user.Id, $"{user.DisplayName} : {request.Reason.Trim()}", ct);
-        return (await DescribeAsync([user], ct))[0];
+        return (await support.DescribeAsync([user], ct))[0];
     }
+}
 
+public sealed class ReactivateMemberHandler(IIdentityDb db, IAdminSession admin, AdminMemberSupport support) : IRequestHandler<ReactivateMemberCommand, AdminMemberDto>
+{
     public async Task<AdminMemberDto> Handle(ReactivateMemberCommand request, CancellationToken ct)
     {
         var user = await db.Users.FirstOrDefaultAsync(u => u.Id == request.Id, ct) ?? throw new NotFoundException("Membre");
         user.Reactivate();
         await db.SaveChangesAsync(ct);
         await admin.LogAsync("Membre réactivé", "User", user.Id, user.DisplayName, ct);
-        return (await DescribeAsync([user], ct))[0];
+        return (await support.DescribeAsync([user], ct))[0];
     }
+}
 
-    private async Task<List<AdminMemberDto>> DescribeAsync(IReadOnlyList<User> users, CancellationToken ct)
+/// <summary>Console : membres ; compteurs fournis par Feed et Moderation via leurs contrats. Outils communs à ses handlers.</summary>
+public sealed class AdminMemberSupport(IFeedModule feed, IModerationModule moderation)
+{
+    public async Task<List<AdminMemberDto>> DescribeAsync(IReadOnlyList<User> users, CancellationToken ct)
     {
         var ids = users.Select(u => u.Id).ToList();
         var posts = await feed.CountPostsByAuthorAsync(ids, ct);

@@ -60,6 +60,12 @@ namespace BeninConnect.Api.Modules.Communities.Infrastructure.Persistence.Migrat
                     b.Property<Guid>("OwnerId")
                         .HasColumnType("uuid");
 
+                    b.Property<uint>("RowVersion")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("xid")
+                        .HasColumnName("xmin");
+
                     b.Property<string>("Visibility")
                         .IsRequired()
                         .HasMaxLength(32)

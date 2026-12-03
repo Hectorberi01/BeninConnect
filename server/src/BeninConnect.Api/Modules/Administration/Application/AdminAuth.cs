@@ -33,10 +33,7 @@ internal static class AdminRules
     public static AdminMeDto ToMe(this AdminUser a) => new(a.Id, a.Email, a.DisplayName, a.Role, RolePermissions.For(a.Role));
 }
 
-public sealed class AdminAuthHandlers(IAdministrationDb db, IPasswordHasher hasher, IAdminTokenService tokens, AdminSession admin, TimeProvider clock) :
-    IRequestHandler<AdminLoginCommand, AdminAuthResponse>,
-    IRequestHandler<GetAdminMeQuery, AdminMeDto>,
-    IRequestHandler<ChangeAdminPasswordCommand, AdminMeDto>
+public sealed class AdminLoginHandler(IAdministrationDb db, IPasswordHasher hasher, IAdminTokenService tokens, TimeProvider clock) : IRequestHandler<AdminLoginCommand, AdminAuthResponse>
 {
     public async Task<AdminAuthResponse> Handle(AdminLoginCommand request, CancellationToken ct)
     {
@@ -57,9 +54,15 @@ public sealed class AdminAuthHandlers(IAdministrationDb db, IPasswordHasher hash
         await db.SaveChangesAsync(ct);
         return new AdminAuthResponse(tokens.CreateToken(account), account.ToMe());
     }
+}
 
+public sealed class GetAdminMeHandler(AdminSession admin) : IRequestHandler<GetAdminMeQuery, AdminMeDto>
+{
     public async Task<AdminMeDto> Handle(GetAdminMeQuery request, CancellationToken ct) => (await admin.GetAccountAsync(ct)).ToMe();
+}
 
+public sealed class ChangeAdminPasswordHandler(IAdministrationDb db, IPasswordHasher hasher, AdminSession admin) : IRequestHandler<ChangeAdminPasswordCommand, AdminMeDto>
+{
     public async Task<AdminMeDto> Handle(ChangeAdminPasswordCommand request, CancellationToken ct)
     {
         var account = await admin.GetAccountAsync(ct);

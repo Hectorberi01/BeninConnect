@@ -1,5 +1,6 @@
 using System.Diagnostics;
 using BeninConnect.Modules.Administration.Application;
+using BeninConnect.Shared.Application;
 using BeninConnect.Shared.Domain;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Logging;
@@ -100,12 +101,12 @@ public sealed class BackupStore(BackupSettings settings, IConfiguration configur
     {
         if (!Directory.Exists(Root))
         {
-            throw new DomainException("Dossier des sauvegardes introuvable sur le serveur.");
+            throw new InfrastructureException("Dossier des sauvegardes introuvable sur le serveur.");
         }
 
         if (await PgDumpVersionAsync(ct) is null)
         {
-            throw new DomainException("pg_dump n'est pas installé dans l'API : sauvegarde impossible.");
+            throw new InfrastructureException("pg_dump n'est pas installé dans l'API : sauvegarde impossible.");
         }
 
         if (wait)
@@ -114,7 +115,7 @@ public sealed class BackupStore(BackupSettings settings, IConfiguration configur
         }
         else if (!await Running.WaitAsync(0, ct))
         {
-            throw new DomainException("Une sauvegarde est déjà en cours.");
+            throw new ConflictException("Une sauvegarde est déjà en cours.");
         }
 
         try
@@ -145,7 +146,7 @@ public sealed class BackupStore(BackupSettings settings, IConfiguration configur
                 var mode => mode
             };
 
-            using var process = Process.Start(start) ?? throw new DomainException("Impossible de lancer pg_dump.");
+            using var process = Process.Start(start) ?? throw new InfrastructureException("Impossible de lancer pg_dump.");
             var errors = process.StandardError.ReadToEndAsync(ct);
             using var timeout = CancellationTokenSource.CreateLinkedTokenSource(ct);
             timeout.CancelAfter(TimeSpan.FromMinutes(settings.TimeoutMinutes));
@@ -157,7 +158,7 @@ public sealed class BackupStore(BackupSettings settings, IConfiguration configur
             {
                 process.Kill(entireProcessTree: true);
                 File.Delete(partial);
-                throw new DomainException("Sauvegarde interrompue : délai dépassé.");
+                throw new InfrastructureException("Sauvegarde interrompue : délai dépassé.");
             }
 
             if (process.ExitCode != 0)
@@ -166,7 +167,7 @@ public sealed class BackupStore(BackupSettings settings, IConfiguration configur
                 var message = (await errors).Trim();
                 logger.LogError("pg_dump a échoué ({Code}) : {Message}", process.ExitCode, message);
                 var first = message.Split('\n')[0];
-                throw new DomainException(first.Contains("server version mismatch", StringComparison.OrdinalIgnoreCase)
+                throw new InfrastructureException(first.Contains("server version mismatch", StringComparison.OrdinalIgnoreCase)
                     ? $"Version de PostgreSQL plus récente que pg_dump : {first}"
                     : $"La sauvegarde a échoué : {first}");
             }

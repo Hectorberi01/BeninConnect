@@ -10,3 +10,12 @@ public sealed class DeleteMemberReports(IModerationDb db) : IIntegrationEventHan
     public async Task Handle(MemberDeleted e, CancellationToken ct) =>
         await db.Reports.Where(r => r.ReporterId == e.UserId).ExecuteDeleteAsync(ct);
 }
+
+/// <summary>Membres encore présents dans ce module : mêmes colonnes que celles effacées par DeleteMemberReports.</summary>
+public sealed class ModerationMemberReferences(IModerationDb db) : IMemberReferences
+{
+    public async Task<IReadOnlyCollection<Guid>> MemberIdsAsync(CancellationToken ct) =>
+    [
+        .. await db.Reports.Select(r => r.ReporterId).Distinct().ToListAsync(ct)
+    ];
+}

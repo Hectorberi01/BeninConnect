@@ -1,14 +1,13 @@
 using System.Text.Encodings.Web;
 using BeninConnect.Modules.Communities.Contracts;
 using BeninConnect.Modules.Feed.Application;
-using BeninConnect.Modules.Feed.Domain;
 using BeninConnect.Modules.Identity.Contracts;
 using BeninConnect.Modules.Media.Contracts;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Routing;
 using BeninConnect.Shared.Api;
-using Microsoft.EntityFrameworkCore;
+using BeninConnect.Shared.Application;
 
 namespace BeninConnect.Modules.Feed.Api;
 
@@ -21,24 +20,19 @@ public static class SharePage
 {
     public static void Map(IEndpointRouteBuilder app)
     {
-        app.MapGet("/post/{id:guid}", async (Guid id, IFeedDb db, IIdentityModule identity, ICommunitiesModule communities, IMediaModule media,
-                ShareSettings share, CancellationToken ct) =>
+        app.MapGet("/post/{id:guid}", async (Guid id, ISender sender, IMediaModule media, ShareSettings share, CancellationToken ct) =>
             {
-                var post = await db.Posts.AsNoTracking()
-                    .FirstOrDefaultAsync(p => p.Id == id && !p.IsHidden && p.Visibility == PostVisibility.Public, ct);
-                var author = post is null ? null : (await identity.GetUsersForViewerAsync(null, [post.AuthorId], ct)).GetValueOrDefault(post.AuthorId);
-                if (post is null || author is null)
+                if (await sender.Send(new GetSharedPostQuery(id), ct) is not { } post)
                 {
                     return Results.Content(Render(share, null), "text/html; charset=utf-8", statusCode: StatusCodes.Status404NotFound);
                 }
 
-                var community = post.CommunityId is { } cid ? (await communities.GetInfosAsync([cid], ct)).GetValueOrDefault(cid)?.Name : null;
                 // Photos envoyées seulement (uploads/…) : URL du bucket, sinon relayée par l'API
                 string? Image(string? path) => path is null || !path.StartsWith("uploads/", StringComparison.Ordinal)
                     ? null
                     : media.PublicUrl(path) ?? $"{share.ApiUrl.TrimEnd('/')}/{path}";
-                var view = new SharedPost(id, $"{author.FirstName} {author.LastName}", author.City, post.Content, Image(post.ImagePath),
-                    Image(author.AvatarImage), post.VideoPath is not null, community, post.CreatedAt);
+                var view = new SharedPost(id, $"{post.AuthorFirstName} {post.AuthorLastName}", post.AuthorCity, post.Content, Image(post.ImagePath),
+                    Image(post.AuthorAvatar), post.HasVideo, post.Community, post.CreatedAt);
                 return Results.Content(Render(share, view), "text/html; charset=utf-8");
             })
             .AllowAnonymous()

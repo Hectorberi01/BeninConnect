@@ -23,6 +23,8 @@ public sealed class ModerationModule : IModule
         services.AddModuleDbContext<ModerationDbContext>(builder.Configuration, Name, ModerationDbContext.SchemaName);
         services.AddScoped<IModerationDb>(sp => sp.GetRequiredService<ModerationDbContext>());
         services.AddModuleHandlers("BeninConnect.Modules.Moderation");
+        services.AddScoped<AdminReportSupport>();
+        services.AddScoped<IMemberReferences, ModerationMemberReferences>();
         services.AddScoped<ModerationModuleService>();
         services.AddScoped<IModerationModule>(sp => sp.GetRequiredService<ModerationModuleService>());
         services.AddScoped<IModuleStatistics>(sp => sp.GetRequiredService<ModerationModuleService>());

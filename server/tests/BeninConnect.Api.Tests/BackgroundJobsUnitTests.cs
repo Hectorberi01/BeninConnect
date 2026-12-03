@@ -3,6 +3,7 @@ using System.Text;
 using BeninConnect.BackgroundJobs.Scheduling;
 using BeninConnect.Modules.Administration.Infrastructure;
 using BeninConnect.Modules.Media.Infrastructure;
+using BeninConnect.Shared.Application;
 using BeninConnect.Shared.Domain;
 
 namespace BeninConnect.Api.Tests;
@@ -54,11 +55,11 @@ public sealed class BackgroundJobsUnitTests : IDisposable
         var big = string.Concat(Enumerable.Repeat("INSERT INTO t VALUES (1);\n", 20000));
         await BackupVerifyTask.CheckDumpAsync(Gzip("ok.sql.gz", big + "--\n-- PostgreSQL database dump complete\n--\n"), "ok", CancellationToken.None);
 
-        await Assert.ThrowsAsync<DomainException>(() => BackupVerifyTask.CheckDumpAsync(Gzip("partial.sql.gz", big), "partial", CancellationToken.None));
+        await Assert.ThrowsAsync<InfrastructureException>(() => BackupVerifyTask.CheckDumpAsync(Gzip("partial.sql.gz", big), "partial", CancellationToken.None));
 
         var corrupt = Path.Combine(_dir, "corrupt.sql.gz");
         await File.WriteAllBytesAsync(corrupt, [0x1f, 0x8b, 8, 0, 1, 2, 3, 4, 5, 6, 7, 8, 9]);
-        var error = await Assert.ThrowsAsync<DomainException>(() => BackupVerifyTask.CheckDumpAsync(corrupt, "corrupt", CancellationToken.None));
+        var error = await Assert.ThrowsAsync<InfrastructureException>(() => BackupVerifyTask.CheckDumpAsync(corrupt, "corrupt", CancellationToken.None));
         Assert.Contains("corrompue", error.Message);
     }
 

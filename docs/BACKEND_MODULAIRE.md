@@ -44,14 +44,22 @@ protégées par les permissions déclarées dans `Administration/Contracts`.
 - Contracts ← Domain ← Application ← Infrastructure / Api, jamais l'inverse.
 - `Shared` ne connaît aucun module. Seul `Host` connaît tous les modules (composition, jeu de démonstration).
 - Un DbContext et un schéma PostgreSQL par module, aucune clé étrangère entre modules (seulement des identifiants).
+- Sur le code compilé (`ArchitectureTests.Compiled.cs`) : un endpoint n'accède jamais à la base, un port `IXxxDb`
+  n'expose que des racines d'agrégat, une entité n'expose pas de collection modifiable, un hub SignalR vit dans Api,
+  une classe de handler ne traite qu'une requête. Les écarts hérités sont listés dans chaque test : la liste ne peut que diminuer.
+- Un module qui efface des données à la suppression d'un compte (`MemberDeleted`) déclare ces colonnes via `IMemberReferences`.
+
+Décisions détaillées : [ADR 0001 — accès aux données](adr/0001-acces-aux-donnees.md),
+[ADR 0002 — événements entre modules](adr/0002-evenements-entre-modules.md).
 
 ## Communication entre modules
 
 - **Lecture / action synchrone** : interface du contrat (`IIdentityModule.GetNamesAsync`, `IFeedModule.HidePostAsync`…),
   implémentée dans l'Infrastructure du module. Après découpage : client HTTP ou gRPC avec la même interface.
 - **Faits** : événements d'intégration publiés après enregistrement (`PostLiked`, `CommunityDeleted`, `MessageSent`…)
-  via `IEventBus`. Aujourd'hui bus en mémoire dans la requête ; après découpage : RabbitMQ / Azure Service Bus,
-  idéalement avec une table outbox par module.
+  via `IEventBus`. Chaque événement est enregistré dans `outbox.messages`, distribué aussitôt dans la requête,
+  et un abonné en échec est relancé par la tâche `outbox.dispatch` (ADR 0002). Après découpage : le même outbox
+  alimente un broker (RabbitMQ / Azure Service Bus).
 
 ## Découper un module plus tard
 

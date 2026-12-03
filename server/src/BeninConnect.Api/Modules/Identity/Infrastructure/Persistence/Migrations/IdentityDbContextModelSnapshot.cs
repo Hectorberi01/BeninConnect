@@ -115,6 +115,12 @@ namespace BeninConnect.Api.Modules.Identity.Infrastructure.Persistence.Migration
                         .IsRequired()
                         .HasColumnType("text");
 
+                    b.Property<uint>("RowVersion")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("xid")
+                        .HasColumnName("xmin");
+
                     b.Property<bool>("ShowCity")
                         .HasColumnType("boolean");
 

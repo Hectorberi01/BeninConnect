@@ -1,13 +1,12 @@
 using System.Globalization;
 using System.Text.Encodings.Web;
-using BeninConnect.Modules.Communities.Contracts;
 using BeninConnect.Modules.Events.Application;
 using BeninConnect.Modules.Media.Contracts;
 using BeninConnect.Shared.Api;
+using BeninConnect.Shared.Application;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Routing;
-using Microsoft.EntityFrameworkCore;
 
 namespace BeninConnect.Modules.Events.Api;
 
@@ -17,14 +16,12 @@ public static class EventSharePage
     private static readonly CultureInfo French = new("fr-FR");
 
     public static void Map(IEndpointRouteBuilder app) =>
-        app.MapGet("/events/{id:guid}", async (Guid id, IEventsDb db, ICommunitiesModule communities, IMediaModule media, ShareSettings share,
-                CancellationToken ct) =>
+        app.MapGet("/events/{id:guid}", async (Guid id, ISender sender, IMediaModule media, ShareSettings share, CancellationToken ct) =>
             {
                 var e = HtmlEncoder.Default;
                 var site = share.SiteUrl.TrimEnd('/');
-                var ev = await db.Events.AsNoTracking().Include(x => x.Participants).FirstOrDefaultAsync(x => x.Id == id, ct);
-                var community = ev?.CommunityId is { } cid ? (await communities.GetInfosAsync([cid], ct)).GetValueOrDefault(cid) : null;
-                if (ev is null || community?.IsPrivate == true)
+                var ev = await sender.Send(new GetSharedEventQuery(id), ct);
+                if (ev is null)
                 {
                     return Results.Content(ShareLayout.Page(share, site, "Événement introuvable · BéninConnect",
                         "Cet événement n'existe plus ou est réservé aux membres d'une communauté.", $"{site}/img/og.jpg", $"{share.AppScheme}://",
@@ -47,8 +44,8 @@ public static class EventSharePage
                       <h1>{e.Encode(ev.Title)}</h1>
                       <p class="meta">📅 <b>{e.Encode(when)}</b></p>
                       <p class="meta">📍 {e.Encode(place)}</p>
-                      {(community is null ? "" : $"<p class=\"meta\">👥 {e.Encode(community.Name)}</p>")}
-                      <p class="meta">✋ {ev.Participants.Count} participant{(ev.Participants.Count > 1 ? "s" : "")}</p>
+                      {(ev.CommunityName is null ? "" : $"<p class=\"meta\">👥 {e.Encode(ev.CommunityName)}</p>")}
+                      <p class="meta">✋ {ev.ParticipantCount} participant{(ev.ParticipantCount > 1 ? "s" : "")}</p>
                       <p class="content">{e.Encode(ev.Description).Replace("&#xA;", "<br>")}</p>
                     </article>
                     """;

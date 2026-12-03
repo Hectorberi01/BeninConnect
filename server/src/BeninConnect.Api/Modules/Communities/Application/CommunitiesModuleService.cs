@@ -1,13 +1,13 @@
 using BeninConnect.Modules.Communities.Contracts;
 using BeninConnect.Modules.Communities.Domain;
-using BeninConnect.Modules.Communities.Infrastructure.Persistence;
 using BeninConnect.Shared.Application;
 using BeninConnect.Shared.Domain;
 using Microsoft.EntityFrameworkCore;
 
-namespace BeninConnect.Modules.Communities.Infrastructure;
+namespace BeninConnect.Modules.Communities.Application;
 
-public sealed class CommunitiesModuleService(CommunitiesDbContext db, IEventBus bus) : ICommunitiesModule, IModuleStatistics
+/// <summary>Implémentation du contrat public ICommunitiesModule.</summary>
+public sealed class CommunitiesModuleService(ICommunitiesDb db, IEventBus bus) : ICommunitiesModule, IModuleStatistics
 {
     public async Task<IReadOnlyList<Guid>> GetCommunityIdsOfMemberAsync(Guid userId, CancellationToken ct) =>
         await db.Communities.AsNoTracking().Where(c => c.Members.Any(m => m.UserId == userId)).Select(c => c.Id).ToListAsync(ct);

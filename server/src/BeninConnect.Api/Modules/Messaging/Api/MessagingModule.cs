@@ -34,6 +34,10 @@ public sealed class MessagingModule : IModule
         services.AddModuleDbContext<MessagingDbContext>(builder.Configuration, Name, MessagingDbContext.SchemaName);
         services.AddScoped<IMessagingDb>(sp => sp.GetRequiredService<MessagingDbContext>());
         services.AddModuleHandlers("BeninConnect.Modules.Messaging");
+        services.AddScoped<ConversationSupport>();
+        services.AddScoped<SupportInbox>();
+        services.AddScoped<MessageEncryptionSupport>();
+        services.AddScoped<IMemberReferences, MessagingMemberReferences>();
         services.AddScoped<DirectMessages>();
         services.AddScoped<IContactDirectory, MessagingContacts>();
         services.AddSingleton<IAttachmentLinks, AttachmentLinks>();

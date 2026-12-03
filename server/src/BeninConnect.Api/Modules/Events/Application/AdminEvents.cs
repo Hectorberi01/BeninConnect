@@ -15,9 +15,7 @@ public sealed record GetAdminEventsQuery(string? Search, bool IncludePast = fals
 
 public sealed record DeleteEventCommand(Guid Id) : ICommand<bool>;
 
-public sealed class AdminEventHandlers(IEventsDb db, IIdentityModule identity, ICommunitiesModule communities, IAdminSession admin, TimeProvider clock) :
-    IRequestHandler<GetAdminEventsQuery, IReadOnlyList<AdminEventDto>>,
-    IRequestHandler<DeleteEventCommand, bool>
+public sealed class GetAdminEventsHandler(IEventsDb db, IIdentityModule identity, ICommunitiesModule communities, TimeProvider clock) : IRequestHandler<GetAdminEventsQuery, IReadOnlyList<AdminEventDto>>
 {
     public async Task<IReadOnlyList<AdminEventDto>> Handle(GetAdminEventsQuery request, CancellationToken ct)
     {
@@ -41,7 +39,10 @@ public sealed class AdminEventHandlers(IEventsDb db, IIdentityModule identity, I
         return list.Select(e => new AdminEventDto(e.Id, e.Title, e.Category, e.City, e.StartsAt, organizers.GetValueOrDefault(e.OrganizerId) ?? "—",
             e.CommunityId is { } c ? groups.GetValueOrDefault(c)?.Name : null, e.Participants, e.Capacity)).ToList();
     }
+}
 
+public sealed class DeleteEventHandler(IEventsDb db, IAdminSession admin) : IRequestHandler<DeleteEventCommand, bool>
+{
     public async Task<bool> Handle(DeleteEventCommand request, CancellationToken ct)
     {
         var ev = await db.Events.FirstOrDefaultAsync(e => e.Id == request.Id, ct) ?? throw new NotFoundException("Événement");

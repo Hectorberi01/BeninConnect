@@ -29,18 +29,14 @@ public sealed record ResetAdminPasswordCommand(Guid Id, string Password) : IComm
 /// <summary>TargetId : actions sur un élément précis (ex. un membre).</summary>
 public sealed record GetAuditQuery(string? Search, int Skip = 0, int Take = 50, Guid? TargetId = null) : IQuery<PagedResult<AuditEntryDto>>;
 
-public sealed class AdminAccountHandlers(IAdministrationDb db, AdminSession admin, IPasswordHasher hasher, TimeProvider clock) :
-    IRequestHandler<GetAdminAccountsQuery, IReadOnlyList<AdminAccountDto>>,
-    IRequestHandler<CreateAdminCommand, AdminAccountDto>,
-    IRequestHandler<UpdateAdminCommand, AdminAccountDto>,
-    IRequestHandler<ResetAdminPasswordCommand, AdminAccountDto>,
-    IRequestHandler<GetAuditQuery, PagedResult<AuditEntryDto>>
+public sealed class GetAdminAccountsHandler(IAdministrationDb db) : IRequestHandler<GetAdminAccountsQuery, IReadOnlyList<AdminAccountDto>>
 {
-    private static AdminAccountDto ToDto(AdminUser a) => new(a.Id, a.Email, a.DisplayName, a.Role, a.IsActive, a.CreatedAt, a.LastLoginAt);
-
     public async Task<IReadOnlyList<AdminAccountDto>> Handle(GetAdminAccountsQuery request, CancellationToken ct) =>
-        (await db.AdminUsers.AsNoTracking().OrderBy(a => a.Role).ThenBy(a => a.DisplayName).ToListAsync(ct)).Select(ToDto).ToList();
+        (await db.AdminUsers.AsNoTracking().OrderBy(a => a.Role).ThenBy(a => a.DisplayName).ToListAsync(ct)).Select(AdminAccountSupport.ToDto).ToList();
+}
 
+public sealed class CreateAdminHandler(IAdministrationDb db, AdminSession admin, IPasswordHasher hasher, TimeProvider clock) : IRequestHandler<CreateAdminCommand, AdminAccountDto>
+{
     public async Task<AdminAccountDto> Handle(CreateAdminCommand request, CancellationToken ct)
     {
         var email = AdminUser.NormalizeEmail(request.Email);
@@ -53,9 +49,12 @@ public sealed class AdminAccountHandlers(IAdministrationDb db, AdminSession admi
         db.AdminUsers.Add(account);
         await db.SaveChangesAsync(ct);
         await admin.LogAsync("Compte admin créé", "Admin", account.Id, $"{account.DisplayName} ({account.Role})", ct);
-        return ToDto(account);
+        return AdminAccountSupport.ToDto(account);
     }
+}
 
+public sealed class UpdateAdminHandler(IAdministrationDb db, AdminSession admin) : IRequestHandler<UpdateAdminCommand, AdminAccountDto>
+{
     public async Task<AdminAccountDto> Handle(UpdateAdminCommand request, CancellationToken ct)
     {
         var me = await admin.GetAccountAsync(ct);
@@ -76,18 +75,24 @@ public sealed class AdminAccountHandlers(IAdministrationDb db, AdminSession admi
         await db.SaveChangesAsync(ct);
         await admin.LogAsync("Compte admin modifié", "Admin", account.Id,
             $"{account.DisplayName} : {before} → {account.Role}, {(account.IsActive ? "actif" : "désactivé")}", ct);
-        return ToDto(account);
+        return AdminAccountSupport.ToDto(account);
     }
+}
 
+public sealed class ResetAdminPasswordHandler(IAdministrationDb db, AdminSession admin, IPasswordHasher hasher) : IRequestHandler<ResetAdminPasswordCommand, AdminAccountDto>
+{
     public async Task<AdminAccountDto> Handle(ResetAdminPasswordCommand request, CancellationToken ct)
     {
         var account = await db.AdminUsers.FirstOrDefaultAsync(a => a.Id == request.Id, ct) ?? throw new NotFoundException("Compte administrateur");
         account.ChangePassword(hasher.Hash(request.Password));
         await db.SaveChangesAsync(ct);
         await admin.LogAsync("Mot de passe admin réinitialisé", "Admin", account.Id, account.DisplayName, ct);
-        return ToDto(account);
+        return AdminAccountSupport.ToDto(account);
     }
+}
 
+public sealed class GetAuditHandler(IAdministrationDb db) : IRequestHandler<GetAuditQuery, PagedResult<AuditEntryDto>>
+{
     public async Task<PagedResult<AuditEntryDto>> Handle(GetAuditQuery request, CancellationToken ct)
     {
         var (skip, take) = Text.Page(request.Skip, request.Take);
@@ -107,4 +112,10 @@ public sealed class AdminAccountHandlers(IAdministrationDb db, AdminSession admi
             .Select(e => new AuditEntryDto(e.Id, e.AdminName, e.Action, e.TargetType, e.TargetId, e.Details, e.At)).ToListAsync(ct);
         return new PagedResult<AuditEntryDto>(items, total, skip);
     }
+}
+
+/// <summary>Outils communs aux handlers de ce cas d'usage.</summary>
+public sealed class AdminAccountSupport()
+{
+    public static AdminAccountDto ToDto(AdminUser a) => new(a.Id, a.Email, a.DisplayName, a.Role, a.IsActive, a.CreatedAt, a.LastLoginAt);
 }

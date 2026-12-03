@@ -41,13 +41,7 @@ public sealed class AdminPostReader(IIdentityModule identity, ICommunitiesModule
     }
 }
 
-public sealed class AdminFeedHandlers(IFeedDb db, AdminPostReader reader, IIdentityModule identity, IModerationModule moderation, IAdminSession admin) :
-    IRequestHandler<GetAdminPostsQuery, PagedResult<AdminPostDto>>,
-    IRequestHandler<GetAdminCommentsQuery, IReadOnlyList<AdminCommentDto>>,
-    IRequestHandler<HidePostCommand, AdminPostDto>,
-    IRequestHandler<UnhidePostCommand, AdminPostDto>,
-    IRequestHandler<DeletePostCommand, bool>,
-    IRequestHandler<DeleteCommentCommand, bool>
+public sealed class GetAdminPostsHandler(IFeedDb db, AdminPostReader reader, IModerationModule moderation) : IRequestHandler<GetAdminPostsQuery, PagedResult<AdminPostDto>>
 {
     public async Task<PagedResult<AdminPostDto>> Handle(GetAdminPostsQuery request, CancellationToken ct)
     {
@@ -80,7 +74,10 @@ public sealed class AdminFeedHandlers(IFeedDb db, AdminPostReader reader, IIdent
         var page = await posts.Include(p => p.Likes).OrderByDescending(p => p.CreatedAt).Skip(skip).Take(take).ToListAsync(ct);
         return new PagedResult<AdminPostDto>(await reader.DescribeAsync(page, ct), total, skip);
     }
+}
 
+public sealed class GetAdminCommentsHandler(IFeedDb db, IIdentityModule identity) : IRequestHandler<GetAdminCommentsQuery, IReadOnlyList<AdminCommentDto>>
+{
     public async Task<IReadOnlyList<AdminCommentDto>> Handle(GetAdminCommentsQuery request, CancellationToken ct)
     {
         var comments = await db.Comments.AsNoTracking().Where(c => c.PostId == request.PostId).OrderBy(c => c.CreatedAt).ToListAsync(ct);
@@ -88,45 +85,61 @@ public sealed class AdminFeedHandlers(IFeedDb db, AdminPostReader reader, IIdent
         return comments.Select(c => new AdminCommentDto(c.Id, c.PostId, c.AuthorId, names.GetValueOrDefault(c.AuthorId) ?? "Membre supprimé", c.Content, c.CreatedAt))
             .ToList();
     }
+}
 
+public sealed class HidePostHandler(IFeedDb db, AdminPostReader reader, IAdminSession admin, AdminFeedSupport support) : IRequestHandler<HidePostCommand, AdminPostDto>
+{
     public async Task<AdminPostDto> Handle(HidePostCommand request, CancellationToken ct)
     {
-        var post = await LoadAsync(request.Id, ct);
+        var post = await support.LoadAsync(request.Id, ct);
         post.Hide(request.Reason ?? string.Empty);
         await db.SaveChangesAsync(ct);
         await admin.LogAsync("Publication masquée", "Post", post.Id, $"{post.HiddenReason} — « {Text.Excerpt(post.Content)} »", ct);
         return (await reader.DescribeAsync([post], ct))[0];
     }
+}
 
+public sealed class UnhidePostHandler(IFeedDb db, AdminPostReader reader, IAdminSession admin, AdminFeedSupport support) : IRequestHandler<UnhidePostCommand, AdminPostDto>
+{
     public async Task<AdminPostDto> Handle(UnhidePostCommand request, CancellationToken ct)
     {
-        var post = await LoadAsync(request.Id, ct);
+        var post = await support.LoadAsync(request.Id, ct);
         post.Unhide();
         await db.SaveChangesAsync(ct);
         await admin.LogAsync("Publication rétablie", "Post", post.Id, $"« {Text.Excerpt(post.Content)} »", ct);
         return (await reader.DescribeAsync([post], ct))[0];
     }
+}
 
+public sealed class DeletePostHandler(IFeedDb db, IAdminSession admin, AdminFeedSupport support) : IRequestHandler<DeletePostCommand, bool>
+{
     public async Task<bool> Handle(DeletePostCommand request, CancellationToken ct)
     {
-        var post = await LoadAsync(request.Id, ct);
+        var post = await support.LoadAsync(request.Id, ct);
         db.Posts.Remove(post);
         await db.SaveChangesAsync(ct);
         await admin.LogAsync("Publication supprimée", "Post", post.Id, $"« {Text.Excerpt(post.Content)} »", ct);
         return true;
     }
+}
 
+public sealed class DeleteCommentHandler(IFeedDb db, IAdminSession admin) : IRequestHandler<DeleteCommentCommand, bool>
+{
     public async Task<bool> Handle(DeleteCommentCommand request, CancellationToken ct)
     {
         var comment = await db.Comments.FirstOrDefaultAsync(c => c.Id == request.Id, ct) ?? throw new NotFoundException("Commentaire");
-        (await db.Posts.FirstOrDefaultAsync(p => p.Id == comment.PostId, ct))?.CommentRemoved();
         db.Comments.Remove(comment);
         await db.SaveChangesAsync(ct);
+        await db.AdjustCountersAsync(comment.PostId, -1, 0, ct);
         await admin.LogAsync("Commentaire supprimé", "Comment", comment.Id, $"« {Text.Excerpt(comment.Content)} »", ct);
         return true;
     }
+}
 
-    private async Task<Post> LoadAsync(Guid id, CancellationToken ct) =>
+/// <summary>Outils communs aux handlers de ce cas d'usage.</summary>
+public sealed class AdminFeedSupport(IFeedDb db)
+{
+    public async Task<Post> LoadAsync(Guid id, CancellationToken ct) =>
         await db.Posts.Include(p => p.Likes).FirstOrDefaultAsync(p => p.Id == id, ct) ?? throw new NotFoundException("Publication");
 }
 

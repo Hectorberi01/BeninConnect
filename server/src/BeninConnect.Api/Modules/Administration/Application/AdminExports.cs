@@ -19,28 +19,26 @@ public sealed record ExportCsvQuery(string Kind) : IQuery<CsvFile>;
 
 public sealed record GetTableCountsQuery : IQuery<IReadOnlyList<LabelCount>>;
 
-/// <summary>Exports CSV (Comptable) : lignes fournies par les contrats des modules.</summary>
-public sealed class AdminExportHandlers(
-    IAdministrationDb db, IAdminSession admin, IEnumerable<IModuleStatistics> statistics, IIdentityModule identity, IFeedModule feed,
-    ICommunitiesModule communities, IEventsModule events, IMessagingModule messaging, TimeProvider clock) :
-    IRequestHandler<ExportCsvQuery, CsvFile>,
-    IRequestHandler<GetTableCountsQuery, IReadOnlyList<LabelCount>>
+public sealed class ExportCsvHandler(IAdminSession admin, TimeProvider clock, AdminExportSupport support) : IRequestHandler<ExportCsvQuery, CsvFile>
 {
     public async Task<CsvFile> Handle(ExportCsvQuery request, CancellationToken ct)
     {
         var rows = request.Kind switch
         {
-            "members" => await MembersAsync(ct),
-            "communities" => await CommunitiesAsync(ct),
-            "events" => await EventsAsync(ct),
-            "activity" => await ActivityAsync(ct),
+            "members" => await support.MembersAsync(ct),
+            "communities" => await support.CommunitiesAsync(ct),
+            "events" => await support.EventsAsync(ct),
+            "activity" => await support.ActivityAsync(ct),
             _ => throw new DomainException("Export inconnu.")
         };
 
         await admin.LogAsync("Export CSV", "Export", null, $"{request.Kind} ({rows.Count - 1} lignes)", ct);
-        return new CsvFile($"beninconnect-{request.Kind}-{clock.GetUtcNow():yyyy-MM-dd}.csv", ToCsv(rows));
+        return new CsvFile($"beninconnect-{request.Kind}-{clock.GetUtcNow():yyyy-MM-dd}.csv", AdminExportSupport.ToCsv(rows));
     }
+}
 
+public sealed class GetTableCountsHandler(IAdministrationDb db, IEnumerable<IModuleStatistics> statistics) : IRequestHandler<GetTableCountsQuery, IReadOnlyList<LabelCount>>
+{
     public async Task<IReadOnlyList<LabelCount>> Handle(GetTableCountsQuery request, CancellationToken ct)
     {
         var counts = new List<LabelCount>();
@@ -53,9 +51,13 @@ public sealed class AdminExportHandlers(
         counts.Add(new("Journal d'audit", await db.AuditEntries.CountAsync(ct)));
         return counts;
     }
+}
 
-    // Point-virgule + BOM UTF-8 : ouverture directe dans Excel en français.
-    private static string ToCsv(List<string[]> rows)
+/// <summary>Exports CSV (Comptable) : lignes fournies par les contrats des modules. Outils communs à ses handlers.</summary>
+public sealed class AdminExportSupport(IIdentityModule identity, IFeedModule feed, ICommunitiesModule communities, IEventsModule events, IMessagingModule messaging, TimeProvider clock)
+{
+    /// <summary>Point-virgule + BOM UTF-8 : ouverture directe dans Excel en français.</summary>
+    public static string ToCsv(List<string[]> rows)
     {
         var sb = new StringBuilder("﻿");
         foreach (var row in rows)
@@ -66,16 +68,16 @@ public sealed class AdminExportHandlers(
         return sb.ToString();
     }
 
-    private static string Escape(string value)
+    public static string Escape(string value)
     {
         // Neutralise les formules (=, +, -, @) interprétées par les tableurs.
         var safe = value.Length > 0 && "=+-@".Contains(value[0]) ? "'" + value : value;
         return safe.IndexOfAny([';', '"', '\n', '\r']) >= 0 ? $"\"{safe.Replace("\"", "\"\"")}\"" : safe;
     }
 
-    private static string Date(DateTimeOffset d) => d.ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture);
+    public static string Date(DateTimeOffset d) => d.ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture);
 
-    private async Task<List<string[]>> MembersAsync(CancellationToken ct)
+    public async Task<List<string[]>> MembersAsync(CancellationToken ct)
     {
         var users = await identity.GetExportRowsAsync(ct);
         var posts = await feed.CountPostsByAuthorAsync(null, ct);
@@ -85,7 +87,7 @@ public sealed class AdminExportHandlers(
                 u.IsSuspended ? "oui" : "non", posts.GetValueOrDefault(u.Id).ToString(), memberships.GetValueOrDefault(u.Id).ToString() })];
     }
 
-    private async Task<List<string[]>> CommunitiesAsync(CancellationToken ct)
+    public async Task<List<string[]>> CommunitiesAsync(CancellationToken ct)
     {
         var list = await communities.GetExportRowsAsync(ct);
         var posts = await feed.CountPostsByCommunityAsync(ct);
@@ -95,7 +97,7 @@ public sealed class AdminExportHandlers(
                 posts.GetValueOrDefault(c.Id).ToString(), agenda.GetValueOrDefault(c.Id).ToString(), Date(c.CreatedAt) })];
     }
 
-    private async Task<List<string[]>> EventsAsync(CancellationToken ct)
+    public async Task<List<string[]>> EventsAsync(CancellationToken ct)
     {
         var list = await events.GetExportRowsAsync(ct);
         return [["Événement", "Catégorie", "Ville", "Pays", "Début", "Fin", "Capacité", "Participants", "Taux de remplissage"],
@@ -103,7 +105,7 @@ public sealed class AdminExportHandlers(
                 e.Participants.ToString(), e.Capacity is > 0 ? $"{100 * e.Participants / e.Capacity}%" : "" })];
     }
 
-    private async Task<List<string[]>> ActivityAsync(CancellationToken ct)
+    public async Task<List<string[]>> ActivityAsync(CancellationToken ct)
     {
         var since = clock.GetUtcNow().AddDays(-90);
         var signups = await identity.GetJoinDatesAsync(since, ct);

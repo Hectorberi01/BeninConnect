@@ -64,6 +64,7 @@ public sealed record MemberDeleted(Guid UserId) : IIntegrationEvent;
 public static class IdentityTasks
 {
     public const string AccountsCleanup = "identity.accounts-cleanup";
+    public const string OrphanMemberData = "identity.orphan-member-data";
 }
 
 public sealed record PrivacySettingsDto(bool PrivateProfile, bool ShowCity, bool AllowMessages);

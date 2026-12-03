@@ -134,6 +134,30 @@ public sealed class AdminTests(ApiFactory factory)
     }
 
     [Fact]
+    public async Task Post_deleted_by_moderation_releases_its_photo()
+    {
+        var (author, _, _) = await NewMemberAsync();
+        var form = new MultipartFormDataContent { { new ByteArrayContent(BannersTests.Png(800, 600)), "file", "photo.png" } };
+        var photo = (await (await author.PostAsync("api/media", form)).EnsureSuccessStatusCode().Content.ReadFromJsonAsync<JsonElement>())
+            .GetProperty("path").GetString()!;
+        var post = await (await author.PostAsJsonAsync("api/posts", new { content = "Publication avec photo à supprimer", imagePath = photo, visibility = "Public" }))
+            .EnsureSuccessStatusCode().Content.ReadFromJsonAsync<JsonElement>();
+        var postId = post.GetProperty("id").GetGuid();
+        Assert.Equal(HttpStatusCode.OK, (await factory.CreateClient().GetAsync(photo)).StatusCode);
+
+        var reporter = await MemberAsync("demo@beninconnect.test");
+        (await reporter.PostAsJsonAsync("api/reports", new { targetType = "Post", targetId = postId, reason = "Inappropriate" })).EnsureSuccessStatusCode();
+        var moderator = await AdminAsync("moderation@beninconnect.test");
+        var open = await moderator.GetFromJsonAsync<Page>("api/admin/reports?status=Open&take=100");
+        var report = open!.Items.First(r => r.GetProperty("targetId").GetGuid() == postId);
+
+        (await moderator.PostAsJsonAsync($"api/admin/reports/{report.GetProperty("id").GetGuid()}/resolve", new { decision = "delete" })).EnsureSuccessStatusCode();
+
+        Assert.Equal(HttpStatusCode.NotFound, (await reporter.GetAsync($"api/posts/{postId}")).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await factory.CreateClient().GetAsync(photo)).StatusCode);
+    }
+
+    [Fact]
     public async Task Admin_accounts_are_managed_by_superadmin_with_safeguards()
     {
         var super = await AdminAsync("superadmin@beninconnect.test");

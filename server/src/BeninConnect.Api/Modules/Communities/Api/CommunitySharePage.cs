@@ -1,12 +1,11 @@
 using System.Text.Encodings.Web;
 using BeninConnect.Modules.Communities.Application;
-using BeninConnect.Modules.Communities.Domain;
 using BeninConnect.Modules.Media.Contracts;
 using BeninConnect.Shared.Api;
+using BeninConnect.Shared.Application;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Routing;
-using Microsoft.EntityFrameworkCore;
 
 namespace BeninConnect.Modules.Communities.Api;
 
@@ -14,11 +13,11 @@ namespace BeninConnect.Modules.Communities.Api;
 public static class CommunitySharePage
 {
     public static void Map(IEndpointRouteBuilder app) =>
-        app.MapGet("/community/{id:guid}", async (Guid id, ICommunitiesDb db, IMediaModule media, ShareSettings share, CancellationToken ct) =>
+        app.MapGet("/community/{id:guid}", async (Guid id, ISender sender, IMediaModule media, ShareSettings share, CancellationToken ct) =>
             {
                 var e = HtmlEncoder.Default;
                 var site = share.SiteUrl.TrimEnd('/');
-                var community = await db.Communities.AsNoTracking().Include(c => c.Members).FirstOrDefaultAsync(c => c.Id == id, ct);
+                var community = await sender.Send(new GetSharedCommunityQuery(id), ct);
                 if (community is null)
                 {
                     return Results.Content(ShareLayout.Page(share, site, "Communauté introuvable · BéninConnect", "Cette communauté n'existe plus.",
@@ -30,9 +29,9 @@ public static class CommunitySharePage
                 var image = community.CoverImage is { } path && path.StartsWith("uploads/", StringComparison.Ordinal)
                     ? media.PublicUrl(path) ?? $"{share.ApiUrl.TrimEnd('/')}/{path}"
                     : null;
-                var members = community.Members.Count;
+                var members = community.MemberCount;
                 var place = string.Join(", ", new[] { community.City, community.Country }.Where(x => !string.IsNullOrWhiteSpace(x)));
-                var privacy = community.Visibility == CommunityVisibility.Private
+                var privacy = community.IsPrivate
                     ? "🔒 Communauté privée : les membres sont acceptés par les administrateurs"
                     : "🌍 Communauté publique : ouverte à tous";
                 var excerpt = community.Description.Length > 180 ? $"{community.Description[..180].TrimEnd()}…" : community.Description;

@@ -2,6 +2,7 @@ using BeninConnect.Shared.Application;
 using BeninConnect.Shared.Domain;
 using Microsoft.AspNetCore.Diagnostics;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
 
 namespace BeninConnect.Shared.Api;
 
@@ -21,7 +22,10 @@ public sealed class ProblemExceptionHandler(IProblemDetailsService problems, ILo
             NotFoundException => Problem(StatusCodes.Status404NotFound, "Introuvable", exception.Message),
             ForbiddenException => Problem(StatusCodes.Status403Forbidden, "Accès refusé", exception.Message),
             ConflictException => Problem(StatusCodes.Status409Conflict, "Conflit", exception.Message),
+            DbUpdateConcurrencyException => Problem(StatusCodes.Status409Conflict, "Conflit",
+                "Ces données viennent d'être modifiées par quelqu'un d'autre : rechargez et réessayez."),
             DomainException => Problem(StatusCodes.Status400BadRequest, "Requête refusée", exception.Message),
+            InfrastructureException => Problem(StatusCodes.Status503ServiceUnavailable, "Service indisponible", exception.Message),
             UnauthorizedAccessException => Problem(StatusCodes.Status401Unauthorized, "Non authentifié", exception.Message),
             _ => Problem(StatusCodes.Status500InternalServerError, "Erreur serveur", "Une erreur inattendue est survenue.")
         };

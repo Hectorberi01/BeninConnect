@@ -45,9 +45,13 @@ public sealed class AdministrationModule : IModule
         services.AddModuleDbContext<AdministrationDbContext>(builder.Configuration, Name, AdministrationDbContext.SchemaName);
         services.AddScoped<IAdministrationDb>(sp => sp.GetRequiredService<AdministrationDbContext>());
         services.AddModuleHandlers("BeninConnect.Modules.Administration");
+        services.AddScoped<BannerSupport>();
+        services.AddScoped<AdminAccountSupport>();
+        services.AddScoped<AdminExportSupport>();
         services.AddScoped<AdminSession>();
         services.AddScoped<IAdminSession>(sp => sp.GetRequiredService<AdminSession>());
         services.AddScoped<ICurrentAdmin, HttpCurrentAdmin>();
+        services.AddScoped<IDatabaseStatus, DatabaseStatus>();
         services.AddSingleton<IAdminTokenService, AdminTokenService>();
         var backups = builder.Configuration.GetSection(BackupSettings.Section).Get<BackupSettings>() ?? new BackupSettings();
         services.AddSingleton(backups);
@@ -90,9 +94,8 @@ public sealed class AdministrationModule : IModule
                 OnTokenValidated = async ctx =>
                 {
                     var id = Guid.TryParse(ctx.Principal?.FindFirstValue("sub"), out var g) ? g : Guid.Empty;
-                    var db = ctx.HttpContext.RequestServices.GetRequiredService<AdministrationDbContext>();
-                    var admin = await db.AdminUsers.AsNoTracking().FirstOrDefaultAsync(a => a.Id == id);
-                    if (admin is not { IsActive: true })
+                    var sender = ctx.HttpContext.RequestServices.GetRequiredService<ISender>();
+                    if (await sender.Send(new GetActiveAdminRoleQuery(id), ctx.HttpContext.RequestAborted) is not { } adminRole)
                     {
                         ctx.Fail("Compte administrateur désactivé.");
                         return;
@@ -100,7 +103,7 @@ public sealed class AdministrationModule : IModule
 
                     var role = AdminTokenService.RoleClaim;
                     var identity = new ClaimsIdentity(ctx.Principal!.Claims.Where(c => c.Type != role), AdminPolicies.Scheme, "name", role);
-                    identity.AddClaim(new Claim(role, admin.Role.ToString()));
+                    identity.AddClaim(new Claim(role, adminRole.ToString()));
                     ctx.Principal = new ClaimsPrincipal(identity);
                 }
             };
@@ -192,9 +195,9 @@ public sealed class AdministrationModule : IModule
         admin.MapGet("/audit", (string? search, int? skip, int? take, Guid? targetId, ISender s, CancellationToken ct) =>
             s.Send(new GetAuditQuery(search, skip ?? 0, take ?? 50, targetId), ct)).RequirePermission(Permission.AuditView);
 
-        admin.MapGet("/system", async (AdministrationDbContext db, ISender s, IMediaModule media, IWebHostEnvironment env, CancellationToken ct) =>
+        admin.MapGet("/system", async (IDatabaseStatus database, ISender s, IMediaModule media, IWebHostEnvironment env, CancellationToken ct) =>
         {
-            var online = await db.Database.CanConnectAsync(ct);
+            var online = await database.CanConnectAsync(ct);
             var usage = await media.UsageAsync(ct);
             var uptime = DateTimeOffset.UtcNow - StartedAt;
             return new SystemInfoDto(
@@ -204,7 +207,7 @@ public sealed class AdministrationModule : IModule
                 StartedAt,
                 $"{(int)uptime.TotalDays} j {uptime.Hours} h {uptime.Minutes} min",
                 online,
-                $"PostgreSQL · {db.Database.GetDbConnection().Database}",
+                $"PostgreSQL · {database.DatabaseName}",
                 usage.Files,
                 usage.Bytes,
                 online ? await s.Send(new GetTableCountsQuery(), ct) : [],

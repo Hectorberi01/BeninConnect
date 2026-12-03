@@ -27,12 +27,15 @@ public sealed class IdentityModule : IModule
         services.AddModuleDbContext<IdentityDbContext>(config, Name, IdentityDbContext.SchemaName);
         services.AddScoped<IIdentityDb>(sp => sp.GetRequiredService<IdentityDbContext>());
         services.AddModuleHandlers("BeninConnect.Modules.Identity");
+        services.AddScoped<AdminMemberSupport>();
         services.AddScoped<IdentityModuleService>();
         services.AddScoped<IIdentityModule>(sp => sp.GetRequiredService<IdentityModuleService>());
         services.AddScoped<UserViews>();
         services.AddScoped<IModuleStatistics>(sp => sp.GetRequiredService<IdentityModuleService>());
         services.AddSingleton(config.GetSection(AccountCleanupSettings.Section).Get<AccountCleanupSettings>() ?? new AccountCleanupSettings());
         services.AddKeyedScoped<IScheduledTask, AccountsCleanupTask>(IdentityTasks.AccountsCleanup);
+        services.AddSingleton(config.GetSection(OrphanMemberDataSettings.Section).Get<OrphanMemberDataSettings>() ?? new OrphanMemberDataSettings());
+        services.AddKeyedScoped<IScheduledTask, OrphanMemberDataTask>(IdentityTasks.OrphanMemberData);
         services.AddScoped<IMediaReferences, IdentityMediaReferences>();
 
         services.AddSingleton(config.GetSection("Auth").Get<AuthSettings>() ?? new AuthSettings());
@@ -83,8 +86,8 @@ public sealed class IdentityModule : IModule
                 OnTokenValidated = async ctx =>
                 {
                     var sub = ctx.Principal?.FindFirstValue(ClaimTypes.NameIdentifier) ?? ctx.Principal?.FindFirstValue("sub");
-                    var db = ctx.HttpContext.RequestServices.GetRequiredService<IdentityDbContext>();
-                    if (Guid.TryParse(sub, out var id) && await db.Users.AnyAsync(u => u.Id == id && u.IsSuspended))
+                    var sender = ctx.HttpContext.RequestServices.GetRequiredService<ISender>();
+                    if (Guid.TryParse(sub, out var id) && await sender.Send(new IsMemberSuspendedQuery(id), ctx.HttpContext.RequestAborted))
                     {
                         ctx.Fail("Compte suspendu.");
                     }

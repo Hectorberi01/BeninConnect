@@ -5,17 +5,27 @@ namespace BeninConnect.Modules.Services.Domain;
 
 /// <summary>Données du profil saisies par le prestataire.</summary>
 public sealed record ProviderDetails(
-    string DisplayName, string? Bio, string? PhotoPath, string? Phone, bool PhoneIsPublic, ContactPreference ContactPreference,
-    LegalStatus LegalStatus, string? Siret, string? Ifu, string Country, string City, string? PostalCode, double Latitude, double Longitude,
-    int ServiceRadiusKm, bool ServesAtHome, bool HasPremises);
+    string DisplayName, 
+    string? Bio, 
+    string? PhotoPath, 
+    string? Phone, 
+    bool PhoneIsPublic, 
+    ContactPreference ContactPreference,
+    LegalStatus LegalStatus, 
+    string? Siret, 
+    string? Ifu, 
+    string Country, 
+    string City, 
+    string? PostalCode, 
+    double Latitude, 
+    double Longitude,
+    int ServiceRadiusKm, 
+    bool ServesAtHome, 
+    bool HasPremises);
 
 /// <summary>Profil prestataire (un par membre). Première publication validée par l'équipe.</summary>
 public sealed partial class ProviderProfile
 {
-    private ProviderProfile()
-    {
-    }
-
     public Guid Id { get; private set; }
     public Guid UserId { get; private set; }
     public string DisplayName { get; private set; } = string.Empty;
@@ -25,7 +35,6 @@ public sealed partial class ProviderProfile
 
     /// <summary>Faux : numéro donné seulement après acceptation d'une demande.</summary>
     public bool PhoneIsPublic { get; private set; }
-
     public ContactPreference ContactPreference { get; private set; }
     public LegalStatus LegalStatus { get; private set; }
     public string? Siret { get; private set; }
@@ -36,15 +45,12 @@ public sealed partial class ProviderProfile
 
     /// <summary>Coordonnées précises : recherche seulement, JAMAIS renvoyées aux membres.</summary>
     public double Latitude { get; private set; }
-
     public double Longitude { get; private set; }
     public int ServiceRadiusKm { get; private set; }
     public bool ServesAtHome { get; private set; }
     public bool HasPremises { get; private set; }
-
     /// <summary>Déclaration sur l'honneur (métiers réglementés).</summary>
     public bool QualificationDeclared { get; private set; }
-
     public ProviderStatus Status { get; private set; }
     public string? ReviewNote { get; private set; }
     public DateTimeOffset? SubmittedAt { get; private set; }
@@ -54,26 +60,33 @@ public sealed partial class ProviderProfile
 
     /// <summary>Masqué des recherches en attendant une revue (signalements, mot-clé d'alerte).</summary>
     public HiddenReason HiddenReason { get; private set; }
-
     public string? AlertKeyword { get; private set; }
     public int ReportCount { get; private set; }
-
     public double RatingAverage { get; private set; }
     public int RatingCount { get; private set; }
     public double ResponseRate { get; private set; }
     public int? MedianResponseMinutes { get; private set; }
     public DateTimeOffset CreatedAt { get; private set; }
     public DateTimeOffset UpdatedAt { get; private set; }
-
     public bool IsSearchable => Status == ProviderStatus.Active && HiddenReason == HiddenReason.None;
-
     public bool NeedsReview => Status == ProviderStatus.PendingReview || HiddenReason is HiddenReason.AlertKeyword or HiddenReason.Reports;
-
     public string Currency => ServiceRules.CurrencyFor(Country);
+    
+    private ProviderProfile() { }
 
-    public static ProviderProfile Create(Guid userId, ProviderDetails details, bool qualificationDeclared, DateTimeOffset now)
+    public static ProviderProfile Create(
+        Guid userId, 
+        ProviderDetails details, 
+        bool qualificationDeclared, 
+        DateTimeOffset now)
     {
-        var profile = new ProviderProfile { Id = Guid.CreateVersion7(now), UserId = userId, Status = ProviderStatus.Draft, CreatedAt = now };
+        var profile = new ProviderProfile
+        {
+            Id = Guid.CreateVersion7(now), 
+            UserId = userId, 
+            Status = ProviderStatus.Draft, 
+            CreatedAt = now
+        };
         profile.Update(details, qualificationDeclared, now);
         return profile;
     }
@@ -118,6 +131,7 @@ public sealed partial class ProviderProfile
         }
 
         var phone = ServiceRules.NormalizePhone(d.Phone);
+        
         if (phone is not null && (!PhonePattern().IsMatch(phone) || phone.Count(char.IsAsciiDigit) is < 8 or > 15))
         {
             throw new DomainException("Numéro de téléphone invalide (format international conseillé : +33…, +229…).");
@@ -265,11 +279,8 @@ public sealed partial class ProviderProfile
     }
 
     public void RevokeVerification() => (VerificationLevel, VerifiedAt) = (VerificationLevel.None, null);
-
     public void SetRating(double average, int count) => (RatingAverage, RatingCount) = (Math.Round(average, 2), count);
-
     public void SetResponseStats(double rate, int? medianMinutes) => (ResponseRate, MedianResponseMinutes) = (Math.Round(rate, 3), medianMinutes);
-
     private static string RequireReason(string? reason)
     {
         var text = (reason ?? string.Empty).Trim();
@@ -286,17 +297,12 @@ public sealed partial class ProviderProfile
 /// <summary>Justificatif privé (pièce d'identité, diplôme, inscription au registre), vu seulement par l'équipe.</summary>
 public sealed class ProviderDocument
 {
-    private ProviderDocument()
-    {
-    }
-
     public Guid Id { get; private set; }
     public Guid ProviderId { get; private set; }
     public DocumentKind Kind { get; private set; }
 
     /// <summary>Pièce jointe privée du module Media (jamais d'URL publique).</summary>
     public string FileName { get; private set; } = string.Empty;
-
     public string OriginalName { get; private set; } = string.Empty;
     public string ContentType { get; private set; } = string.Empty;
     public long Size { get; private set; }
@@ -304,8 +310,14 @@ public sealed class ProviderDocument
     public string? ReviewNote { get; private set; }
     public DateTimeOffset UploadedAt { get; private set; }
     public DateTimeOffset? ReviewedAt { get; private set; }
-
-    public static ProviderDocument Create(Guid providerId, DocumentKind kind, string fileName, string originalName, string contentType, long size,
+    private ProviderDocument() { }
+    public static ProviderDocument Create(
+        Guid providerId, 
+        DocumentKind kind, 
+        string fileName, 
+        string originalName, 
+        string contentType, 
+        long size,
         DateTimeOffset now) => new()
     {
         Id = Guid.CreateVersion7(now),

@@ -18,6 +18,7 @@ public sealed class EditorialDbContext(DbContextOptions<EditorialDbContext> opti
         base.OnModelCreating(b);
         b.Entity<ContentCandidate>(e =>
         {
+            e.HasRowVersion();
             e.ToTable("content_candidates");
             e.HasKey(x => x.Id);
             e.Property(x => x.Id).ValueGeneratedNever();
@@ -39,6 +40,7 @@ public sealed class EditorialDbContext(DbContextOptions<EditorialDbContext> opti
 
         b.Entity<EditorialSource>(e =>
         {
+            e.HasRowVersion();
             e.ToTable("sources");
             e.HasKey(x => x.Id);
             e.Property(x => x.Id).ValueGeneratedNever();

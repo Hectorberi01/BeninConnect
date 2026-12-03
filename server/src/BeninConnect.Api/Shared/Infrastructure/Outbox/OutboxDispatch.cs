@@ -1,0 +1,56 @@
+using System.Reflection;
+using System.Text.Json;
+using BeninConnect.Shared.Application;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
+
+namespace BeninConnect.Shared.Infrastructure.Outbox;
+
+/// <summary>Distribution d'un message aux abonnés qui ne l'ont pas encore traité.</summary>
+public static class OutboxDispatch
+{
+    public static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
+
+    private static readonly MethodInfo Run = typeof(OutboxDispatch).GetMethod(nameof(RunAsync), BindingFlags.NonPublic | BindingFlags.Static)!;
+
+    public static string Serialize(IIntegrationEvent integrationEvent) => JsonSerializer.Serialize(integrationEvent, integrationEvent.GetType(), Json);
+
+    /// <summary>null : type inconnu (renommé ou supprimé depuis l'enregistrement).</summary>
+    public static IIntegrationEvent? Deserialize(OutboxMessage message) =>
+        typeof(IIntegrationEvent).Assembly.GetType(message.Type) is { } type
+            ? JsonSerializer.Deserialize(message.Payload, type, Json) as IIntegrationEvent
+            : null;
+
+    /// <summary>Renvoie les erreurs des abonnés en échec ; ceux qui réussissent sont notés dans HandledBy.</summary>
+    public static Task<List<string>> DeliverAsync(
+        OutboxMessage message, IIntegrationEvent integrationEvent, IServiceProvider services, ILogger log, CancellationToken ct) =>
+        (Task<List<string>>)Run.MakeGenericMethod(integrationEvent.GetType()).Invoke(null, [message, integrationEvent, services, log, ct])!;
+
+    private static async Task<List<string>> RunAsync<TEvent>(
+        OutboxMessage message, TEvent integrationEvent, IServiceProvider services, ILogger log, CancellationToken ct)
+        where TEvent : IIntegrationEvent
+    {
+        var errors = new List<string>();
+        foreach (var handler in services.GetServices<IIntegrationEventHandler<TEvent>>())
+        {
+            var name = handler.GetType().FullName!;
+            if (message.HandledBy.Contains(name))
+            {
+                continue;
+            }
+
+            try
+            {
+                await handler.Handle(integrationEvent, ct);
+                message.Handled(name);
+            }
+            catch (Exception e) when (e is not OperationCanceledException)
+            {
+                log.LogError(e, "Échec de {Handler} pour {Event}", handler.GetType().Name, typeof(TEvent).Name);
+                errors.Add($"{handler.GetType().Name} : {e.Message}");
+            }
+        }
+
+        return errors;
+    }
+}

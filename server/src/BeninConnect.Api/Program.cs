@@ -8,6 +8,7 @@ using BeninConnect.Modules.Identity.Infrastructure;
 using BeninConnect.Shared.Api;
 using BeninConnect.Shared.Application;
 using BeninConnect.Shared.Infrastructure;
+using BeninConnect.Shared.Infrastructure.Outbox;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -27,7 +28,7 @@ builder.Services.AddSingleton(TimeProvider.System);
 builder.Services.AddSingleton(jwt);
 builder.Services.AddHttpContextAccessor();
 builder.Services.AddScoped<ISender, Sender>();
-builder.Services.AddScoped<IEventBus, InMemoryEventBus>();
+builder.Services.AddOutbox(builder.Configuration); // IEventBus : outbox + distribution immédiate + reprise
 builder.Services.AddScoped<ICurrentUser, HttpCurrentUser>();
 builder.Services.AddSingleton<IPasswordHasher, Pbkdf2PasswordHasher>();
 builder.Services.ConfigureHttpJsonOptions(o => o.SerializerOptions.Converters.Add(new JsonStringEnumConverter()));

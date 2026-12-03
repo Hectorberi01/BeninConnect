@@ -1,15 +1,15 @@
-using BeninConnect.Modules.Feed.Application;
 using BeninConnect.Modules.Communities.Contracts;
 using BeninConnect.Modules.Feed.Contracts;
 using BeninConnect.Modules.Feed.Domain;
-using BeninConnect.Modules.Feed.Infrastructure.Persistence;
+using BeninConnect.Modules.Media.Contracts;
 using BeninConnect.Shared.Application;
 using BeninConnect.Shared.Domain;
 using Microsoft.EntityFrameworkCore;
 
-namespace BeninConnect.Modules.Feed.Infrastructure;
+namespace BeninConnect.Modules.Feed.Application;
 
-public sealed class FeedModuleService(FeedDbContext db, AdminPostReader reader, PostAccess access, ICommunitiesModule communities, IEventBus bus, TimeProvider clock)
+/// <summary>Implémentation du contrat public IFeedModule.</summary>
+public sealed class FeedModuleService(IFeedDb db, AdminPostReader reader, PostAccess access, ICommunitiesModule communities, IEventBus bus, TimeProvider clock)
     : IFeedModule, IModuleStatistics
 {
     public async Task<Guid> PublishAsAsync(Guid authorId, string content, Guid? communityId, IReadOnlyList<string> images, CancellationToken ct)
@@ -53,10 +53,16 @@ public sealed class FeedModuleService(FeedDbContext db, AdminPostReader reader, 
         await db.SaveChangesAsync(ct);
     }
 
+    /// <summary>Suppression par la modération : photos et vidéo libérées, comme pour une suppression par l'auteur.</summary>
     public async Task DeletePostAsync(Guid postId, CancellationToken ct)
     {
-        db.Posts.Remove(await db.Posts.FirstOrDefaultAsync(p => p.Id == postId, ct) ?? throw new NotFoundException("Publication"));
+        var post = await db.Posts.FirstOrDefaultAsync(p => p.Id == postId, ct) ?? throw new NotFoundException("Publication");
+        db.Posts.Remove(post);
         await db.SaveChangesAsync(ct);
+        if (post.Files() is { Count: > 0 } files)
+        {
+            await bus.PublishAsync(new ImagesReleased(files), ct);
+        }
     }
 
     public async Task<bool> CanSeePostAsync(Guid postId, CancellationToken ct) =>
@@ -67,11 +73,6 @@ public sealed class FeedModuleService(FeedDbContext db, AdminPostReader reader, 
         var comment = await db.Comments.FirstOrDefaultAsync(c => c.Id == commentId, ct) ?? throw new NotFoundException("Commentaire");
         var replies = await db.Comments.Where(c => c.ParentId == commentId).ToListAsync(ct);
         var post = await db.Posts.FirstOrDefaultAsync(p => p.Id == comment.PostId, ct);
-        foreach (var _ in replies.Append(comment))
-        {
-            post?.CommentRemoved();
-        }
-
         if (post?.PinnedCommentId == commentId)
         {
             post.PinComment(null);
@@ -80,6 +81,7 @@ public sealed class FeedModuleService(FeedDbContext db, AdminPostReader reader, 
         db.Comments.RemoveRange(replies);
         db.Comments.Remove(comment);
         await db.SaveChangesAsync(ct);
+        await db.AdjustCountersAsync(comment.PostId, -(replies.Count + 1), 0, ct);
     }
 
     public async Task<IReadOnlyDictionary<Guid, int>> CountPostsByAuthorAsync(IReadOnlyCollection<Guid>? authorIds, CancellationToken ct)

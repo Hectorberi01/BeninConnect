@@ -20,11 +20,7 @@ public sealed record GetAdminReportsQuery(ReportStatus? Status, int Skip = 0, in
 /// <summary>Decision : dismiss (classer), hide (masquer la publication), delete (supprimer le contenu), suspend (suspendre l'auteur ou le membre).</summary>
 public sealed record ResolveReportCommand(Guid Id, string Decision, string? Note) : ICommand<AdminReportDto>;
 
-/// <summary>File de modération : les décisions s'appliquent via les contrats de Feed, Communities et Identity.</summary>
-public sealed class AdminReportHandlers(IModerationDb db, IFeedModule feed, ICommunitiesModule communities, IIdentityModule identity,
-    IAdminSession admin, TimeProvider clock) :
-    IRequestHandler<GetAdminReportsQuery, PagedResult<AdminReportDto>>,
-    IRequestHandler<ResolveReportCommand, AdminReportDto>
+public sealed class GetAdminReportsHandler(IModerationDb db, AdminReportSupport support) : IRequestHandler<GetAdminReportsQuery, PagedResult<AdminReportDto>>
 {
     public async Task<PagedResult<AdminReportDto>> Handle(GetAdminReportsQuery request, CancellationToken ct)
     {
@@ -37,9 +33,12 @@ public sealed class AdminReportHandlers(IModerationDb db, IFeedModule feed, ICom
 
         var total = await reports.CountAsync(ct);
         var page = await reports.OrderByDescending(r => r.CreatedAt).Skip(skip).Take(take).ToListAsync(ct);
-        return new PagedResult<AdminReportDto>(await DescribeAsync(page, ct), total, skip);
+        return new PagedResult<AdminReportDto>(await support.DescribeAsync(page, ct), total, skip);
     }
+}
 
+public sealed class ResolveReportHandler(IModerationDb db, IAdminSession admin, TimeProvider clock, AdminReportSupport support) : IRequestHandler<ResolveReportCommand, AdminReportDto>
+{
     public async Task<AdminReportDto> Handle(ResolveReportCommand request, CancellationToken ct)
     {
         var report = await db.Reports.FirstOrDefaultAsync(r => r.Id == request.Id, ct) ?? throw new NotFoundException("Signalement");
@@ -55,9 +54,9 @@ public sealed class AdminReportHandlers(IModerationDb db, IFeedModule feed, ICom
         var (status, summary) = request.Decision switch
         {
             "dismiss" => (ReportStatus.Dismissed, "Classé sans suite"),
-            "hide" => (ReportStatus.Resolved, await HideAsync(report, note, ct)),
-            "delete" => (ReportStatus.Resolved, await DeleteAsync(report, ct)),
-            "suspend" => (ReportStatus.Resolved, await SuspendAsync(report, note, ct)),
+            "hide" => (ReportStatus.Resolved, await support.HideAsync(report, note, ct)),
+            "delete" => (ReportStatus.Resolved, await support.DeleteAsync(report, ct)),
+            "suspend" => (ReportStatus.Resolved, await support.SuspendAsync(report, note, ct)),
             _ => throw new DomainException("Décision inconnue.")
         };
 
@@ -75,10 +74,14 @@ public sealed class AdminReportHandlers(IModerationDb db, IFeedModule feed, ICom
         await db.SaveChangesAsync(ct);
         await admin.LogAsync($"Signalement traité : {summary}", report.TargetType.ToString(), report.TargetId,
             $"{siblings.Count} signalement(s) clos. {note}".Trim(), ct);
-        return (await DescribeAsync([report], ct))[0];
+        return (await support.DescribeAsync([report], ct))[0];
     }
+}
 
-    private async Task<string> HideAsync(Report report, string note, CancellationToken ct)
+/// <summary>File de modération : les décisions s'appliquent via les contrats de Feed, Communities et Identity. Outils communs à ses handlers.</summary>
+public sealed class AdminReportSupport(IModerationDb db, IFeedModule feed, ICommunitiesModule communities, IIdentityModule identity, IAdminSession admin)
+{
+    public async Task<string> HideAsync(Report report, string note, CancellationToken ct)
     {
         if (report.TargetType != ReportTarget.Post)
         {
@@ -89,7 +92,7 @@ public sealed class AdminReportHandlers(IModerationDb db, IFeedModule feed, ICom
         return "Publication masquée";
     }
 
-    private async Task<string> DeleteAsync(Report report, CancellationToken ct)
+    public async Task<string> DeleteAsync(Report report, CancellationToken ct)
     {
         switch (report.TargetType)
         {
@@ -108,7 +111,7 @@ public sealed class AdminReportHandlers(IModerationDb db, IFeedModule feed, ICom
         }
     }
 
-    private async Task<string> SuspendAsync(Report report, string note, CancellationToken ct)
+    public async Task<string> SuspendAsync(Report report, string note, CancellationToken ct)
     {
         Guid? userId = report.TargetType switch
         {
@@ -123,7 +126,7 @@ public sealed class AdminReportHandlers(IModerationDb db, IFeedModule feed, ICom
         return $"Membre suspendu ({name})";
     }
 
-    internal static string Label(ReportReason reason) => reason switch
+    public static string Label(ReportReason reason) => reason switch
     {
         ReportReason.Spam => "spam",
         ReportReason.Harassment => "harcèlement",
@@ -133,7 +136,7 @@ public sealed class AdminReportHandlers(IModerationDb db, IFeedModule feed, ICom
     };
 
     /// <summary>Aperçu des cibles chargé par lots (une requête par type), jamais une par signalement.</summary>
-    private async Task<List<AdminReportDto>> DescribeAsync(List<Report> reports, CancellationToken ct)
+    public async Task<List<AdminReportDto>> DescribeAsync(List<Report> reports, CancellationToken ct)
     {
         var ids = reports.Select(r => r.TargetId).Distinct().ToList();
         var posts = await feed.GetPostPreviewsAsync(ids, ct);

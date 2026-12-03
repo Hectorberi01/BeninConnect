@@ -30,24 +30,14 @@ public sealed record SetProviderFavoriteCommand(Guid ProviderId, bool Favorite) 
 
 public sealed record GetServicesInfoQuery : IQuery<ServicesInfoDto>;
 
-/// <summary>Recherche et fiches publiques. Coordonnées exactes jamais renvoyées : distance arrondie et ville seulement.</summary>
-public sealed class ServiceSearchHandlers(IServicesDb db, IIdentityModule identity, ServicesOptions options, ICurrentUser me, TimeProvider clock) :
-    IRequestHandler<SearchServicesQuery, ProviderPageDto>,
-    IRequestHandler<GetServiceCategoriesQuery, IReadOnlyList<CategoryDto>>,
-    IRequestHandler<GetProviderQuery, ProviderDetailDto>,
-    IRequestHandler<GetProviderReviewsQuery, ReviewPageDto>,
-    IRequestHandler<GetFavoriteProvidersQuery, IReadOnlyList<ProviderCardDto>>,
-    IRequestHandler<SetProviderFavoriteCommand, FavoriteDto>,
-    IRequestHandler<GetServicesInfoQuery, ServicesInfoDto>
+public sealed class SearchServicesHandler(IServicesDb db, IIdentityModule identity, ServicesOptions options, ICurrentUser me, ServiceCatalogQueries support) : IRequestHandler<SearchServicesQuery, ProviderPageDto>
 {
-    private const double DefaultRadiusKm = 25;
-
     public async Task<ProviderPageDto> Handle(SearchServicesQuery r, CancellationToken ct)
     {
         await ServicesData.EnsureCatalogAsync(db, ct);
         var take = Math.Clamp(r.Take, 1, 50);
         var hasPoint = r.Lat is { } la && r.Lng is { } ln && la is >= -90 and <= 90 && ln is >= -180 and <= 180;
-        var radius = Math.Clamp(r.RadiusKm ?? DefaultRadiusKm, 1, 500);
+        var radius = Math.Clamp(r.RadiusKm ?? ServiceCatalogQueries.DefaultRadiusKm, 1, 500);
 
         // Offres listées correspondant aux critères
         var offerings = db.Offerings.AsNoTracking().Where(o => o.IsActive && o.HiddenReason == HiddenReason.None);
@@ -121,19 +111,25 @@ public sealed class ServiceSearchHandlers(IServicesDb db, IIdentityModule identi
 
         var offset = OffsetCursor.Decode(r.Cursor);
         var page = ordered.Skip(offset).Take(take).ToList();
-        var cards = await CardsAsync(page.Select(x => (x.Provider, x.Distance)).ToList(), offerings, ct);
+        var cards = await support.CardsAsync(page.Select(x => (x.Provider, x.Distance)).ToList(), offerings, ct);
         var next = offset + take < scored.Count ? OffsetCursor.Encode(offset + take) : null;
         return new ProviderPageDto(cards, next, scored.Count);
     }
+}
 
+public sealed class GetServiceCategoriesHandler(IServicesDb db) : IRequestHandler<GetServiceCategoriesQuery, IReadOnlyList<CategoryDto>>
+{
     public async Task<IReadOnlyList<CategoryDto>> Handle(GetServiceCategoriesQuery request, CancellationToken ct)
     {
         await ServicesData.EnsureCatalogAsync(db, ct);
         var categories = await db.Categories.AsNoTracking().Where(c => c.IsActive).OrderBy(c => c.SortOrder).ThenBy(c => c.Name).ToListAsync(ct);
-        var counts = await ActiveProvidersByCategoryAsync(db, ct);
-        return Tree(categories, counts);
+        var counts = await ServiceCatalogQueries.ActiveProvidersByCategoryAsync(db, ct);
+        return ServiceCatalogQueries.Tree(categories, counts);
     }
+}
 
+public sealed class GetProviderHandler(IServicesDb db, IIdentityModule identity, ICurrentUser me, ServiceCatalogQueries support) : IRequestHandler<GetProviderQuery, ProviderDetailDto>
+{
     public async Task<ProviderDetailDto> Handle(GetProviderQuery request, CancellationToken ct)
     {
         var p = await db.Providers.AsNoTracking().FirstOrDefaultAsync(x => x.Id == request.Id, ct) ?? throw new NotFoundException("Prestataire");
@@ -155,12 +151,18 @@ public sealed class ServiceSearchHandlers(IServicesDb db, IIdentityModule identi
         return new ProviderDetailDto(p.Id, p.UserId, p.DisplayName, p.Bio, p.PhotoPath, p.City, p.Country, p.ServiceRadiusKm, p.ServesAtHome,
             p.HasPremises, p.LegalStatus, p.VerificationLevel, p.RatingAverage, p.RatingCount, p.ResponseRate, p.MedianResponseMinutes,
             p.ContactPreference, revealed ? p.Phone : null, p.ApprovedAt, favorite, mine, categories.Values.Any(c => c.RequiresQualification),
-            offerings.Select(o => o.ToDto(categories)).ToList(), await ReviewsAsync(p.Id, 0, 10, ct));
+            offerings.Select(o => o.ToDto(categories)).ToList(), await support.ReviewsAsync(p.Id, 0, 10, ct));
     }
+}
 
+public sealed class GetProviderReviewsHandler(ServiceCatalogQueries support) : IRequestHandler<GetProviderReviewsQuery, ReviewPageDto>
+{
     public async Task<ReviewPageDto> Handle(GetProviderReviewsQuery request, CancellationToken ct) =>
-        await ReviewsAsync(request.ProviderId, OffsetCursor.Decode(request.Cursor), Math.Clamp(request.Take, 1, 50), ct);
+        await support.ReviewsAsync(request.ProviderId, OffsetCursor.Decode(request.Cursor), Math.Clamp(request.Take, 1, 50), ct);
+}
 
+public sealed class GetFavoriteProvidersHandler(IServicesDb db, ICurrentUser me, ServiceCatalogQueries support) : IRequestHandler<GetFavoriteProvidersQuery, IReadOnlyList<ProviderCardDto>>
+{
     public async Task<IReadOnlyList<ProviderCardDto>> Handle(GetFavoriteProvidersQuery request, CancellationToken ct)
     {
         var ids = await db.Favorites.AsNoTracking().Where(f => f.UserId == me.Id).OrderByDescending(f => f.CreatedAt).Select(f => f.ProviderId)
@@ -168,9 +170,12 @@ public sealed class ServiceSearchHandlers(IServicesDb db, IIdentityModule identi
         var providers = (await db.Providers.AsNoTracking().Where(p => ids.Contains(p.Id) && p.Status == ProviderStatus.Active && p.HiddenReason == HiddenReason.None)
             .ToListAsync(ct)).OrderBy(p => ids.IndexOf(p.Id)).ToList();
         var offerings = db.Offerings.AsNoTracking().Where(o => o.IsActive && o.HiddenReason == HiddenReason.None);
-        return await CardsAsync(providers.Select(p => (p, (double?)null)).ToList(), offerings, ct);
+        return await support.CardsAsync(providers.Select(p => (p, (double?)null)).ToList(), offerings, ct);
     }
+}
 
+public sealed class SetProviderFavoriteHandler(IServicesDb db, ICurrentUser me, TimeProvider clock) : IRequestHandler<SetProviderFavoriteCommand, FavoriteDto>
+{
     public async Task<FavoriteDto> Handle(SetProviderFavoriteCommand request, CancellationToken ct)
     {
         var existing = await db.Favorites.FirstOrDefaultAsync(f => f.UserId == me.Id && f.ProviderId == request.ProviderId, ct);
@@ -191,10 +196,19 @@ public sealed class ServiceSearchHandlers(IServicesDb db, IIdentityModule identi
         await db.SaveChangesAsync(ct);
         return new FavoriteDto(request.ProviderId, request.Favorite);
     }
+}
 
+public sealed class GetServicesInfoHandler() : IRequestHandler<GetServicesInfoQuery, ServicesInfoDto>
+{
     public Task<ServicesInfoDto> Handle(GetServicesInfoQuery request, CancellationToken ct) =>
         Task.FromResult(new ServicesInfoDto(ServicesLegal.Intermediation, ServicesLegal.Qualifications, ServicesLegal.Reviews, ServicesLegal.TaxNotice,
             ServicesLegal.TaxLinks.Select(l => new InfoLinkDto(l.Label, l.Url)).ToList()));
+}
+
+/// <summary>Recherche et fiches publiques. Coordonnées exactes jamais renvoyées : distance arrondie et ville seulement. Lectures communes (cartes, avis, catégories).</summary>
+public sealed class ServiceCatalogQueries(IServicesDb db, IIdentityModule identity, ICurrentUser me, TimeProvider clock)
+{
+    public const double DefaultRadiusKm = 25;
 
     /// <summary>Prestataires actifs par catégorie (une catégorie parente compte ceux de ses sous-catégories).</summary>
     public static async Task<Dictionary<Guid, int>> ActiveProvidersByCategoryAsync(IServicesDb db, CancellationToken ct)
@@ -219,7 +233,7 @@ public sealed class ServiceSearchHandlers(IServicesDb db, IIdentityModule identi
             .ToList();
     }
 
-    private async Task<ReviewPageDto> ReviewsAsync(Guid providerId, int offset, int take, CancellationToken ct)
+    public async Task<ReviewPageDto> ReviewsAsync(Guid providerId, int offset, int take, CancellationToken ct)
     {
         var query = db.Reviews.AsNoTracking().Where(r => r.ProviderId == providerId && r.Status == ReviewStatus.Published);
         var total = await query.CountAsync(ct);
@@ -238,7 +252,7 @@ public sealed class ServiceSearchHandlers(IServicesDb db, IIdentityModule identi
         return parts.Length < 2 ? parts.FirstOrDefault() ?? "Membre" : $"{parts[0]} {char.ToUpperInvariant(parts[^1][0])}.";
     }
 
-    private async Task<List<ProviderCardDto>> CardsAsync(IReadOnlyList<(ProviderProfile Provider, double? Distance)> page, IQueryable<ServiceOffering> offerings,
+    public async Task<List<ProviderCardDto>> CardsAsync(IReadOnlyList<(ProviderProfile Provider, double? Distance)> page, IQueryable<ServiceOffering> offerings,
         CancellationToken ct)
     {
         var ids = page.Select(x => x.Provider.Id).ToList();

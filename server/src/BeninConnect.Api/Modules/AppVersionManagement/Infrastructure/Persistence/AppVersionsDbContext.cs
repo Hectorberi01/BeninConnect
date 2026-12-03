@@ -35,6 +35,7 @@ public sealed class AppVersionsDbContext(DbContextOptions<AppVersionsDbContext> 
 
         b.Entity<AppRelease>(e =>
         {
+            e.HasRowVersion();
             e.ToTable("releases");
             e.HasKey(x => x.Id);
             e.Property(x => x.Id).ValueGeneratedNever();

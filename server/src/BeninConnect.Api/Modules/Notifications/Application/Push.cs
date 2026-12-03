@@ -39,9 +39,7 @@ public sealed record RegisterPushDeviceCommand(string Token, string Platform, IR
 
 public sealed record UnregisterPushDeviceCommand(string Token) : ICommand<bool>;
 
-public sealed class PushDeviceHandlers(INotificationsDb db, ICurrentUser me, TimeProvider clock) :
-    IRequestHandler<RegisterPushDeviceCommand, bool>,
-    IRequestHandler<UnregisterPushDeviceCommand, bool>
+public sealed class RegisterPushDeviceHandler(INotificationsDb db, ICurrentUser me, TimeProvider clock) : IRequestHandler<RegisterPushDeviceCommand, bool>
 {
     public async Task<bool> Handle(RegisterPushDeviceCommand request, CancellationToken ct)
     {
@@ -59,8 +57,11 @@ public sealed class PushDeviceHandlers(INotificationsDb db, ICurrentUser me, Tim
         await db.SaveChangesAsync(ct);
         return true;
     }
+}
 
-    /// <summary>Déconnexion : le téléphone ne reçoit plus les notifications de ce compte.</summary>
+/// <summary>Déconnexion : le téléphone ne reçoit plus les notifications de ce compte.</summary>
+public sealed class UnregisterPushDeviceHandler(INotificationsDb db, ICurrentUser me) : IRequestHandler<UnregisterPushDeviceCommand, bool>
+{
     public async Task<bool> Handle(UnregisterPushDeviceCommand request, CancellationToken ct)
     {
         var device = await db.PushDevices.FirstOrDefaultAsync(d => d.Token == request.Token && d.UserId == me.Id, ct);

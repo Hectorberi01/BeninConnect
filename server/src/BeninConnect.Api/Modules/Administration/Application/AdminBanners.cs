@@ -46,14 +46,7 @@ public sealed record UploadBannerImageCommand(Stream Content, long Length) : ICo
 
 public sealed record BannerImageDto(string Path, int Width, int Height);
 
-public sealed class BannerHandlers(IAdministrationDb db, IAdminSession admin, IMediaModule media, IEventBus bus, TimeProvider clock) :
-    IRequestHandler<GetAppBannersQuery, IReadOnlyList<AppBannerDto>>,
-    IRequestHandler<GetBannersQuery, IReadOnlyList<BannerDto>>,
-    IRequestHandler<CreateBannerCommand, BannerDto>,
-    IRequestHandler<UpdateBannerCommand, BannerDto>,
-    IRequestHandler<DeleteBannerCommand, bool>,
-    IRequestHandler<ReorderBannersCommand, IReadOnlyList<BannerDto>>,
-    IRequestHandler<UploadBannerImageCommand, BannerImageDto>
+public sealed class GetAppBannersHandler(IAdministrationDb db, TimeProvider clock) : IRequestHandler<GetAppBannersQuery, IReadOnlyList<AppBannerDto>>
 {
     public async Task<IReadOnlyList<AppBannerDto>> Handle(GetAppBannersQuery q, CancellationToken ct)
     {
@@ -63,9 +56,15 @@ public sealed class BannerHandlers(IAdministrationDb db, IAdminSession admin, IM
             .OrderBy(b => b.Position).Take(10).ToListAsync(ct);
         return banners.Select(b => new AppBannerDto(b.Id, b.Title, b.ImagePath, b.Target, b.Actions)).ToList();
     }
+}
 
-    public async Task<IReadOnlyList<BannerDto>> Handle(GetBannersQuery q, CancellationToken ct) => await ListAsync(ct);
+public sealed class GetBannersHandler(BannerSupport support) : IRequestHandler<GetBannersQuery, IReadOnlyList<BannerDto>>
+{
+    public async Task<IReadOnlyList<BannerDto>> Handle(GetBannersQuery q, CancellationToken ct) => await support.ListAsync(ct);
+}
 
+public sealed class CreateBannerHandler(IAdministrationDb db, IAdminSession admin, TimeProvider clock, BannerSupport support) : IRequestHandler<CreateBannerCommand, BannerDto>
+{
     public async Task<BannerDto> Handle(CreateBannerCommand c, CancellationToken ct)
     {
         var me = await admin.GetAsync(ct);
@@ -79,9 +78,12 @@ public sealed class BannerHandlers(IAdministrationDb db, IAdminSession admin, IM
         db.Banners.Add(banner);
         await db.SaveChangesAsync(ct);
         await admin.LogAsync("Bannière créée", "Banner", banner.Id, banner.Title, ct);
-        return ToDto(banner);
+        return support.ToDto(banner);
     }
+}
 
+public sealed class UpdateBannerHandler(IAdministrationDb db, IAdminSession admin, IEventBus bus, TimeProvider clock, BannerSupport support) : IRequestHandler<UpdateBannerCommand, BannerDto>
+{
     public async Task<BannerDto> Handle(UpdateBannerCommand c, CancellationToken ct)
     {
         var me = await admin.GetAsync(ct);
@@ -94,9 +96,12 @@ public sealed class BannerHandlers(IAdministrationDb db, IAdminSession admin, IM
             await bus.PublishAsync(new ImagesReleased([released]), ct);
         }
 
-        return ToDto(banner);
+        return support.ToDto(banner);
     }
+}
 
+public sealed class DeleteBannerHandler(IAdministrationDb db, IAdminSession admin, IEventBus bus) : IRequestHandler<DeleteBannerCommand, bool>
+{
     public async Task<bool> Handle(DeleteBannerCommand c, CancellationToken ct)
     {
         await admin.GetAsync(ct);
@@ -108,7 +113,10 @@ public sealed class BannerHandlers(IAdministrationDb db, IAdminSession admin, IM
 
         return true;
     }
+}
 
+public sealed class ReorderBannersHandler(IAdministrationDb db, IAdminSession admin, BannerSupport support) : IRequestHandler<ReorderBannersCommand, IReadOnlyList<BannerDto>>
+{
     public async Task<IReadOnlyList<BannerDto>> Handle(ReorderBannersCommand c, CancellationToken ct)
     {
         await admin.GetAsync(ct);
@@ -125,9 +133,12 @@ public sealed class BannerHandlers(IAdministrationDb db, IAdminSession admin, IM
 
         await db.SaveChangesAsync(ct);
         await admin.LogAsync("Bannières réordonnées", "Banner", null, $"{banners.Count} bannière(s)", ct);
-        return await ListAsync(ct);
+        return await support.ListAsync(ct);
     }
+}
 
+public sealed class UploadBannerImageHandler(IAdminSession admin, IMediaModule media) : IRequestHandler<UploadBannerImageCommand, BannerImageDto>
+{
     public async Task<BannerImageDto> Handle(UploadBannerImageCommand c, CancellationToken ct)
     {
         await admin.GetAsync(ct);
@@ -145,11 +156,15 @@ public sealed class BannerHandlers(IAdministrationDb db, IAdminSession admin, IM
         buffer.Position = 0;
         return new BannerImageDto(await media.SaveImageAsync(buffer, buffer.Length, ct), size.Width, size.Height);
     }
+}
 
-    private async Task<IReadOnlyList<BannerDto>> ListAsync(CancellationToken ct) =>
+/// <summary>Outils communs aux handlers de ce cas d'usage.</summary>
+public sealed class BannerSupport(IAdministrationDb db, TimeProvider clock)
+{
+    public async Task<IReadOnlyList<BannerDto>> ListAsync(CancellationToken ct) =>
         (await db.Banners.AsNoTracking().OrderBy(b => b.Position).ToListAsync(ct)).Select(ToDto).ToList();
 
-    private BannerDto ToDto(HomeBanner b)
+    public BannerDto ToDto(HomeBanner b)
     {
         var now = clock.GetUtcNow();
         var status = !b.IsActive ? BannerStatus.Hidden

@@ -13,10 +13,7 @@ public sealed record UnblockUserCommand(Guid UserId) : ICommand<bool>;
 /// <summary>Membres bloqués par le membre connecté, du plus récent au plus ancien.</summary>
 public sealed record GetBlockedUsersQuery : IQuery<IReadOnlyList<UserDto>>;
 
-public sealed class BlockHandlers(IIdentityDb db, ICurrentUser me, TimeProvider clock, UserViews userViews) :
-    IRequestHandler<BlockUserCommand, bool>,
-    IRequestHandler<UnblockUserCommand, bool>,
-    IRequestHandler<GetBlockedUsersQuery, IReadOnlyList<UserDto>>
+public sealed class BlockUserHandler(IIdentityDb db, ICurrentUser me, TimeProvider clock) : IRequestHandler<BlockUserCommand, bool>
 {
     public async Task<bool> Handle(BlockUserCommand request, CancellationToken ct)
     {
@@ -38,13 +35,19 @@ public sealed class BlockHandlers(IIdentityDb db, ICurrentUser me, TimeProvider 
 
         return true;
     }
+}
 
+public sealed class UnblockUserHandler(IIdentityDb db, ICurrentUser me) : IRequestHandler<UnblockUserCommand, bool>
+{
     public async Task<bool> Handle(UnblockUserCommand request, CancellationToken ct)
     {
         await db.Blocks.Where(b => b.BlockerId == me.Id && b.BlockedId == request.UserId).ExecuteDeleteAsync(ct);
         return true;
     }
+}
 
+public sealed class GetBlockedUsersHandler(IIdentityDb db, ICurrentUser me, UserViews userViews) : IRequestHandler<GetBlockedUsersQuery, IReadOnlyList<UserDto>>
+{
     public async Task<IReadOnlyList<UserDto>> Handle(GetBlockedUsersQuery request, CancellationToken ct)
     {
         var blocked = await db.Blocks.AsNoTracking().Where(b => b.BlockerId == me.Id)

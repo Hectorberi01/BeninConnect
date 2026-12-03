@@ -75,23 +75,7 @@ public sealed record UpdateSourceCommand(Guid Id, string Name, string Url, bool 
 
 public sealed record DeleteSourceCommand(Guid Id) : ICommand<CountDto>;
 
-/// <summary>Console : file éditoriale du compte officiel et sources. Chaque validation est tracée (responsable éditorial).</summary>
-public sealed class AdminEditorialHandlers(
-    IEditorialDb db, EditorialPipeline pipeline, ILlmClient llm, EditorialSettings settings, ICommunitiesModule communities,
-    IAdminSession admin, IMediaModule media, TimeProvider clock) :
-    IRequestHandler<GetEditorialOverviewQuery, EditorialOverviewDto>,
-    IRequestHandler<GetCandidatesQuery, PagedResult<CandidateDto>>,
-    IRequestHandler<CreateManualDraftCommand, CandidateDto>,
-    IRequestHandler<EditDraftCommand, CandidateDto>,
-    IRequestHandler<ApproveCandidateCommand, CandidateDto>,
-    IRequestHandler<RejectCandidateCommand, CandidateDto>,
-    IRequestHandler<UnscheduleCandidateCommand, CandidateDto>,
-    IRequestHandler<RetryCandidateCommand, CandidateDto>,
-    IRequestHandler<RunEditorialStepCommand, PipelineReport>,
-    IRequestHandler<AddSourceCommand, SourceDto>,
-    IRequestHandler<UpdateSourceCommand, SourceDto>,
-    IRequestHandler<DeleteSourceCommand, CountDto>,
-    IRequestHandler<UploadEditorialImageCommand, UploadedImageDto>
+public sealed class GetEditorialOverviewHandler(IEditorialDb db, EditorialPipeline pipeline, ILlmClient llm, EditorialSettings settings) : IRequestHandler<GetEditorialOverviewQuery, EditorialOverviewDto>
 {
     public async Task<EditorialOverviewDto> Handle(GetEditorialOverviewQuery request, CancellationToken ct)
     {
@@ -100,9 +84,12 @@ public sealed class AdminEditorialHandlers(
         return new EditorialOverviewDto(
             settings.Enabled, llm.IsConfigured, llm.Model, await pipeline.OfficialAccountAsync(ct), settings.OfficialName, FeedLimits.PostMaxLength,
             Enum.GetValues<CandidateStatus>().Select(s => new LabelCount(s.ToString(), counts.FirstOrDefault(c => c.Key == s)?.Count ?? 0)).ToList(),
-            sources.Select(ToDto).ToList());
+            sources.Select(AdminEditorialSupport.ToDto).ToList());
     }
+}
 
+public sealed class GetCandidatesHandler(IEditorialDb db, AdminEditorialSupport support) : IRequestHandler<GetCandidatesQuery, PagedResult<CandidateDto>>
+{
     public async Task<PagedResult<CandidateDto>> Handle(GetCandidatesQuery request, CancellationToken ct)
     {
         var (skip, take) = Text.Page(request.Skip, request.Take);
@@ -123,24 +110,36 @@ public sealed class AdminEditorialHandlers(
 
         var total = await query.CountAsync(ct);
         var page = await query.Skip(skip).Take(take).ToListAsync(ct);
-        return new PagedResult<CandidateDto>(await DescribeAsync(page, ct), total, skip);
+        return new PagedResult<CandidateDto>(await support.DescribeAsync(page, ct), total, skip);
     }
+}
 
+public sealed class CreateManualDraftHandler(IEditorialDb db, IAdminSession admin, TimeProvider clock, AdminEditorialSupport support) : IRequestHandler<CreateManualDraftCommand, CandidateDto>
+{
     public async Task<CandidateDto> Handle(CreateManualDraftCommand request, CancellationToken ct)
     {
         var candidate = ContentCandidate.CreateManual(request.Content, request.Images ?? [], clock.GetUtcNow());
         db.Candidates.Add(candidate);
         await db.SaveChangesAsync(ct);
         await admin.LogAsync("Brouillon éditorial créé", "Editorial", candidate.Id, candidate.SourceTitle, ct);
-        return (await DescribeAsync([candidate], ct))[0];
+        return (await support.DescribeAsync([candidate], ct))[0];
     }
+}
 
+public sealed class EditDraftHandler(AdminEditorialSupport support) : IRequestHandler<EditDraftCommand, CandidateDto>
+{
     public Task<CandidateDto> Handle(EditDraftCommand request, CancellationToken ct) =>
-        UpdateAsync(request.Id, c => c.EditDraft(request.Content, request.Images), null, ct);
+        support.UpdateAsync(request.Id, c => c.EditDraft(request.Content, request.Images), null, ct);
+}
 
+public sealed class UploadEditorialImageHandler(IMediaModule media) : IRequestHandler<UploadEditorialImageCommand, UploadedImageDto>
+{
     public async Task<UploadedImageDto> Handle(UploadEditorialImageCommand request, CancellationToken ct) =>
         new(await media.SaveImageAsync(request.Content, request.Length, ct));
+}
 
+public sealed class ApproveCandidateHandler(ICommunitiesModule communities, IAdminSession admin, TimeProvider clock, AdminEditorialSupport support) : IRequestHandler<ApproveCandidateCommand, CandidateDto>
+{
     public async Task<CandidateDto> Handle(ApproveCandidateCommand request, CancellationToken ct)
     {
         if (request.CommunityId is { } id && !(await communities.GetInfosAsync([id], ct)).ContainsKey(id))
@@ -150,36 +149,51 @@ public sealed class AdminEditorialHandlers(
 
         var me = await admin.GetAsync(ct);
         var now = clock.GetUtcNow();
-        return await UpdateAsync(request.Id,
+        return await support.UpdateAsync(request.Id,
             c => c.Approve(me.Id, request.Content, request.ScheduledAt ?? now, request.CommunityId, request.Images ?? [], now),
             c => $"Publication programmée le {c.ScheduledAt:dd/MM/yyyy HH:mm} UTC", ct);
     }
+}
 
+public sealed class RejectCandidateHandler(IAdminSession admin, TimeProvider clock, AdminEditorialSupport support) : IRequestHandler<RejectCandidateCommand, CandidateDto>
+{
     public async Task<CandidateDto> Handle(RejectCandidateCommand request, CancellationToken ct)
     {
         var me = await admin.GetAsync(ct);
-        return await UpdateAsync(request.Id, c => c.Reject(me.Id, request.Reason, clock.GetUtcNow()), c => c.Reason ?? "Sans motif", ct);
+        return await support.UpdateAsync(request.Id, c => c.Reject(me.Id, request.Reason, clock.GetUtcNow()), c => c.Reason ?? "Sans motif", ct);
     }
+}
 
+public sealed class UnscheduleCandidateHandler(AdminEditorialSupport support) : IRequestHandler<UnscheduleCandidateCommand, CandidateDto>
+{
     public Task<CandidateDto> Handle(UnscheduleCandidateCommand request, CancellationToken ct) =>
-        UpdateAsync(request.Id, c => c.Unschedule(), _ => "Programmation annulée", ct);
+        support.UpdateAsync(request.Id, c => c.Unschedule(), _ => "Programmation annulée", ct);
+}
 
+public sealed class RetryCandidateHandler(TimeProvider clock, AdminEditorialSupport support) : IRequestHandler<RetryCandidateCommand, CandidateDto>
+{
     public Task<CandidateDto> Handle(RetryCandidateCommand request, CancellationToken ct) =>
-        UpdateAsync(request.Id, c => c.Retry(clock.GetUtcNow()), _ => "Nouvelle tentative de publication", ct);
+        support.UpdateAsync(request.Id, c => c.Retry(clock.GetUtcNow()), _ => "Nouvelle tentative de publication", ct);
+}
 
+public sealed class RunEditorialStepHandler(EditorialPipeline pipeline, IAdminSession admin, AdminEditorialSupport support) : IRequestHandler<RunEditorialStepCommand, PipelineReport>
+{
     public async Task<PipelineReport> Handle(RunEditorialStepCommand request, CancellationToken ct)
     {
         var report = request.Step switch
         {
             "collect" => new PipelineReport(await pipeline.CollectAsync(ct), 0, 0, 0, 0),
-            "draft" => await DraftAsync(ct),
-            "publish" => await PublishAsync(ct),
+            "draft" => await support.DraftAsync(ct),
+            "publish" => await support.PublishAsync(ct),
             _ => throw new DomainException("Étape inconnue (collect, draft ou publish).")
         };
         await admin.LogAsync($"Éditorial : étape « {request.Step} » lancée", "Editorial", null, report.ToString(), ct);
         return report;
     }
+}
 
+public sealed class AddSourceHandler(IEditorialDb db, IAdminSession admin, TimeProvider clock) : IRequestHandler<AddSourceCommand, SourceDto>
+{
     public async Task<SourceDto> Handle(AddSourceCommand request, CancellationToken ct)
     {
         var source = EditorialSource.Create(request.Name, request.Url, clock.GetUtcNow());
@@ -191,19 +205,25 @@ public sealed class AdminEditorialHandlers(
         db.Sources.Add(source);
         await db.SaveChangesAsync(ct);
         await admin.LogAsync("Source éditoriale ajoutée", "EditorialSource", source.Id, $"{source.Name} — {source.Url}", ct);
-        return ToDto(source);
+        return AdminEditorialSupport.ToDto(source);
     }
+}
 
+public sealed class UpdateSourceHandler(IEditorialDb db, IAdminSession admin) : IRequestHandler<UpdateSourceCommand, SourceDto>
+{
     public async Task<SourceDto> Handle(UpdateSourceCommand request, CancellationToken ct)
     {
         var source = await db.Sources.FirstOrDefaultAsync(s => s.Id == request.Id, ct) ?? throw new NotFoundException("Source");
         source.Update(request.Name, request.Url, request.IsEnabled);
         await db.SaveChangesAsync(ct);
         await admin.LogAsync("Source éditoriale modifiée", "EditorialSource", source.Id, $"{source.Name} — {(source.IsEnabled ? "active" : "en pause")}", ct);
-        return ToDto(source);
+        return AdminEditorialSupport.ToDto(source);
     }
+}
 
-    /// <summary>Les contenus déjà collectés restent (historique, dédoublonnage).</summary>
+/// <summary>Les contenus déjà collectés restent (historique, dédoublonnage).</summary>
+public sealed class DeleteSourceHandler(IEditorialDb db, IAdminSession admin) : IRequestHandler<DeleteSourceCommand, CountDto>
+{
     public async Task<CountDto> Handle(DeleteSourceCommand request, CancellationToken ct)
     {
         var source = await db.Sources.FirstOrDefaultAsync(s => s.Id == request.Id, ct) ?? throw new NotFoundException("Source");
@@ -212,8 +232,12 @@ public sealed class AdminEditorialHandlers(
         await admin.LogAsync("Source éditoriale supprimée", "EditorialSource", source.Id, source.Name, ct);
         return new CountDto(1);
     }
+}
 
-    private async Task<PipelineReport> DraftAsync(CancellationToken ct)
+/// <summary>Console : file éditoriale du compte officiel et sources. Chaque validation est tracée (responsable éditorial). Outils communs à ses handlers.</summary>
+public sealed class AdminEditorialSupport(IEditorialDb db, EditorialPipeline pipeline, ILlmClient llm, ICommunitiesModule communities, IAdminSession admin)
+{
+    public async Task<PipelineReport> DraftAsync(CancellationToken ct)
     {
         if (!llm.IsConfigured)
         {
@@ -224,13 +248,13 @@ public sealed class AdminEditorialHandlers(
         return new PipelineReport(0, drafted, skipped, 0, 0);
     }
 
-    private async Task<PipelineReport> PublishAsync(CancellationToken ct)
+    public async Task<PipelineReport> PublishAsync(CancellationToken ct)
     {
         var (published, failed) = await pipeline.PublishDueAsync(ct);
         return new PipelineReport(0, 0, 0, published, failed);
     }
 
-    private async Task<CandidateDto> UpdateAsync(Guid id, Action<ContentCandidate> change, Func<ContentCandidate, string>? audit, CancellationToken ct)
+    public async Task<CandidateDto> UpdateAsync(Guid id, Action<ContentCandidate> change, Func<ContentCandidate, string>? audit, CancellationToken ct)
     {
         var candidate = await db.Candidates.FirstOrDefaultAsync(c => c.Id == id, ct) ?? throw new NotFoundException("Contenu");
         var before = candidate.Status;
@@ -245,7 +269,7 @@ public sealed class AdminEditorialHandlers(
         return (await DescribeAsync([candidate], ct))[0];
     }
 
-    private async Task<List<CandidateDto>> DescribeAsync(IReadOnlyList<ContentCandidate> items, CancellationToken ct)
+    public async Task<List<CandidateDto>> DescribeAsync(IReadOnlyList<ContentCandidate> items, CancellationToken ct)
     {
         var ids = items.Where(c => c.TargetCommunityId is not null).Select(c => c.TargetCommunityId!.Value).Distinct().ToList();
         var names = ids.Count > 0 ? await communities.GetInfosAsync(ids, ct) : new Dictionary<Guid, CommunityInfo>();
@@ -255,6 +279,6 @@ public sealed class AdminEditorialHandlers(
             c.CollectedAt, c.ScheduledAt, c.ReviewedAt, c.Reason, c.PublishedPostId, c.PublishedAt, c.PublishAttempts, c.LastError)).ToList();
     }
 
-    private static SourceDto ToDto(EditorialSource s) =>
+    public static SourceDto ToDto(EditorialSource s) =>
         new(s.Id, s.Name, s.Url, s.IsEnabled, s.CreatedAt, s.LastFetchedAt, s.LastError, s.CollectedCount);
 }

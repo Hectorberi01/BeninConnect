@@ -14,6 +14,9 @@ public interface IFeedDb
     DbSet<Comment> Comments { get; }
     DbSet<SavedPost> SavedPosts { get; }
 
+    /// <summary>Compteurs de commentaires et de partages : mise à jour atomique en base (jamais par SaveChanges).</summary>
+    Task AdjustCountersAsync(Guid postId, int comments, int shares, CancellationToken ct);
+
     Task<int> SaveChangesAsync(CancellationToken cancellationToken = default);
 }
 
@@ -135,11 +138,7 @@ public sealed class PostAccess(IFeedDb db, ICommunitiesModule communities, IIden
         ?? throw new NotFoundException("Publication");
 }
 
-public sealed class PostQueryHandlers(IFeedDb db, PostAccess access) :
-    IRequestHandler<GetFeedQuery, PagedResult<PostDto>>,
-    IRequestHandler<GetPostQuery, PostDto>,
-    IRequestHandler<GetPostsQuery, IReadOnlyList<PostDto>>,
-    IRequestHandler<GetCommentsQuery, IReadOnlyList<CommentDto>>
+public sealed class GetFeedHandler(IFeedDb db, PostAccess access) : IRequestHandler<GetFeedQuery, PagedResult<PostDto>>
 {
     public async Task<PagedResult<PostDto>> Handle(GetFeedQuery request, CancellationToken ct)
     {
@@ -155,10 +154,16 @@ public sealed class PostQueryHandlers(IFeedDb db, PostAccess access) :
 
         return new PagedResult<PostDto>(items.Select(p => p.ToDto()).ToList(), total, skip);
     }
+}
 
+public sealed class GetPostHandler(PostAccess access) : IRequestHandler<GetPostQuery, PostDto>
+{
     public async Task<PostDto> Handle(GetPostQuery request, CancellationToken ct) =>
         (await access.GetVisibleAsync(request.Id, ct)).ToDto();
+}
 
+public sealed class GetPostsHandler(IFeedDb db, PostAccess access) : IRequestHandler<GetPostsQuery, IReadOnlyList<PostDto>>
+{
     public async Task<IReadOnlyList<PostDto>> Handle(GetPostsQuery request, CancellationToken ct)
     {
         var query = await access.VisibleAsync(db.Posts.AsNoTracking().Include(p => p.Likes), ct);
@@ -190,7 +195,10 @@ public sealed class PostQueryHandlers(IFeedDb db, PostAccess access) :
             : query.OrderByDescending(p => p.CreatedAt);
         return (await ordered.Take(limit).ToListAsync(ct)).Select(p => p.ToDto()).ToList();
     }
+}
 
+public sealed class GetCommentsHandler(IFeedDb db, PostAccess access) : IRequestHandler<GetCommentsQuery, IReadOnlyList<CommentDto>>
+{
     public async Task<IReadOnlyList<CommentDto>> Handle(GetCommentsQuery request, CancellationToken ct)
     {
         await access.GetVisibleAsync(request.PostId, ct);
@@ -201,18 +209,7 @@ public sealed class PostQueryHandlers(IFeedDb db, PostAccess access) :
     }
 }
 
-public sealed class PostCommandHandlers(
-    IFeedDb db, PostAccess access, ICommunitiesModule communities, IIdentityModule identity, IEventBus bus, ICurrentUser me, TimeProvider clock) :
-    IRequestHandler<CreatePostCommand, PostDto>,
-    IRequestHandler<ToggleSaveCommand, SaveStateDto>,
-    IRequestHandler<GetSavedPostsQuery, IReadOnlyList<PostDto>>,
-    IRequestHandler<GetSavedPostIdsQuery, IReadOnlyList<Guid>>,
-    IRequestHandler<PinPostCommand, PostDto>,
-    IRequestHandler<PinCommentCommand, PostDto>,
-    IRequestHandler<ToggleLikeCommand, PostDto>,
-    IRequestHandler<SharePostCommand, PostDto>,
-    IRequestHandler<AddCommentCommand, CommentDto>,
-    IRequestHandler<ReactToCommentCommand, CommentDto>
+public sealed class CreatePostHandler(IFeedDb db, ICommunitiesModule communities, ICurrentUser me, TimeProvider clock, PostCommandSupport support) : IRequestHandler<CreatePostCommand, PostDto>
 {
     public async Task<PostDto> Handle(CreatePostCommand request, CancellationToken ct)
     {
@@ -225,36 +222,16 @@ public sealed class PostCommandHandlers(
         }
 
         var post = Post.Create(Guid.NewGuid(), me.Id, request.CommunityId, request.Content, request.ImagePath, request.Visibility, clock.GetUtcNow(),
-            string.IsNullOrWhiteSpace(request.VideoPath) ? null : request.VideoPath, request.Images, await ValidMentionsAsync(request.Mentions, ct));
+            string.IsNullOrWhiteSpace(request.VideoPath) ? null : request.VideoPath, request.Images, await support.ValidMentionsAsync(request.Mentions, ct));
         db.Posts.Add(post);
         await db.SaveChangesAsync(ct);
-        await AnnounceMentionsAsync(post.Id, post.MentionIds, post.Content, inComment: false, ct);
+        await support.AnnounceMentionsAsync(post.Id, post.MentionIds, post.Content, inComment: false, ct);
         return post.ToDto();
     }
+}
 
-    /// <summary>Membres existants, ni soi-même ni bloqués (dans un sens ou dans l'autre).</summary>
-    private async Task<List<Guid>> ValidMentionsAsync(IReadOnlyList<Guid>? ids, CancellationToken ct)
-    {
-        var wanted = SocialText.Mentions(ids, me.Id);
-        if (wanted.Count == 0)
-        {
-            return wanted;
-        }
-
-        var existing = await identity.GetNamesAsync(wanted, ct);
-        var blocked = await identity.GetBlockedRelationsAsync(me.Id, ct);
-        return wanted.Where(id => existing.ContainsKey(id) && !blocked.Contains(id)).ToList();
-    }
-
-    private async Task AnnounceMentionsAsync(Guid postId, IReadOnlyList<Guid> mentioned, string text, bool inComment, CancellationToken ct, IEnumerable<Guid>? already = null)
-    {
-        var fresh = mentioned.Except(already ?? []).ToList();
-        if (fresh.Count > 0)
-        {
-            await bus.PublishAsync(new MembersMentioned(postId, me.Id, fresh, Text.Excerpt(text), inComment), ct);
-        }
-    }
-
+public sealed class ToggleSaveHandler(IFeedDb db, PostAccess access, ICurrentUser me, TimeProvider clock) : IRequestHandler<ToggleSaveCommand, SaveStateDto>
+{
     public async Task<SaveStateDto> Handle(ToggleSaveCommand request, CancellationToken ct)
     {
         var existing = await db.SavedPosts.FirstOrDefaultAsync(s => s.UserId == me.Id && s.PostId == request.PostId, ct);
@@ -270,7 +247,10 @@ public sealed class PostCommandHandlers(
         await db.SaveChangesAsync(ct);
         return new SaveStateDto(request.PostId, true);
     }
+}
 
+public sealed class GetSavedPostsHandler(IFeedDb db, PostAccess access, ICurrentUser me) : IRequestHandler<GetSavedPostsQuery, IReadOnlyList<PostDto>>
+{
     public async Task<IReadOnlyList<PostDto>> Handle(GetSavedPostsQuery request, CancellationToken ct)
     {
         var saved = await db.SavedPosts.AsNoTracking().Where(s => s.UserId == me.Id).OrderByDescending(s => s.SavedAt)
@@ -279,13 +259,19 @@ public sealed class PostCommandHandlers(
             .Where(p => saved.Contains(p.Id)).ToDictionaryAsync(p => p.Id, ct);
         return saved.Where(visible.ContainsKey).Select(id => visible[id].ToDto()).ToList();
     }
+}
 
+public sealed class GetSavedPostIdsHandler(IFeedDb db, ICurrentUser me) : IRequestHandler<GetSavedPostIdsQuery, IReadOnlyList<Guid>>
+{
     public async Task<IReadOnlyList<Guid>> Handle(GetSavedPostIdsQuery request, CancellationToken ct) =>
         await db.SavedPosts.AsNoTracking().Where(s => s.UserId == me.Id).Select(s => s.PostId).ToListAsync(ct);
+}
 
+public sealed class PinPostHandler(IFeedDb db, ICurrentUser me, TimeProvider clock, PostCommandSupport support) : IRequestHandler<PinPostCommand, PostDto>
+{
     public async Task<PostDto> Handle(PinPostCommand request, CancellationToken ct)
     {
-        var post = await OwnPostAsync(request.PostId, "épingler", ct);
+        var post = await support.OwnPostAsync(request.PostId, "épingler", ct);
         if (request.Pinned && post.PinnedAt is null
             && await db.Posts.CountAsync(p => p.AuthorId == me.Id && p.PinnedAt != null, ct) >= Post.MaxPinned)
         {
@@ -304,10 +290,13 @@ public sealed class PostCommandHandlers(
         await db.SaveChangesAsync(ct);
         return post.ToDto();
     }
+}
 
+public sealed class PinCommentHandler(IFeedDb db, PostCommandSupport support) : IRequestHandler<PinCommentCommand, PostDto>
+{
     public async Task<PostDto> Handle(PinCommentCommand request, CancellationToken ct)
     {
-        var post = await OwnPostAsync(request.PostId, "épingler un commentaire de", ct);
+        var post = await support.OwnPostAsync(request.PostId, "épingler un commentaire de", ct);
         if (request.CommentId is { } id && !await db.Comments.AnyAsync(c => c.Id == id && c.PostId == post.Id, ct))
         {
             throw new NotFoundException("Commentaire");
@@ -317,13 +306,10 @@ public sealed class PostCommandHandlers(
         await db.SaveChangesAsync(ct);
         return post.ToDto();
     }
+}
 
-    private async Task<Post> OwnPostAsync(Guid id, string action, CancellationToken ct)
-    {
-        var post = await db.Posts.Include(p => p.Likes).FirstOrDefaultAsync(p => p.Id == id, ct) ?? throw new NotFoundException("Publication");
-        return post.AuthorId == me.Id ? post : throw new ForbiddenException($"Vous ne pouvez {action} que vos propres publications.");
-    }
-
+public sealed class ToggleLikeHandler(IFeedDb db, PostAccess access, IEventBus bus, ICurrentUser me, TimeProvider clock) : IRequestHandler<ToggleLikeCommand, PostDto>
+{
     public async Task<PostDto> Handle(ToggleLikeCommand request, CancellationToken ct)
     {
         var post = await access.GetVisibleAsync(request.PostId, ct);
@@ -337,15 +323,21 @@ public sealed class PostCommandHandlers(
 
         return post.ToDto();
     }
+}
 
+public sealed class SharePostHandler(IFeedDb db, PostAccess access) : IRequestHandler<SharePostCommand, PostDto>
+{
     public async Task<PostDto> Handle(SharePostCommand request, CancellationToken ct)
     {
         var post = await access.GetVisibleAsync(request.PostId, ct);
         post.Share();
-        await db.SaveChangesAsync(ct);
+        await db.AdjustCountersAsync(post.Id, 0, 1, ct);
         return post.ToDto();
     }
+}
 
+public sealed class AddCommentHandler(IFeedDb db, PostAccess access, IEventBus bus, ICurrentUser me, TimeProvider clock, PostCommandSupport support) : IRequestHandler<AddCommentCommand, CommentDto>
+{
     public async Task<CommentDto> Handle(AddCommentCommand request, CancellationToken ct)
     {
         var post = await access.GetVisibleAsync(request.PostId, ct);
@@ -361,9 +353,10 @@ public sealed class PostCommandHandlers(
             }
         }
 
-        var comment = post.AddComment(Guid.NewGuid(), me.Id, request.Content, clock.GetUtcNow(), parent?.Id, await ValidMentionsAsync(request.Mentions, ct));
+        var comment = post.AddComment(Guid.NewGuid(), me.Id, request.Content, clock.GetUtcNow(), parent?.Id, await support.ValidMentionsAsync(request.Mentions, ct));
         db.Comments.Add(comment);
         await db.SaveChangesAsync(ct);
+        await db.AdjustCountersAsync(post.Id, 1, 0, ct);
 
         var excerpt = Text.Excerpt(comment.Content);
         if (post.AuthorId != me.Id)
@@ -377,11 +370,14 @@ public sealed class PostCommandHandlers(
         }
 
         // Déjà prévenus par le commentaire ou la réponse : pas de seconde notification
-        await AnnounceMentionsAsync(post.Id, comment.MentionIds, comment.Content, inComment: true, ct,
+        await support.AnnounceMentionsAsync(post.Id, comment.MentionIds, comment.Content, inComment: true, ct,
             new[] { post.AuthorId, parent?.AuthorId ?? Guid.Empty });
         return comment.ToDto();
     }
+}
 
+public sealed class ReactToCommentHandler(IFeedDb db, PostAccess access, IEventBus bus, ICurrentUser me, TimeProvider clock) : IRequestHandler<ReactToCommentCommand, CommentDto>
+{
     public async Task<CommentDto> Handle(ReactToCommentCommand request, CancellationToken ct)
     {
         await access.GetVisibleAsync(request.PostId, ct);
@@ -398,5 +394,38 @@ public sealed class PostCommandHandlers(
         }
 
         return comment.ToDto();
+    }
+}
+
+/// <summary>Outils communs aux handlers de ce cas d'usage.</summary>
+public sealed class PostCommandSupport(IFeedDb db, IIdentityModule identity, IEventBus bus, ICurrentUser me)
+{
+    /// <summary>Membres existants, ni soi-même ni bloqués (dans un sens ou dans l'autre).</summary>
+    public async Task<List<Guid>> ValidMentionsAsync(IReadOnlyList<Guid>? ids, CancellationToken ct)
+    {
+        var wanted = SocialText.Mentions(ids, me.Id);
+        if (wanted.Count == 0)
+        {
+            return wanted;
+        }
+
+        var existing = await identity.GetNamesAsync(wanted, ct);
+        var blocked = await identity.GetBlockedRelationsAsync(me.Id, ct);
+        return wanted.Where(id => existing.ContainsKey(id) && !blocked.Contains(id)).ToList();
+    }
+
+    public async Task AnnounceMentionsAsync(Guid postId, IReadOnlyList<Guid> mentioned, string text, bool inComment, CancellationToken ct, IEnumerable<Guid>? already = null)
+    {
+        var fresh = mentioned.Except(already ?? []).ToList();
+        if (fresh.Count > 0)
+        {
+            await bus.PublishAsync(new MembersMentioned(postId, me.Id, fresh, Text.Excerpt(text), inComment), ct);
+        }
+    }
+
+    public async Task<Post> OwnPostAsync(Guid id, string action, CancellationToken ct)
+    {
+        var post = await db.Posts.Include(p => p.Likes).FirstOrDefaultAsync(p => p.Id == id, ct) ?? throw new NotFoundException("Publication");
+        return post.AuthorId == me.Id ? post : throw new ForbiddenException($"Vous ne pouvez {action} que vos propres publications.");
     }
 }

@@ -14,9 +14,7 @@ public sealed class MediaSettings
 
     /// <summary>Dossier racine en mode local (photos dans Root/uploads).</summary>
     public string? Root { get; set; }
-
     public S3Settings S3 { get; set; } = new();
-
     public bool IsS3 => Provider.Equals("s3", StringComparison.OrdinalIgnoreCase);
 }
 
@@ -25,17 +23,13 @@ public sealed class S3Settings
 {
     /// <summary>Point d'accès, ex. https://fsn1.your-objectstorage.com ; vide = AWS S3 (Region).</summary>
     public string? ServiceUrl { get; set; }
-
     public string Region { get; set; } = "auto";
     public string Bucket { get; set; } = string.Empty;
     public string AccessKey { get; set; } = string.Empty;
     public string SecretKey { get; set; } = string.Empty;
-
     /// <summary>URL publique du bucket ou du CDN (ex. https://media.beninconnect.app). Vide = l'API relaie les photos.</summary>
     public string? PublicBaseUrl { get; set; }
-
     public bool ForcePathStyle { get; set; } = true;
-
     /// <summary>Crée le bucket s'il n'existe pas (MinIO auto-hébergé). Inutile chez un fournisseur.</summary>
     public bool CreateBucket { get; set; }
 

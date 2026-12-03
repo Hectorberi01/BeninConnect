@@ -44,6 +44,7 @@ public sealed class ServicesDbContext(DbContextOptions<ServicesDbContext> option
 
         b.Entity<ProviderProfile>(e =>
         {
+            e.HasRowVersion();
             e.ToTable("providers");
             e.HasKey(x => x.Id);
             e.Property(x => x.Id).ValueGeneratedNever();
@@ -83,6 +84,7 @@ public sealed class ServicesDbContext(DbContextOptions<ServicesDbContext> option
 
         b.Entity<ServiceOffering>(e =>
         {
+            e.HasRowVersion();
             e.ToTable("offerings");
             e.HasKey(x => x.Id);
             e.Property(x => x.Id).ValueGeneratedNever();
@@ -101,6 +103,7 @@ public sealed class ServicesDbContext(DbContextOptions<ServicesDbContext> option
 
         b.Entity<ServiceRequest>(e =>
         {
+            e.HasRowVersion();
             e.ToTable("requests");
             e.HasKey(x => x.Id);
             e.Property(x => x.Id).ValueGeneratedNever();
@@ -115,6 +118,7 @@ public sealed class ServicesDbContext(DbContextOptions<ServicesDbContext> option
 
         b.Entity<Review>(e =>
         {
+            e.HasRowVersion();
             e.ToTable("reviews");
             e.HasKey(x => x.Id);
             e.Property(x => x.Id).ValueGeneratedNever();
@@ -146,6 +150,7 @@ public sealed class ServicesDbContext(DbContextOptions<ServicesDbContext> option
 
         b.Entity<ServicesSettings>(e =>
         {
+            e.HasRowVersion();
             e.ToTable("settings");
             e.HasKey(x => x.Id);
             e.Property(x => x.Id).ValueGeneratedNever();

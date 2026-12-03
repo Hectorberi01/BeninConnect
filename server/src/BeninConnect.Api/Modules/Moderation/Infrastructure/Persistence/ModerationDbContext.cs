@@ -17,6 +17,7 @@ public sealed class ModerationDbContext(DbContextOptions<ModerationDbContext> op
         // La cible (publication, commentaire...) peut disparaître : le signalement reste.
         b.Entity<Report>(e =>
         {
+            e.HasRowVersion();
             e.ToTable("reports");
             e.HasKey(x => x.Id);
             e.Property(x => x.Id).ValueGeneratedNever();

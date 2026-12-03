@@ -103,6 +103,12 @@ namespace BeninConnect.Api.Modules.AppVersionManagement.Infrastructure.Persisten
                         .HasMaxLength(10)
                         .HasColumnType("character varying(10)");
 
+                    b.Property<uint>("RowVersion")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("xid")
+                        .HasColumnName("xmin");
+
                     b.Property<string>("StoreUrl")
                         .IsRequired()
                         .HasMaxLength(300)

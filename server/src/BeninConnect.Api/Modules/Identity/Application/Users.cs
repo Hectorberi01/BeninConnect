@@ -41,22 +41,23 @@ public sealed record UpdateProfileCommand(
     }
 }
 
-public sealed class UserHandlers(IIdentityDb db, ICurrentUser me, UserViews views) :
-    IRequestHandler<GetUserQuery, UserDto>,
-    IRequestHandler<GetUsersByIdsQuery, IReadOnlyList<UserDto>>,
-    IRequestHandler<SearchUsersQuery, IReadOnlyList<UserDto>>,
-    IRequestHandler<GetInterestsQuery, IReadOnlyList<string>>,
-    IRequestHandler<UpdateProfileCommand, UserDto>
+public sealed class GetUserHandler(IIdentityDb db, ICurrentUser me, UserViews views) : IRequestHandler<GetUserQuery, UserDto>
 {
     public async Task<UserDto> Handle(GetUserQuery request, CancellationToken ct) =>
         await views.ForAsync(me.Id, await db.Users.AsNoTracking().FirstOrDefaultAsync(u => u.Id == request.Id, ct) ?? throw new NotFoundException("Membre"), ct);
+}
 
+public sealed class GetUsersByIdsHandler(IIdentityDb db, ICurrentUser me, UserViews views) : IRequestHandler<GetUsersByIdsQuery, IReadOnlyList<UserDto>>
+{
     public async Task<IReadOnlyList<UserDto>> Handle(GetUsersByIdsQuery request, CancellationToken ct)
     {
         var ids = request.Ids.Distinct().Take(500).ToList();
         return await views.ForAsync(me.Id, await db.Users.AsNoTracking().Where(u => ids.Contains(u.Id)).ToListAsync(ct), ct);
     }
+}
 
+public sealed class SearchUsersHandler(IIdentityDb db, ICurrentUser me, UserViews views) : IRequestHandler<SearchUsersQuery, IReadOnlyList<UserDto>>
+{
     public async Task<IReadOnlyList<UserDto>> Handle(SearchUsersQuery request, CancellationToken ct)
     {
         var query = db.Users.AsNoTracking().Where(u => u.IsEmailVerified);
@@ -73,10 +74,16 @@ public sealed class UserHandlers(IIdentityDb db, ICurrentUser me, UserViews view
 
         return await views.ForAsync(me.Id, await query.OrderBy(u => u.FirstName).Take(100).ToListAsync(ct), ct);
     }
+}
 
+public sealed class GetInterestsHandler() : IRequestHandler<GetInterestsQuery, IReadOnlyList<string>>
+{
     public Task<IReadOnlyList<string>> Handle(GetInterestsQuery request, CancellationToken ct) =>
         Task.FromResult<IReadOnlyList<string>>(IdentityCatalog.Interests);
+}
 
+public sealed class UpdateProfileHandler(IIdentityDb db, ICurrentUser me) : IRequestHandler<UpdateProfileCommand, UserDto>
+{
     public async Task<UserDto> Handle(UpdateProfileCommand request, CancellationToken ct)
     {
         var user = await db.Users.FindAsync([me.Id], ct) ?? throw new NotFoundException("Compte");

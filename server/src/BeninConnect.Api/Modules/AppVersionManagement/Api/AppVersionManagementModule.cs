@@ -25,6 +25,8 @@ public sealed class AppVersionManagementModule : IModule
         services.AddModuleDbContext<AppVersionsDbContext>(builder.Configuration, Name, AppVersionsDbContext.SchemaName);
         services.AddScoped<IAppVersionsDb>(sp => sp.GetRequiredService<AppVersionsDbContext>());
         services.AddModuleHandlers("BeninConnect.Modules.AppVersionManagement");
+        services.AddScoped<AdminAppVersionSupport>();
+        services.AddScoped<IMemberReferences, AppVersionsMemberReferences>();
 
         var settings = builder.Configuration.GetSection(AppVersionSettings.Section).Get<AppVersionSettings>() ?? new AppVersionSettings();
         settings.LegacyMinimumVersion ??= builder.Configuration["MobileApp:MinimumVersion"];

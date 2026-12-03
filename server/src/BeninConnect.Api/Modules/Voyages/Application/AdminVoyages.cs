@@ -69,27 +69,17 @@ public sealed record CloseVoyageReportCommand(Guid Id, string? Decision) : IComm
 
 public sealed record SetVoyageReviewVisibilityCommand(Guid Id, bool Visible, string? Reason) : ICommand<AdminVoyageReviewDto>;
 
-/// <summary>Modération des voyages (permission ContentModerate) : trajets, litiges, signalements, avis. Chaque décision est journalisée.</summary>
-public sealed class AdminVoyageHandlers(IVoyagesDb db, IIdentityModule identity, IEventBus bus, IAdminSession admin, TimeProvider clock) :
-    IRequestHandler<GetVoyagesSettingsQuery, VoyagesSettingsDto>,
-    IRequestHandler<SetVoyagesEnabledCommand, VoyagesSettingsDto>,
-    IRequestHandler<GetVoyagesOverviewQuery, VoyagesOverviewDto>,
-    IRequestHandler<GetAdminTripsQuery, PagedResult<AdminTripDto>>,
-    IRequestHandler<GetAdminTripQuery, AdminTripDetailDto>,
-    IRequestHandler<HideTripCommand, AdminTripDetailDto>,
-    IRequestHandler<ShowTripCommand, AdminTripDetailDto>,
-    IRequestHandler<GetDisputesQuery, PagedResult<AdminBookingDto>>,
-    IRequestHandler<ResolveDisputeCommand, AdminBookingDto>,
-    IRequestHandler<GetAdminVoyageReportsQuery, PagedResult<AdminVoyageReportDto>>,
-    IRequestHandler<CloseVoyageReportCommand, AdminVoyageReportDto>,
-    IRequestHandler<SetVoyageReviewVisibilityCommand, AdminVoyageReviewDto>
+public sealed class GetVoyagesSettingsHandler(IVoyagesDb db) : IRequestHandler<GetVoyagesSettingsQuery, VoyagesSettingsDto>
 {
     public async Task<VoyagesSettingsDto> Handle(GetVoyagesSettingsQuery q, CancellationToken ct)
     {
         var s = await db.Settings.AsNoTracking().FirstOrDefaultAsync(x => x.Id == VoyagesSettings.SingletonId, ct);
         return new VoyagesSettingsDto(s?.Enabled ?? false, s?.UpdatedAt, s?.UpdatedBy);
     }
+}
 
+public sealed class SetVoyagesEnabledHandler(IVoyagesDb db, IAdminSession admin, TimeProvider clock) : IRequestHandler<SetVoyagesEnabledCommand, VoyagesSettingsDto>
+{
     public async Task<VoyagesSettingsDto> Handle(SetVoyagesEnabledCommand c, CancellationToken ct)
     {
         var who = await admin.GetAsync(ct);
@@ -111,7 +101,10 @@ public sealed class AdminVoyageHandlers(IVoyagesDb db, IIdentityModule identity,
             c.Enabled ? "Visible dans l'application" : "Masqué dans l'application", ct);
         return new VoyagesSettingsDto(settings.Enabled, settings.UpdatedAt, settings.UpdatedBy);
     }
+}
 
+public sealed class GetVoyagesOverviewHandler(IVoyagesDb db, TimeProvider clock) : IRequestHandler<GetVoyagesOverviewQuery, VoyagesOverviewDto>
+{
     public async Task<VoyagesOverviewDto> Handle(GetVoyagesOverviewQuery q, CancellationToken ct)
     {
         var now = clock.GetUtcNow();
@@ -130,7 +123,10 @@ public sealed class AdminVoyageHandlers(IVoyagesDb db, IIdentityModule identity,
             await db.Bookings.CountAsync(b => b.Status == BookingStatus.Delivered && b.DeliveredAt > now.AddDays(-30), ct),
             routes.OrderByDescending(r => r.Count).Take(8).Select(r => new LabelCount($"{r.FromCity} → {r.ToCity}", r.Count)).ToList());
     }
+}
 
+public sealed class GetAdminTripsHandler(IVoyagesDb db, TimeProvider clock, AdminVoyageSupport support) : IRequestHandler<GetAdminTripsQuery, PagedResult<AdminTripDto>>
+{
     public async Task<PagedResult<AdminTripDto>> Handle(GetAdminTripsQuery q, CancellationToken ct)
     {
         var (skip, take) = Text.Page(q.Skip, q.Take);
@@ -151,33 +147,45 @@ public sealed class AdminVoyageHandlers(IVoyagesDb db, IIdentityModule identity,
 
         var total = await query.CountAsync(ct);
         var page = await query.Include(t => t.Bookings).OrderByDescending(t => t.CreatedAt).Skip(skip).Take(take).ToListAsync(ct);
-        return new PagedResult<AdminTripDto>(await TripsAsync(page, ct), total, skip);
+        return new PagedResult<AdminTripDto>(await support.TripsAsync(page, ct), total, skip);
     }
+}
 
-    public async Task<AdminTripDetailDto> Handle(GetAdminTripQuery q, CancellationToken ct) => await DetailAsync(q.Id, ct);
+public sealed class GetAdminTripHandler(AdminVoyageSupport support) : IRequestHandler<GetAdminTripQuery, AdminTripDetailDto>
+{
+    public async Task<AdminTripDetailDto> Handle(GetAdminTripQuery q, CancellationToken ct) => await support.DetailAsync(q.Id, ct);
+}
 
+public sealed class HideTripHandler(IVoyagesDb db, IEventBus bus, IAdminSession admin, TimeProvider clock, AdminVoyageSupport support) : IRequestHandler<HideTripCommand, AdminTripDetailDto>
+{
     public async Task<AdminTripDetailDto> Handle(HideTripCommand c, CancellationToken ct)
     {
         var reason = VoyageRules.Reason(c.Reason);
         var trip = await db.Trips.FirstOrDefaultAsync(t => t.Id == c.Id, ct) ?? throw new NotFoundException("Trajet");
         trip.Hide(TripHiddenReason.Admin, reason, clock.GetUtcNow());
-        await CloseReportsAsync(VoyageReportTarget.Trip, trip.Id, $"Trajet masqué : {reason}", ct);
+        await support.CloseReportsAsync(VoyageReportTarget.Trip, trip.Id, $"Trajet masqué : {reason}", ct);
         await db.SaveChangesAsync(ct);
         await admin.LogAsync("Trajet masqué", "Trip", trip.Id, reason, ct);
         await VoyagesData.NotifyAsync(bus, trip.TravelerId, "Votre trajet est masqué", reason, null, ct);
-        return await DetailAsync(trip.Id, ct);
+        return await support.DetailAsync(trip.Id, ct);
     }
+}
 
+public sealed class ShowTripHandler(IVoyagesDb db, IAdminSession admin, TimeProvider clock, AdminVoyageSupport support) : IRequestHandler<ShowTripCommand, AdminTripDetailDto>
+{
     public async Task<AdminTripDetailDto> Handle(ShowTripCommand c, CancellationToken ct)
     {
         var trip = await db.Trips.FirstOrDefaultAsync(t => t.Id == c.Id, ct) ?? throw new NotFoundException("Trajet");
         trip.Show(clock.GetUtcNow());
-        await CloseReportsAsync(VoyageReportTarget.Trip, trip.Id, "Trajet rétabli", ct);
+        await support.CloseReportsAsync(VoyageReportTarget.Trip, trip.Id, "Trajet rétabli", ct);
         await db.SaveChangesAsync(ct);
         await admin.LogAsync("Trajet rétabli", "Trip", trip.Id, VoyagesData.Route(trip), ct);
-        return await DetailAsync(trip.Id, ct);
+        return await support.DetailAsync(trip.Id, ct);
     }
+}
 
+public sealed class GetDisputesHandler(IVoyagesDb db, AdminVoyageSupport support) : IRequestHandler<GetDisputesQuery, PagedResult<AdminBookingDto>>
+{
     public async Task<PagedResult<AdminBookingDto>> Handle(GetDisputesQuery q, CancellationToken ct)
     {
         var (skip, take) = Text.Page(q.Skip, q.Take);
@@ -186,9 +194,12 @@ public sealed class AdminVoyageHandlers(IVoyagesDb db, IIdentityModule identity,
             : db.Bookings.AsNoTracking().Where(b => b.Status == BookingStatus.Disputed);
         var total = await query.CountAsync(ct);
         var page = await (q.Resolved ? query.OrderByDescending(b => b.ResolvedAt) : query.OrderBy(b => b.DisputedAt)).Skip(skip).Take(take).ToListAsync(ct);
-        return new PagedResult<AdminBookingDto>(await BookingsAsync(page, ct), total, skip);
+        return new PagedResult<AdminBookingDto>(await support.BookingsAsync(page, ct), total, skip);
     }
+}
 
+public sealed class ResolveDisputeHandler(IVoyagesDb db, IEventBus bus, IAdminSession admin, TimeProvider clock, AdminVoyageSupport support) : IRequestHandler<ResolveDisputeCommand, AdminBookingDto>
+{
     public async Task<AdminBookingDto> Handle(ResolveDisputeCommand c, CancellationToken ct)
     {
         var tripId = await db.Bookings.Where(b => b.Id == c.BookingId).Select(b => (Guid?)b.TripId).FirstOrDefaultAsync(ct)
@@ -196,7 +207,7 @@ public sealed class AdminVoyageHandlers(IVoyagesDb db, IIdentityModule identity,
         var trip = await db.Trips.Include(t => t.Bookings).FirstAsync(t => t.Id == tripId, ct);
         var booking = trip.Find(c.BookingId);
         booking.Resolve(c.Outcome, c.Note, clock.GetUtcNow());
-        await CloseReportsAsync(VoyageReportTarget.Booking, booking.Id, $"Litige tranché : {booking.ResolutionNote}", ct);
+        await support.CloseReportsAsync(VoyageReportTarget.Booking, booking.Id, $"Litige tranché : {booking.ResolutionNote}", ct);
         await db.SaveChangesAsync(ct);
         var label = c.Outcome == DisputeOutcome.Delivered ? "livraison confirmée" : "réservation annulée";
         await admin.LogAsync($"Litige tranché ({label})", "Booking", booking.Id, booking.ResolutionNote ?? "", ct);
@@ -205,27 +216,36 @@ public sealed class AdminVoyageHandlers(IVoyagesDb db, IIdentityModule identity,
             await VoyagesData.NotifyAsync(bus, user, "Litige tranché", $"Décision : {label}. {booking.ResolutionNote}", booking.ConversationId, ct);
         }
 
-        return (await BookingsAsync([booking], ct))[0];
+        return (await support.BookingsAsync([booking], ct))[0];
     }
+}
 
+public sealed class GetAdminVoyageReportsHandler(IVoyagesDb db, AdminVoyageSupport support) : IRequestHandler<GetAdminVoyageReportsQuery, PagedResult<AdminVoyageReportDto>>
+{
     public async Task<PagedResult<AdminVoyageReportDto>> Handle(GetAdminVoyageReportsQuery q, CancellationToken ct)
     {
         var (skip, take) = Text.Page(q.Skip, q.Take);
         var query = db.Reports.AsNoTracking().Where(r => r.Handled == q.Handled);
         var total = await query.CountAsync(ct);
         var page = await (q.Handled ? query.OrderByDescending(r => r.CreatedAt) : query.OrderBy(r => r.CreatedAt)).Skip(skip).Take(take).ToListAsync(ct);
-        return new PagedResult<AdminVoyageReportDto>(await ReportsAsync(page, ct), total, skip);
+        return new PagedResult<AdminVoyageReportDto>(await support.ReportsAsync(page, ct), total, skip);
     }
+}
 
+public sealed class CloseVoyageReportHandler(IVoyagesDb db, IAdminSession admin, AdminVoyageSupport support) : IRequestHandler<CloseVoyageReportCommand, AdminVoyageReportDto>
+{
     public async Task<AdminVoyageReportDto> Handle(CloseVoyageReportCommand c, CancellationToken ct)
     {
         var report = await db.Reports.FirstOrDefaultAsync(r => r.Id == c.Id, ct) ?? throw new NotFoundException("Signalement");
         report.Close(string.IsNullOrWhiteSpace(c.Decision) ? "Classé sans suite" : c.Decision.Trim());
         await db.SaveChangesAsync(ct);
         await admin.LogAsync("Signalement de voyage traité", "TripReport", report.Id, report.Decision ?? "", ct);
-        return (await ReportsAsync([report], ct))[0];
+        return (await support.ReportsAsync([report], ct))[0];
     }
+}
 
+public sealed class SetVoyageReviewVisibilityHandler(IVoyagesDb db, IAdminSession admin, AdminVoyageSupport support) : IRequestHandler<SetVoyageReviewVisibilityCommand, AdminVoyageReviewDto>
+{
     public async Task<AdminVoyageReviewDto> Handle(SetVoyageReviewVisibilityCommand c, CancellationToken ct)
     {
         var review = await db.Reviews.FirstOrDefaultAsync(r => r.Id == c.Id, ct) ?? throw new NotFoundException("Avis");
@@ -238,13 +258,17 @@ public sealed class AdminVoyageHandlers(IVoyagesDb db, IIdentityModule identity,
             review.Hide(c.Reason ?? "");
         }
 
-        await CloseReportsAsync(VoyageReportTarget.Review, review.Id, c.Visible ? "Avis rétabli" : $"Avis masqué : {review.HiddenReason}", ct);
+        await support.CloseReportsAsync(VoyageReportTarget.Review, review.Id, c.Visible ? "Avis rétabli" : $"Avis masqué : {review.HiddenReason}", ct);
         await db.SaveChangesAsync(ct);
         await admin.LogAsync(c.Visible ? "Avis de voyage rétabli" : "Avis de voyage masqué", "TripReview", review.Id, review.HiddenReason ?? "", ct);
-        return (await ReviewsAsync([review], ct))[0];
+        return (await support.ReviewsAsync([review], ct))[0];
     }
+}
 
-    private async Task CloseReportsAsync(VoyageReportTarget target, Guid id, string decision, CancellationToken ct)
+/// <summary>Modération des voyages (permission ContentModerate) : trajets, litiges, signalements, avis. Chaque décision est journalisée. Outils communs à ses handlers.</summary>
+public sealed class AdminVoyageSupport(IVoyagesDb db, IIdentityModule identity)
+{
+    public async Task CloseReportsAsync(VoyageReportTarget target, Guid id, string decision, CancellationToken ct)
     {
         foreach (var report in await db.Reports.Where(r => r.TargetType == target && r.TargetId == id && !r.Handled).ToListAsync(ct))
         {
@@ -252,7 +276,7 @@ public sealed class AdminVoyageHandlers(IVoyagesDb db, IIdentityModule identity,
         }
     }
 
-    private async Task<AdminTripDetailDto> DetailAsync(Guid id, CancellationToken ct)
+    public async Task<AdminTripDetailDto> DetailAsync(Guid id, CancellationToken ct)
     {
         var trip = await db.Trips.AsNoTracking().Include(t => t.Bookings).FirstOrDefaultAsync(t => t.Id == id, ct) ?? throw new NotFoundException("Trajet");
         var bookingIds = trip.Bookings.Select(b => b.Id).ToList();
@@ -267,7 +291,7 @@ public sealed class AdminVoyageHandlers(IVoyagesDb db, IIdentityModule identity,
             await BookingsAsync(trip.Bookings.OrderByDescending(b => b.CreatedAt).ToList(), ct), await ReportsAsync(reports, ct), await ReviewsAsync(reviews, ct));
     }
 
-    private async Task<List<AdminTripDto>> TripsAsync(IReadOnlyList<Trip> trips, CancellationToken ct)
+    public async Task<List<AdminTripDto>> TripsAsync(IReadOnlyList<Trip> trips, CancellationToken ct)
     {
         var names = await identity.GetNamesAsync(trips.Select(t => t.TravelerId), ct);
         return trips.Select(t => new AdminTripDto(t.Id, t.TravelerId, names.GetValueOrDefault(t.TravelerId) ?? "Membre supprimé", t.FromCountry, t.FromCity,
@@ -275,7 +299,7 @@ public sealed class AdminVoyageHandlers(IVoyagesDb db, IIdentityModule identity,
             t.CreatedAt)).ToList();
     }
 
-    private async Task<List<AdminBookingDto>> BookingsAsync(IReadOnlyList<Booking> bookings, CancellationToken ct)
+    public async Task<List<AdminBookingDto>> BookingsAsync(IReadOnlyList<Booking> bookings, CancellationToken ct)
     {
         var tripIds = bookings.Select(b => b.TripId).Distinct().ToList();
         var trips = await db.Trips.AsNoTracking().Where(t => tripIds.Contains(t.Id)).ToDictionaryAsync(t => t.Id, ct);
@@ -290,7 +314,7 @@ public sealed class AdminVoyageHandlers(IVoyagesDb db, IIdentityModule identity,
         }).ToList();
     }
 
-    private async Task<List<AdminVoyageReportDto>> ReportsAsync(IReadOnlyList<TripReport> reports, CancellationToken ct)
+    public async Task<List<AdminVoyageReportDto>> ReportsAsync(IReadOnlyList<TripReport> reports, CancellationToken ct)
     {
         var names = await identity.GetNamesAsync(reports.Select(r => r.AuthorId), ct);
         var tripIds = reports.Where(r => r.TargetType == VoyageReportTarget.Trip).Select(r => r.TargetId).ToList();
@@ -320,7 +344,7 @@ public sealed class AdminVoyageHandlers(IVoyagesDb db, IIdentityModule identity,
         }).ToList();
     }
 
-    private async Task<List<AdminVoyageReviewDto>> ReviewsAsync(IReadOnlyList<TripReview> reviews, CancellationToken ct)
+    public async Task<List<AdminVoyageReviewDto>> ReviewsAsync(IReadOnlyList<TripReview> reviews, CancellationToken ct)
     {
         var names = await identity.GetNamesAsync(reviews.SelectMany(r => new[] { r.AuthorId, r.TargetId }), ct);
         return reviews.Select(r => new AdminVoyageReviewDto(r.Id, r.BookingId, names.GetValueOrDefault(r.AuthorId) ?? "Membre supprimé",

@@ -82,7 +82,7 @@ public sealed class UpdatePostHandler(IFeedDb db, IEventBus bus, IIdentityModule
     }
 }
 
-/// <summary>Compte supprimé : publications, commentaires, j'aime et réactions du membre effacés.</summary>
+/// <summary>Compte supprimé : publications, commentaires, j'aime, réactions et enregistrements du membre effacés.</summary>
 public sealed class DeleteMemberFeedData(IFeedDb db, IEventBus bus, TimeProvider clock) : IIntegrationEventHandler<MemberDeleted>
 {
     public async Task Handle(MemberDeleted e, CancellationToken ct)
@@ -95,15 +95,8 @@ public sealed class DeleteMemberFeedData(IFeedDb db, IEventBus bus, TimeProvider
         var ownIds = posts.Select(p => p.Id).ToList();
         db.Posts.RemoveRange(posts);
 
-        // Commentaires sur les publications des autres : compteurs mis à jour
+        // Commentaires sur les publications des autres : compteurs mis à jour après l'enregistrement
         var comments = await db.Comments.Where(c => c.AuthorId == id && !ownIds.Contains(c.PostId)).ToListAsync(ct);
-        var postIds = comments.Select(c => c.PostId).Distinct().ToList();
-        var commented = await db.Posts.Where(p => postIds.Contains(p.Id)).ToDictionaryAsync(p => p.Id, ct);
-        foreach (var comment in comments)
-        {
-            commented.GetValueOrDefault(comment.PostId)?.CommentRemoved();
-        }
-
         db.Comments.RemoveRange(comments);
 
         foreach (var post in await db.Posts.Include(p => p.Likes).Where(p => !ownIds.Contains(p.Id) && p.Likes.Any(l => l.UserId == id)).ToListAsync(ct))
@@ -116,10 +109,28 @@ public sealed class DeleteMemberFeedData(IFeedDb db, IEventBus bus, TimeProvider
             comment.React(id, comment.Reactions.First(r => r.UserId == id).Emoji, now); // même emoji : retire la réaction
         }
 
+        await db.SavedPosts.Where(s => s.UserId == id).ExecuteDeleteAsync(ct);
         await db.SaveChangesAsync(ct);
+        foreach (var group in comments.GroupBy(c => c.PostId))
+        {
+            await db.AdjustCountersAsync(group.Key, -group.Count(), 0, ct);
+        }
         if (images.Count > 0)
         {
             await bus.PublishAsync(new ImagesReleased(images), ct);
         }
     }
+}
+
+/// <summary>Membres encore présents dans ce module : mêmes colonnes que celles effacées par DeleteMemberFeedData.</summary>
+public sealed class FeedMemberReferences(IFeedDb db) : IMemberReferences
+{
+    public async Task<IReadOnlyCollection<Guid>> MemberIdsAsync(CancellationToken ct) =>
+    [
+        .. await db.Posts.Select(p => p.AuthorId).Distinct().ToListAsync(ct),
+        .. await db.Comments.Select(c => c.AuthorId).Distinct().ToListAsync(ct),
+        .. await db.Posts.SelectMany(p => p.Likes).Select(l => l.UserId).Distinct().ToListAsync(ct),
+        .. await db.Comments.SelectMany(c => c.Reactions).Select(r => r.UserId).Distinct().ToListAsync(ct),
+        .. await db.SavedPosts.Select(s => s.UserId).Distinct().ToListAsync(ct)
+    ];
 }

@@ -108,14 +108,9 @@ public sealed class VerifyEmailHandler(IIdentityDb db, IMemberTokenService token
         var email = User.NormalizeEmail(request.Email);
         var user = await db.Users.FirstOrDefaultAsync(u => u.Email == email, ct) ?? throw new NotFoundException("Compte");
 
-        var wasVerified = user.IsEmailVerified;
         user.VerifyEmail(request.Code);
         await db.SaveChangesAsync(ct);
-
-        if (!wasVerified)
-        {
-            await bus.PublishAsync(new MemberVerified(user.Id), ct);
-        }
+        await bus.PublishAsync(new MemberVerified(user.Id), ct);
 
         return new AuthResponse(tokens.CreateToken(user), user.ToDto());
     }
@@ -135,11 +130,7 @@ public sealed record ResetPasswordCommand(string Email, string Code, string NewP
         Rules.Email(nameof(Email), Email).Concat(Rules.Password(nameof(NewPassword), NewPassword));
 }
 
-/// <summary>Réponse identique que le compte existe ou non (pas d'énumération des emails).</summary>
-public sealed class AccountEmailHandlers(IIdentityDb db, IPasswordHasher hasher, AuthSettings settings, IEmailSender email, TimeProvider clock) :
-    IRequestHandler<ResendVerificationCodeCommand, bool>,
-    IRequestHandler<ForgotPasswordCommand, bool>,
-    IRequestHandler<ResetPasswordCommand, bool>
+public sealed class ResendVerificationCodeHandler(IIdentityDb db, AuthSettings settings, IEmailSender email) : IRequestHandler<ResendVerificationCodeCommand, bool>
 {
     public async Task<bool> Handle(ResendVerificationCodeCommand request, CancellationToken ct)
     {
@@ -155,7 +146,10 @@ public sealed class AccountEmailHandlers(IIdentityDb db, IPasswordHasher hasher,
 
         return true;
     }
+}
 
+public sealed class ForgotPasswordHandler(IIdentityDb db, AuthSettings settings, IEmailSender email, TimeProvider clock) : IRequestHandler<ForgotPasswordCommand, bool>
+{
     public async Task<bool> Handle(ForgotPasswordCommand request, CancellationToken ct)
     {
         var normalized = User.NormalizeEmail(request.Email);
@@ -170,7 +164,10 @@ public sealed class AccountEmailHandlers(IIdentityDb db, IPasswordHasher hasher,
 
         return true;
     }
+}
 
+public sealed class ResetPasswordHandler(IIdentityDb db, IPasswordHasher hasher, TimeProvider clock) : IRequestHandler<ResetPasswordCommand, bool>
+{
     public async Task<bool> Handle(ResetPasswordCommand request, CancellationToken ct)
     {
         var normalized = User.NormalizeEmail(request.Email);

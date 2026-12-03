@@ -28,6 +28,9 @@ public sealed class JobsModule : IModule
         services.AddModuleDbContext<JobsDbContext>(builder.Configuration, Name, JobsDbContext.SchemaName);
         services.AddScoped<IJobsDb>(sp => sp.GetRequiredService<JobsDbContext>());
         services.AddModuleHandlers("BeninConnect.Modules.Jobs");
+        services.AddScoped<AdminJobSupport>();
+        services.AddScoped<MemberJobSupport>();
+        services.AddScoped<IMemberReferences, JobsMemberReferences>();
 
         var options = builder.Configuration.GetSection(JobsOptions.Section).Get<JobsOptions>() ?? new JobsOptions();
         // Environnement de revue Apple / Google : jamais d'import

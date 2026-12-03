@@ -13,3 +13,13 @@ public sealed class DeleteMemberNotifications(INotificationsDb db) : IIntegratio
         await db.PushDevices.Where(d => d.UserId == e.UserId).ExecuteDeleteAsync(ct);
     }
 }
+
+/// <summary>Membres encore présents dans ce module : mêmes colonnes que celles effacées par DeleteMemberNotifications.</summary>
+public sealed class NotificationsMemberReferences(INotificationsDb db) : IMemberReferences
+{
+    public async Task<IReadOnlyCollection<Guid>> MemberIdsAsync(CancellationToken ct) =>
+    [
+        .. await db.Notifications.Select(n => n.UserId).Distinct().ToListAsync(ct),
+        .. await db.PushDevices.Select(d => d.UserId).Distinct().ToListAsync(ct)
+    ];
+}

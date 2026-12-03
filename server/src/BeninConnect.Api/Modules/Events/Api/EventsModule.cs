@@ -20,6 +20,8 @@ public sealed class EventsModule : IModule
         services.AddModuleDbContext<EventsDbContext>(builder.Configuration, Name, EventsDbContext.SchemaName);
         services.AddScoped<IEventsDb>(sp => sp.GetRequiredService<EventsDbContext>());
         services.AddModuleHandlers("BeninConnect.Modules.Events");
+        services.AddScoped<EventSupport>();
+        services.AddScoped<IMemberReferences, EventsMemberReferences>();
         services.AddScoped<EventsModuleService>();
         services.AddScoped<IEventsModule>(sp => sp.GetRequiredService<EventsModuleService>());
         services.AddScoped<IModuleStatistics>(sp => sp.GetRequiredService<EventsModuleService>());

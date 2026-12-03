@@ -62,7 +62,7 @@ public sealed class DailyBackupTask(
                 var copy = await mirror.SyncAsync(ct);
                 summary += $", {copy.Uploaded} fichier(s) copié(s) hors du serveur";
             }
-            catch (DomainException e)
+            catch (InfrastructureException e)
             {
                 logger.LogWarning("Copie distante après la sauvegarde quotidienne reportée : {Message}", e.Message);
                 summary += ", copie distante reportée";
@@ -99,12 +99,12 @@ public sealed class BackupVerifyTask(BackupSettings settings, IBackupMirror mirr
     {
         var local = Directory.Exists(settings.Directory) ? LocalBackupFiles.List(settings.Directory) : [];
         var latest = local.Where(f => f.Kind is "Daily" or "Manual" && f.Name.EndsWith(".sql.gz", StringComparison.Ordinal))
-            .MaxBy(f => f.CreatedAt) ?? throw new DomainException("Aucune sauvegarde de la base sur le serveur.");
+            .MaxBy(f => f.CreatedAt) ?? throw new InfrastructureException("Aucune sauvegarde de la base sur le serveur.");
 
         var age = clock.GetUtcNow() - latest.CreatedAt;
         if (age > TimeSpan.FromHours(48))
         {
-            throw new DomainException($"Dernière sauvegarde trop ancienne : {latest.Name} ({(int)age.TotalHours} h).");
+            throw new InfrastructureException($"Dernière sauvegarde trop ancienne : {latest.Name} ({(int)age.TotalHours} h).");
         }
 
         await CheckDumpAsync(LocalBackupFiles.PathOf(settings.Directory, latest.Kind, latest.Name), latest.Name, ct);
@@ -115,7 +115,7 @@ public sealed class BackupVerifyTask(BackupSettings settings, IBackupMirror mirr
             var offsite = await mirror.GetStatusAsync([latest], ct);
             if (!offsite.Remote.Any(r => r.Kind == latest.Kind && r.Name == latest.Name && r.Size == latest.Size))
             {
-                throw new DomainException($"{latest.Name} : copie distante absente ou incomplète.{(offsite.LastError is null ? "" : $" {offsite.LastError}")}");
+                throw new InfrastructureException($"{latest.Name} : copie distante absente ou incomplète.{(offsite.LastError is null ? "" : $" {offsite.LastError}")}");
             }
 
             summary += ", copie distante identique";
@@ -154,12 +154,12 @@ public sealed class BackupVerifyTask(BackupSettings settings, IBackupMirror mirr
         }
         catch (InvalidDataException)
         {
-            throw new DomainException($"{name} : archive gzip corrompue.");
+            throw new InfrastructureException($"{name} : archive gzip corrompue.");
         }
 
         if (tail.AsSpan(0, tailLength).IndexOf(EndMarker) < 0)
         {
-            throw new DomainException($"{name} : sauvegarde incomplète (fin du dump absente).");
+            throw new InfrastructureException($"{name} : sauvegarde incomplète (fin du dump absente).");
         }
     }
 }

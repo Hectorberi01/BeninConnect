@@ -29,9 +29,11 @@ Règle vérifiée par `ArchitectureTests` : ce dossier ne voit que les Contracts
 | `notifications.broadcasts` | Notifications | chaque minute | publications du compte officiel : tous les membres notifiés par vagues (`Notifications:Broadcast:WaveSize`), un push par jour au plus |
 | `notifications.purge` | Notifications | chaque jour 03:20 | lues > 90 j, toutes > 180 j, appareils push inactifs > 180 j |
 | `identity.accounts-cleanup` | Identité | chaque jour 03:30 | codes de réinitialisation expirés, comptes non vérifiés > 30 j supprimés |
+| `identity.orphan-member-data` | Identité | chaque jour 03:50 | comptes supprimés dont des données restent dans un module : `MemberDeleted` relancé (100 max par passage, arrêt au-delà de 500, rapport seul si `Identity:OrphanData:Purge=false`) |
 | `media.orphans` | Médias | dimanche 04:30 | fichiers publics non référencés (> 7 j) : rapport, suppression si `Media:OrphanCleanup:Delete=true` |
 | `app-versions.detect-outdated` | Versions de l'app | chaque jour 08:40 | membres non à jour : prépare une relance à valider (rien n'est envoyé) |
 | `app-versions.send-campaigns` | Versions de l'app | toutes les 2 min | envoi par lots des relances validées (push + email) |
+| `outbox.dispatch` | Noyau | chaque minute | événements dont un abonné a échoué : nouvel essai (1, 2, 4… min, 10 essais), purge des traités > 7 j |
 | `review.reset` | Revue | `Review:ResetDailyAtUtc` | environnement de revue seulement : remise à zéro des données |
 
 Restent à part : l'envoi des notifications push (file d'attente, `PushDispatcher`) et le chiffrement

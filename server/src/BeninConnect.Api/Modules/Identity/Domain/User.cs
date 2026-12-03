@@ -117,14 +117,10 @@ public sealed class User
 
     public static string NormalizeEmail(string email) => email.Trim().ToLowerInvariant();
 
+    /// <summary>Compte déjà vérifié : refusé comme un mauvais code (sinon le endpoint délivrerait un jeton sans mot de passe).</summary>
     public void VerifyEmail(string code)
     {
-        if (IsEmailVerified)
-        {
-            return;
-        }
-
-        if (VerificationCode is null || code.Trim() != VerificationCode)
+        if (IsEmailVerified || IsOfficial || VerificationCode is null || code.Trim() != VerificationCode)
         {
             throw new DomainException("Code de vérification incorrect.");
         }

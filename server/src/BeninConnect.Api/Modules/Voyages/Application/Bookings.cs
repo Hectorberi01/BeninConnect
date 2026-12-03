@@ -30,20 +30,7 @@ public sealed record GetBookingQuery(Guid Id) : IQuery<BookingDto>;
 
 public sealed record ReportVoyageCommand(VoyageReportTarget TargetType, Guid TargetId, string Reason) : ICommand<CountDto>;
 
-/// <summary>Réservations : demande → acceptation (conversation ouverte) → code de remise → livraison → avis.</summary>
-public sealed class BookingHandlers(
-    IVoyagesDb db, IIdentityModule identity, IMessagingModule messaging, IPasswordHasher hasher, IEventBus bus, ICurrentUser me, TimeProvider clock) :
-    IRequestHandler<RequestBookingCommand, BookingDto>,
-    IRequestHandler<AcceptBookingCommand, BookingDto>,
-    IRequestHandler<DeclineBookingCommand, BookingDto>,
-    IRequestHandler<CancelBookingCommand, BookingDto>,
-    IRequestHandler<IssueDeliveryCodeCommand, DeliveryCodeDto>,
-    IRequestHandler<DeliverBookingCommand, BookingDto>,
-    IRequestHandler<DisputeBookingCommand, BookingDto>,
-    IRequestHandler<ReviewBookingCommand, VoyageReviewDto>,
-    IRequestHandler<GetMyBookingsQuery, IReadOnlyList<BookingDto>>,
-    IRequestHandler<GetBookingQuery, BookingDto>,
-    IRequestHandler<ReportVoyageCommand, CountDto>
+public sealed class RequestBookingHandler(IVoyagesDb db, IIdentityModule identity, IEventBus bus, ICurrentUser me, TimeProvider clock, BookingSupport support) : IRequestHandler<RequestBookingCommand, BookingDto>
 {
     public async Task<BookingDto> Handle(RequestBookingCommand c, CancellationToken ct)
     {
@@ -60,23 +47,26 @@ public sealed class BookingHandlers(
         }
 
         var booking = trip.RequestBooking(me.Id, c.WeightKg, c.Category, c.Description, c.Certified, now);
-        await SaveAsync(ct);
+        await support.SaveAsync(ct);
         await VoyagesData.NotifyAsync(bus, trip.TravelerId, "Nouvelle demande de réservation",
-            $"{await NameAsync(me.Id, ct)} demande {booking.WeightKg:0.#} kg sur votre voyage {VoyagesData.Route(trip)} du {VoyagesData.Day(trip.DepartureDate)}.",
+            $"{await support.NameAsync(me.Id, ct)} demande {booking.WeightKg:0.#} kg sur votre voyage {VoyagesData.Route(trip)} du {VoyagesData.Day(trip.DepartureDate)}.",
             null, ct);
-        return await DescribeAsync(booking, trip, ct);
+        return await support.DescribeAsync(booking, trip, ct);
     }
+}
 
+public sealed class AcceptBookingHandler(IVoyagesDb db, IIdentityModule identity, IMessagingModule messaging, IEventBus bus, ICurrentUser me, TimeProvider clock, BookingSupport support) : IRequestHandler<AcceptBookingCommand, BookingDto>
+{
     public async Task<BookingDto> Handle(AcceptBookingCommand c, CancellationToken ct)
     {
-        var (trip, booking) = await LoadAsync(c.Id, ct);
+        var (trip, booking) = await support.LoadAsync(c.Id, ct);
         if ((await identity.GetBlockedRelationsAsync(me.Id, ct)).Contains(booking.SenderId))
         {
             throw new DomainException("Vous ne pouvez plus échanger avec ce membre.");
         }
 
         trip.Accept(booking.Id, me.Id, clock.GetUtcNow());
-        await SaveAsync(ct);
+        await support.SaveAsync(ct);
 
         // La conversation directe s'ouvre avec un message du voyageur (refusé si l'un a bloqué l'autre)
         var text = $"Réservation de {booking.WeightKg:0.#} kg acceptée pour le voyage {VoyagesData.Route(trip)} du {trip.DepartureDate:dd/MM/yyyy}. " +
@@ -86,44 +76,56 @@ public sealed class BookingHandlers(
         await VoyagesData.NotifyAsync(bus, booking.SenderId, "Réservation acceptée",
             $"{booking.WeightKg:0.#} kg réservés sur {VoyagesData.Route(trip)} le {VoyagesData.Day(trip.DepartureDate)}. Générez le code de remise pour votre destinataire.",
             booking.ConversationId, ct);
-        return await DescribeAsync(booking, trip, ct);
+        return await support.DescribeAsync(booking, trip, ct);
     }
+}
 
+public sealed class DeclineBookingHandler(IEventBus bus, ICurrentUser me, TimeProvider clock, BookingSupport support) : IRequestHandler<DeclineBookingCommand, BookingDto>
+{
     public async Task<BookingDto> Handle(DeclineBookingCommand c, CancellationToken ct)
     {
-        var (trip, booking) = await LoadAsync(c.Id, ct);
+        var (trip, booking) = await support.LoadAsync(c.Id, ct);
         trip.Decline(booking.Id, me.Id, c.Reason, clock.GetUtcNow());
-        await SaveAsync(ct);
+        await support.SaveAsync(ct);
         await VoyagesData.NotifyAsync(bus, booking.SenderId, "Réservation refusée",
             $"Le voyageur ne peut pas prendre votre colis ({VoyagesData.Route(trip)})." + (booking.DeclineReason is null ? "" : $" Motif : {booking.DeclineReason}"),
             null, ct);
-        return await DescribeAsync(booking, trip, ct);
+        return await support.DescribeAsync(booking, trip, ct);
     }
+}
 
+public sealed class CancelBookingHandler(IEventBus bus, ICurrentUser me, TimeProvider clock, BookingSupport support) : IRequestHandler<CancelBookingCommand, BookingDto>
+{
     public async Task<BookingDto> Handle(CancelBookingCommand c, CancellationToken ct)
     {
-        var (trip, booking) = await LoadAsync(c.Id, ct);
+        var (trip, booking) = await support.LoadAsync(c.Id, ct);
         trip.CancelBooking(booking.Id, me.Id, clock.GetUtcNow());
-        await SaveAsync(ct);
+        await support.SaveAsync(ct);
         var other = me.Id == booking.SenderId ? trip.TravelerId : booking.SenderId;
         await VoyagesData.NotifyAsync(bus, other, "Réservation annulée",
-            $"{await NameAsync(me.Id, ct)} a annulé la réservation de {booking.WeightKg:0.#} kg ({VoyagesData.Route(trip)}).", booking.ConversationId, ct);
-        return await DescribeAsync(booking, trip, ct);
+            $"{await support.NameAsync(me.Id, ct)} a annulé la réservation de {booking.WeightKg:0.#} kg ({VoyagesData.Route(trip)}).", booking.ConversationId, ct);
+        return await support.DescribeAsync(booking, trip, ct);
     }
+}
 
+public sealed class IssueDeliveryCodeHandler(IVoyagesDb db, IPasswordHasher hasher, ICurrentUser me, TimeProvider clock, BookingSupport support) : IRequestHandler<IssueDeliveryCodeCommand, DeliveryCodeDto>
+{
     public async Task<DeliveryCodeDto> Handle(IssueDeliveryCodeCommand c, CancellationToken ct)
     {
-        var (trip, booking) = await LoadAsync(c.Id, ct);
+        var (trip, booking) = await support.LoadAsync(c.Id, ct);
         var code = RandomNumberGenerator.GetInt32(0, 1_000_000).ToString("D6");
         booking.SetDeliveryCode(me.Id, hasher.Hash(code), clock.GetUtcNow());
         await db.SaveChangesAsync(ct);
         var share = $"Code de remise BéninConnect : {code}. Donnez-le au voyageur seulement quand vous avez reçu le colis ({VoyagesData.Route(trip)}).";
         return new DeliveryCodeDto(code, share);
     }
+}
 
+public sealed class DeliverBookingHandler(IVoyagesDb db, IPasswordHasher hasher, IEventBus bus, ICurrentUser me, TimeProvider clock, BookingSupport support) : IRequestHandler<DeliverBookingCommand, BookingDto>
+{
     public async Task<BookingDto> Handle(DeliverBookingCommand c, CancellationToken ct)
     {
-        var (trip, booking) = await LoadAsync(c.Id, ct);
+        var (trip, booking) = await support.LoadAsync(c.Id, ct);
         var delivered = booking.TryDeliver(me.Id, c.Code, hasher.Verify, clock.GetUtcNow());
         await db.SaveChangesAsync(ct); // l'essai raté est compté avant de répondre
         if (!delivered)
@@ -140,23 +142,29 @@ public sealed class BookingHandlers(
 
         await VoyagesData.NotifyAsync(bus, booking.SenderId, "Colis livré",
             $"Votre colis est arrivé ({VoyagesData.Route(trip)}). Laissez un avis sur le voyageur.", booking.ConversationId, ct);
-        return await DescribeAsync(booking, trip, ct);
+        return await support.DescribeAsync(booking, trip, ct);
     }
+}
 
+public sealed class DisputeBookingHandler(IVoyagesDb db, IEventBus bus, ICurrentUser me, TimeProvider clock, BookingSupport support) : IRequestHandler<DisputeBookingCommand, BookingDto>
+{
     public async Task<BookingDto> Handle(DisputeBookingCommand c, CancellationToken ct)
     {
-        var (trip, booking) = await LoadAsync(c.Id, ct);
+        var (trip, booking) = await support.LoadAsync(c.Id, ct);
         booking.Dispute(me.Id, c.Reason, clock.GetUtcNow());
         await db.SaveChangesAsync(ct);
         var other = me.Id == booking.SenderId ? trip.TravelerId : booking.SenderId;
         await VoyagesData.NotifyAsync(bus, other, "Litige ouvert",
             "Un litige est ouvert sur votre réservation. L'équipe BéninConnect va examiner la situation.", booking.ConversationId, ct);
-        return await DescribeAsync(booking, trip, ct);
+        return await support.DescribeAsync(booking, trip, ct);
     }
+}
 
+public sealed class ReviewBookingHandler(IVoyagesDb db, IIdentityModule identity, IEventBus bus, ICurrentUser me, TimeProvider clock, BookingSupport support) : IRequestHandler<ReviewBookingCommand, VoyageReviewDto>
+{
     public async Task<VoyageReviewDto> Handle(ReviewBookingCommand c, CancellationToken ct)
     {
-        var (_, booking) = await LoadAsync(c.Id, ct);
+        var (_, booking) = await support.LoadAsync(c.Id, ct);
         if (await db.Reviews.AnyAsync(r => r.BookingId == booking.Id && r.AuthorId == me.Id, ct))
         {
             throw new ConflictException("Vous avez déjà laissé un avis pour cette livraison.");
@@ -169,7 +177,10 @@ public sealed class BookingHandlers(
         var people = await VoyagesData.PeopleAsync(identity, [me.Id], ct);
         return new VoyageReviewDto(review.Id, VoyagesData.Person(people, me.Id), review.Rating, review.Comment, review.CreatedAt, review.AboutTraveler);
     }
+}
 
+public sealed class GetMyBookingsHandler(IVoyagesDb db, IIdentityModule identity, ICurrentUser me) : IRequestHandler<GetMyBookingsQuery, IReadOnlyList<BookingDto>>
+{
     public async Task<IReadOnlyList<BookingDto>> Handle(GetMyBookingsQuery q, CancellationToken ct)
     {
         var bookings = await db.Bookings.AsNoTracking().Where(b => b.SenderId == me.Id).OrderByDescending(b => b.CreatedAt).Take(200).ToListAsync(ct);
@@ -177,14 +188,20 @@ public sealed class BookingHandlers(
         var trips = await db.Trips.AsNoTracking().Where(t => tripIds.Contains(t.Id)).ToListAsync(ct);
         return await BookingViews.DescribeAsync(db, identity, me.Id, bookings, trips, ct);
     }
+}
 
+public sealed class GetBookingHandler(BookingSupport support) : IRequestHandler<GetBookingQuery, BookingDto>
+{
     public async Task<BookingDto> Handle(GetBookingQuery q, CancellationToken ct)
     {
-        var (trip, booking) = await LoadAsync(q.Id, ct);
-        return await DescribeAsync(booking, trip, ct);
+        var (trip, booking) = await support.LoadAsync(q.Id, ct);
+        return await support.DescribeAsync(booking, trip, ct);
     }
+}
 
-    /// <summary>Un signalement par membre et par cible ; un trajet ou un avis est masqué au seuil, en attendant la revue.</summary>
+/// <summary>Un signalement par membre et par cible ; un trajet ou un avis est masqué au seuil, en attendant la revue.</summary>
+public sealed class ReportVoyageHandler(IVoyagesDb db, ICurrentUser me, TimeProvider clock, BookingSupport support) : IRequestHandler<ReportVoyageCommand, CountDto>
+{
     public async Task<CountDto> Handle(ReportVoyageCommand c, CancellationToken ct)
     {
         if (await db.Reports.AnyAsync(r => r.TargetType == c.TargetType && r.TargetId == c.TargetId && r.AuthorId == me.Id, ct))
@@ -199,7 +216,7 @@ public sealed class BookingHandlers(
             case VoyageReportTarget.Trip:
                 var trip = await db.Trips.FirstOrDefaultAsync(t => t.Id == c.TargetId && t.HiddenReason != TripHiddenReason.Admin, ct)
                            ?? throw new NotFoundException("Trajet");
-                NotOwn(trip.TravelerId);
+                support.NotOwn(trip.TravelerId);
                 trip.AddReport();
                 count = trip.ReportCount;
                 break;
@@ -210,7 +227,7 @@ public sealed class BookingHandlers(
                 break;
             default:
                 var review = await db.Reviews.FirstOrDefaultAsync(r => r.Id == c.TargetId && !r.IsHidden, ct) ?? throw new NotFoundException("Avis");
-                NotOwn(review.AuthorId);
+                support.NotOwn(review.AuthorId);
                 review.AddReport();
                 count = review.ReportCount;
                 break;
@@ -220,8 +237,12 @@ public sealed class BookingHandlers(
         await db.SaveChangesAsync(ct);
         return new CountDto(count);
     }
+}
 
-    private void NotOwn(Guid ownerId)
+/// <summary>Réservations : demande → acceptation (conversation ouverte) → code de remise → livraison → avis. Outils communs à ses handlers.</summary>
+public sealed class BookingSupport(IVoyagesDb db, IIdentityModule identity, ICurrentUser me)
+{
+    public void NotOwn(Guid ownerId)
     {
         if (ownerId == me.Id)
         {
@@ -230,7 +251,7 @@ public sealed class BookingHandlers(
     }
 
     /// <summary>Réservation visible de l'expéditeur et du voyageur seulement.</summary>
-    private async Task<(Trip Trip, Booking Booking)> LoadAsync(Guid bookingId, CancellationToken ct)
+    public async Task<(Trip Trip, Booking Booking)> LoadAsync(Guid bookingId, CancellationToken ct)
     {
         var tripId = await db.Bookings.Where(b => b.Id == bookingId && (b.SenderId == me.Id || b.TravelerId == me.Id)).Select(b => (Guid?)b.TripId)
             .FirstOrDefaultAsync(ct) ?? throw new NotFoundException("Réservation");
@@ -238,7 +259,7 @@ public sealed class BookingHandlers(
         return (trip, trip.Find(bookingId));
     }
 
-    private async Task SaveAsync(CancellationToken ct)
+    public async Task SaveAsync(CancellationToken ct)
     {
         try
         {
@@ -250,10 +271,10 @@ public sealed class BookingHandlers(
         }
     }
 
-    private async Task<string> NameAsync(Guid userId, CancellationToken ct) =>
+    public async Task<string> NameAsync(Guid userId, CancellationToken ct) =>
         VoyagesData.ShortName((await identity.GetNamesAsync([userId], ct)).GetValueOrDefault(userId));
 
-    private async Task<BookingDto> DescribeAsync(Booking booking, Trip trip, CancellationToken ct) =>
+    public async Task<BookingDto> DescribeAsync(Booking booking, Trip trip, CancellationToken ct) =>
         (await BookingViews.DescribeAsync(db, identity, me.Id, [booking], [trip], ct))[0];
 }
 

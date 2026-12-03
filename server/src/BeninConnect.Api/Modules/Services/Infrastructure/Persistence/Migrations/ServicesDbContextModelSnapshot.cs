@@ -196,6 +196,12 @@ namespace BeninConnect.Api.Modules.Services.Infrastructure.Persistence.Migration
                         .HasMaxLength(500)
                         .HasColumnType("character varying(500)");
 
+                    b.Property<uint>("RowVersion")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("xid")
+                        .HasColumnName("xmin");
+
                     b.Property<bool>("ServesAtHome")
                         .HasColumnType("boolean");
 
@@ -282,6 +288,12 @@ namespace BeninConnect.Api.Modules.Services.Infrastructure.Persistence.Migration
 
                     b.Property<Guid>("RequestId")
                         .HasColumnType("uuid");
+
+                    b.Property<uint>("RowVersion")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("xid")
+                        .HasColumnName("xmin");
 
                     b.Property<string>("Status")
                         .IsRequired()
@@ -404,6 +416,12 @@ namespace BeninConnect.Api.Modules.Services.Infrastructure.Persistence.Migration
                     b.Property<int>("ReportCount")
                         .HasColumnType("integer");
 
+                    b.Property<uint>("RowVersion")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("xid")
+                        .HasColumnName("xmin");
+
                     b.Property<string>("Title")
                         .IsRequired()
                         .HasMaxLength(100)
@@ -516,6 +534,12 @@ namespace BeninConnect.Api.Modules.Services.Infrastructure.Persistence.Migration
                     b.Property<DateTimeOffset?>("ReviewReminderSentAt")
                         .HasColumnType("timestamp with time zone");
 
+                    b.Property<uint>("RowVersion")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("xid")
+                        .HasColumnName("xmin");
+
                     b.Property<string>("Status")
                         .IsRequired()
                         .HasMaxLength(32)
@@ -551,6 +575,12 @@ namespace BeninConnect.Api.Modules.Services.Infrastructure.Persistence.Migration
 
                     b.Property<int>("ReportThreshold")
                         .HasColumnType("integer");
+
+                    b.Property<uint>("RowVersion")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("xid")
+                        .HasColumnName("xmin");
 
                     b.HasKey("Id");
 

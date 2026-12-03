@@ -91,13 +91,7 @@ public sealed record SyncOffsiteCommand : ICommand<MirrorResultDto>;
 
 public sealed record DownloadOffsiteQuery(string Kind, string Name) : IQuery<BackupDownload>;
 
-public sealed class BackupHandlers(IBackupStore store, IBackupMirror mirror, BackupSettings settings, BackupScheduleState schedule, AdminSession admin) :
-    IRequestHandler<GetBackupsQuery, BackupOverviewDto>,
-    IRequestHandler<CreateBackupCommand, BackupFileDto>,
-    IRequestHandler<DownloadBackupQuery, BackupDownload>,
-    IRequestHandler<DeleteBackupCommand, bool>,
-    IRequestHandler<SyncOffsiteCommand, MirrorResultDto>,
-    IRequestHandler<DownloadOffsiteQuery, BackupDownload>
+public sealed class GetBackupsHandler(IBackupStore store, IBackupMirror mirror, BackupSettings settings, BackupScheduleState schedule) : IRequestHandler<GetBackupsQuery, BackupOverviewDto>
 {
     public async Task<BackupOverviewDto> Handle(GetBackupsQuery request, CancellationToken ct)
     {
@@ -119,7 +113,10 @@ public sealed class BackupHandlers(IBackupStore store, IBackupMirror mirror, Bac
             Offsite = offsite
         };
     }
+}
 
+public sealed class SyncOffsiteHandler(IBackupMirror mirror, AdminSession admin) : IRequestHandler<SyncOffsiteCommand, MirrorResultDto>
+{
     public async Task<MirrorResultDto> Handle(SyncOffsiteCommand request, CancellationToken ct)
     {
         if (!mirror.Enabled)
@@ -131,7 +128,10 @@ public sealed class BackupHandlers(IBackupStore store, IBackupMirror mirror, Bac
         await admin.LogAsync("Sauvegardes copiées hors du serveur", "Backup", null, $"{result.Uploaded} envoyée(s), {result.Deleted} supprimée(s)", ct);
         return result;
     }
+}
 
+public sealed class DownloadOffsiteHandler(IBackupMirror mirror, AdminSession admin) : IRequestHandler<DownloadOffsiteQuery, BackupDownload>
+{
     public async Task<BackupDownload> Handle(DownloadOffsiteQuery request, CancellationToken ct)
     {
         BackupNames.EnsureValid(request.Kind, request.Name);
@@ -139,7 +139,10 @@ public sealed class BackupHandlers(IBackupStore store, IBackupMirror mirror, Bac
         await admin.LogAsync("Copie distante téléchargée", "Backup", null, $"{request.Kind}/{request.Name}", ct);
         return new BackupDownload(stream, request.Name, "application/gzip");
     }
+}
 
+public sealed class CreateBackupHandler(IBackupStore store, IBackupMirror mirror, AdminSession admin) : IRequestHandler<CreateBackupCommand, BackupFileDto>
+{
     public async Task<BackupFileDto> Handle(CreateBackupCommand request, CancellationToken ct)
     {
         var file = await store.CreateAsync(ct);
@@ -153,7 +156,7 @@ public sealed class BackupHandlers(IBackupStore store, IBackupMirror mirror, Bac
                 {
                     await mirror.SyncAsync(CancellationToken.None);
                 }
-                catch (DomainException)
+                catch (InfrastructureException)
                 {
                     // déjà journalisé par BackupMirror
                 }
@@ -162,14 +165,20 @@ public sealed class BackupHandlers(IBackupStore store, IBackupMirror mirror, Bac
 
         return file;
     }
+}
 
+public sealed class DownloadBackupHandler(IBackupStore store, AdminSession admin) : IRequestHandler<DownloadBackupQuery, BackupDownload>
+{
     public async Task<BackupDownload> Handle(DownloadBackupQuery request, CancellationToken ct)
     {
         var file = store.Open(request.Kind, request.Name) ?? throw new NotFoundException("Sauvegarde");
         await admin.LogAsync("Sauvegarde téléchargée", "Backup", null, $"{request.Kind}/{request.Name}", ct);
         return file;
     }
+}
 
+public sealed class DeleteBackupHandler(IBackupStore store, AdminSession admin) : IRequestHandler<DeleteBackupCommand, bool>
+{
     public async Task<bool> Handle(DeleteBackupCommand request, CancellationToken ct)
     {
         if (!store.DeleteManual(request.Name))

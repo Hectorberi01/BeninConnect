@@ -151,3 +151,17 @@ public sealed class DeleteMemberVoyages(IVoyagesDb db, IEventBus bus, TimeProvid
         }
     }
 }
+
+/// <summary>Membres encore présents dans ce module : mêmes colonnes que celles effacées par DeleteMemberVoyages.</summary>
+public sealed class VoyagesMemberReferences(IVoyagesDb db) : IMemberReferences
+{
+    public async Task<IReadOnlyCollection<Guid>> MemberIdsAsync(CancellationToken ct) =>
+    [
+        .. await db.Trips.Select(t => t.TravelerId).Distinct().ToListAsync(ct),
+        .. await db.Bookings.Select(b => b.SenderId).Distinct().ToListAsync(ct),
+        .. await db.Reviews.Select(r => r.AuthorId).Distinct().ToListAsync(ct),
+        .. await db.Reviews.Select(r => r.TargetId).Distinct().ToListAsync(ct),
+        .. await db.Reports.Select(r => r.AuthorId).Distinct().ToListAsync(ct),
+        .. await db.Alerts.Select(a => a.UserId).Distinct().ToListAsync(ct)
+    ];
+}

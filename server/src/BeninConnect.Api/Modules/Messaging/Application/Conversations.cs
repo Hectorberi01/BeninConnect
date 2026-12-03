@@ -162,24 +162,7 @@ public sealed record GetUnreadMessageCountQuery : IQuery<CountDto>;
 /// <summary>Retire la discussion de ma liste (pour moi seulement) ; elle revient si un nouveau message arrive.</summary>
 public sealed record DeleteConversationCommand(Guid ConversationId) : ICommand<CountDto>;
 
-public sealed class ConversationHandlers(
-    IMessagingDb db, IIdentityModule identity, IMediaModule media, IFeedModule feed, IPresence presence, IEventBus bus, IChatNotifier live,
-    ICurrentUser me, TimeProvider clock, ISender sender, IAttachmentLinks links) :
-    IRequestHandler<GetConversationsQuery, IReadOnlyList<ConversationSummaryDto>>,
-    IRequestHandler<GetConversationQuery, ConversationSummaryDto>,
-    IRequestHandler<GetMessagesQuery, IReadOnlyList<MessageDto>>,
-    IRequestHandler<SendMessageCommand, MessageDto>,
-    IRequestHandler<SimulateReplyCommand, MessageDto>,
-    IRequestHandler<MarkConversationReadCommand, int>,
-    IRequestHandler<StartDirectConversationCommand, ConversationDto>,
-    IRequestHandler<GetUnreadMessageCountQuery, CountDto>,
-    IRequestHandler<ReactToMessageCommand, MessageDto>,
-    IRequestHandler<EditMessageCommand, MessageDto>,
-    IRequestHandler<DeleteMessageCommand, MessageDto>,
-    IRequestHandler<SendAttachmentCommand, MessageDto>,
-    IRequestHandler<GetAttachmentQuery, AttachmentDownload>,
-    IRequestHandler<GetAttachmentLinkQuery, AttachmentLinkDto>,
-    IRequestHandler<DeleteConversationCommand, CountDto>
+public sealed class GetConversationsHandler(IMessagingDb db, ICurrentUser me, ConversationSupport support) : IRequestHandler<GetConversationsQuery, IReadOnlyList<ConversationSummaryDto>>
 {
     public async Task<IReadOnlyList<ConversationSummaryDto>> Handle(GetConversationsQuery request, CancellationToken ct)
     {
@@ -187,51 +170,63 @@ public sealed class ConversationHandlers(
             .Where(c => c.Participants.Any(p => p.UserId == me.Id))
             .ToListAsync(ct);
 
-        var summaries = await BuildSummariesAsync(conversations, ct);
+        var summaries = await support.BuildSummariesAsync(conversations, ct);
         // Discussion supprimée : masquée tant qu'aucun nouveau message n'est arrivé
         return summaries
             .Where(s => s.LastMessage is not null || conversations.First(c => c.Id == s.Conversation.Id).ClearedAtFor(me.Id) is null)
             .OrderByDescending(s => s.LastMessage?.SentAt ?? s.Conversation.CreatedAt).ToList();
     }
+}
 
+public sealed class GetConversationHandler(ConversationSupport support) : IRequestHandler<GetConversationQuery, ConversationSummaryDto>
+{
     public async Task<ConversationSummaryDto> Handle(GetConversationQuery request, CancellationToken ct)
     {
-        var conversation = await LoadMineAsync(request.Id, ct);
-        return (await BuildSummariesAsync([conversation], ct)).Single();
+        var conversation = await support.LoadMineAsync(request.Id, ct);
+        return (await support.BuildSummariesAsync([conversation], ct)).Single();
     }
+}
 
+public sealed class GetMessagesHandler(IMessagingDb db, ICurrentUser me, ConversationSupport support) : IRequestHandler<GetMessagesQuery, IReadOnlyList<MessageDto>>
+{
     public async Task<IReadOnlyList<MessageDto>> Handle(GetMessagesQuery request, CancellationToken ct)
     {
-        var conversation = await LoadMineAsync(request.ConversationId, ct);
+        var conversation = await support.LoadMineAsync(request.ConversationId, ct);
         var since = conversation.ClearedAtFor(me.Id) ?? DateTimeOffset.MinValue;
         var messages = await db.Messages.AsNoTracking().Include(m => m.Reactions)
             .Where(m => m.ConversationId == request.ConversationId && m.SentAt > since)
             .OrderBy(m => m.SentAt).ToListAsync(ct);
         return await db.ToDtosAsync(messages, ct);
     }
+}
 
+public sealed class SendMessageHandler(IMessagingDb db, IFeedModule feed, ICurrentUser me, TimeProvider clock, ConversationSupport support) : IRequestHandler<SendMessageCommand, MessageDto>
+{
     public async Task<MessageDto> Handle(SendMessageCommand request, CancellationToken ct)
     {
-        var conversation = await LoadMineAsync(request.ConversationId, ct);
-        await EnsureNotBlockedAsync(conversation.Participants.Select(p => p.UserId), ct);
+        var conversation = await support.LoadMineAsync(request.ConversationId, ct);
+        await support.EnsureNotBlockedAsync(conversation.Participants.Select(p => p.UserId), ct);
         if (request.PostId is { } postId && !await feed.CanSeePostAsync(postId, ct))
         {
             throw new NotFoundException("Publication");
         }
 
-        var replyTo = await ReplyTargetAsync(conversation, request.ReplyToId, ct);
+        var replyTo = await support.ReplyTargetAsync(conversation, request.ReplyToId, ct);
         var message = conversation.Post(Guid.NewGuid(), me.Id, request.Content, clock.GetUtcNow(), sharedPostId: request.PostId, replyTo: replyTo);
         db.Messages.Add(message);
         await db.SaveChangesAsync(ct);
 
-        return await AnnounceAsync(conversation, message, ct);
+        return await support.AnnounceAsync(conversation, message, ct);
     }
+}
 
+public sealed class SendAttachmentHandler(IMessagingDb db, IMediaModule media, IEventBus bus, ICurrentUser me, TimeProvider clock, ConversationSupport support) : IRequestHandler<SendAttachmentCommand, MessageDto>
+{
     public async Task<MessageDto> Handle(SendAttachmentCommand request, CancellationToken ct)
     {
-        var conversation = await LoadMineAsync(request.ConversationId, ct);
-        await EnsureNotBlockedAsync(conversation.Participants.Select(p => p.UserId), ct);
-        var replyTo = await ReplyTargetAsync(conversation, request.ReplyToId, ct);
+        var conversation = await support.LoadMineAsync(request.ConversationId, ct);
+        await support.EnsureNotBlockedAsync(conversation.Participants.Select(p => p.UserId), ct);
+        var replyTo = await support.ReplyTargetAsync(conversation, request.ReplyToId, ct);
         var stored = await media.SaveAttachmentAsync(request.Content, request.Length, ct);
         var kind = Enum.Parse<AttachmentKind>(stored.Kind);
         var fallback = kind switch { AttachmentKind.Audio => "Message vocal", AttachmentKind.Image => "Photo", _ => "Document" };
@@ -243,7 +238,7 @@ public sealed class ConversationHandlers(
             var message = conversation.Post(Guid.NewGuid(), me.Id, request.Caption ?? string.Empty, clock.GetUtcNow(), attachment: attachment, replyTo: replyTo);
             db.Messages.Add(message);
             await db.SaveChangesAsync(ct);
-            return await AnnounceAsync(conversation, message, ct);
+            return await support.AnnounceAsync(conversation, message, ct);
         }
         catch
         {
@@ -251,7 +246,10 @@ public sealed class ConversationHandlers(
             throw;
         }
     }
+}
 
+public sealed class GetAttachmentHandler(IMessagingDb db, IMediaModule media, ConversationSupport support) : IRequestHandler<GetAttachmentQuery, AttachmentDownload>
+{
     public async Task<AttachmentDownload> Handle(GetAttachmentQuery request, CancellationToken ct)
     {
         var message = await db.Messages.AsNoTracking().FirstOrDefaultAsync(m => m.Id == request.MessageId, ct);
@@ -260,11 +258,14 @@ public sealed class ConversationHandlers(
             throw new NotFoundException("Pièce jointe");
         }
 
-        await LoadForAsync(message.ConversationId, request.UserId, ct); // participants uniquement (404 sinon)
+        await support.LoadForAsync(message.ConversationId, request.UserId, ct); // participants uniquement (404 sinon)
         var file = await media.OpenAttachmentAsync(attachment.Name, ct) ?? throw new NotFoundException("Pièce jointe");
         return new AttachmentDownload(file.Content, file.Length, file.ContentType, attachment.FileName);
     }
+}
 
+public sealed class GetAttachmentLinkHandler(IMessagingDb db, ICurrentUser me, IAttachmentLinks links, ConversationSupport support) : IRequestHandler<GetAttachmentLinkQuery, AttachmentLinkDto>
+{
     public async Task<AttachmentLinkDto> Handle(GetAttachmentLinkQuery request, CancellationToken ct)
     {
         var message = await db.Messages.AsNoTracking().FirstOrDefaultAsync(m => m.Id == request.MessageId, ct);
@@ -273,42 +274,44 @@ public sealed class ConversationHandlers(
             throw new NotFoundException("Pièce jointe");
         }
 
-        await LoadMineAsync(message.ConversationId, ct);
+        await support.LoadMineAsync(message.ConversationId, ct);
         return links.Create(message.Id, me.Id);
     }
+}
 
-    /// <summary>Temps réel pour les participants connectés, notification (et push) pour les destinataires.</summary>
-    private async Task<MessageDto> AnnounceAsync(Conversation conversation, Message message, CancellationToken ct)
-    {
-        var recipients = conversation.Participants.Select(p => p.UserId).Where(id => id != me.Id).ToList();
-        var dto = (await db.ToDtosAsync([message], ct))[0];
-        await live.MessageCreatedAsync(Participants(conversation), dto, ct);
-        await bus.PublishAsync(new MessageSent(conversation.Id, me.Id, recipients, Text.Excerpt(message.Preview())), ct);
-        return dto;
-    }
-
+public sealed class SimulateReplyHandler(IMessagingDb db, IChatNotifier live, ICurrentUser me, TimeProvider clock, ConversationSupport support) : IRequestHandler<SimulateReplyCommand, MessageDto>
+{
     public async Task<MessageDto> Handle(SimulateReplyCommand request, CancellationToken ct)
     {
-        var conversation = await LoadMineAsync(request.ConversationId, ct);
+        var conversation = await support.LoadMineAsync(request.ConversationId, ct);
         var other = conversation.Participants.First(p => p.UserId != me.Id).UserId;
         var message = conversation.Post(Guid.NewGuid(), other, request.Content, clock.GetUtcNow(), isSimulated: true);
         db.Messages.Add(message);
         await db.SaveChangesAsync(ct);
         var dto = message.ToDto();
-        await live.MessageCreatedAsync(Participants(conversation), dto, ct);
+        await live.MessageCreatedAsync(ConversationSupport.Participants(conversation), dto, ct);
         return dto;
     }
+}
 
+public sealed class ReactToMessageHandler(ICurrentUser me, TimeProvider clock, ConversationSupport support) : IRequestHandler<ReactToMessageCommand, MessageDto>
+{
     public Task<MessageDto> Handle(ReactToMessageCommand request, CancellationToken ct) =>
-        ChangeAsync(request.ConversationId, request.MessageId, m => m.React(me.Id, request.Emoji, clock.GetUtcNow()), ct);
+        support.ChangeAsync(request.ConversationId, request.MessageId, m => m.React(me.Id, request.Emoji, clock.GetUtcNow()), ct);
+}
 
+public sealed class EditMessageHandler(ICurrentUser me, TimeProvider clock, ConversationSupport support) : IRequestHandler<EditMessageCommand, MessageDto>
+{
     public Task<MessageDto> Handle(EditMessageCommand request, CancellationToken ct) =>
-        ChangeAsync(request.ConversationId, request.MessageId, m => m.Edit(me.Id, request.Content, clock.GetUtcNow()), ct);
+        support.ChangeAsync(request.ConversationId, request.MessageId, m => m.Edit(me.Id, request.Content, clock.GetUtcNow()), ct);
+}
 
+public sealed class DeleteMessageHandler(IEventBus bus, ICurrentUser me, ConversationSupport support) : IRequestHandler<DeleteMessageCommand, MessageDto>
+{
     public async Task<MessageDto> Handle(DeleteMessageCommand request, CancellationToken ct)
     {
         string? file = null;
-        var dto = await ChangeAsync(request.ConversationId, request.MessageId, m => file = m.Delete(me.Id), ct);
+        var dto = await support.ChangeAsync(request.ConversationId, request.MessageId, m => file = m.Delete(me.Id), ct);
         if (file is not null)
         {
             await bus.PublishAsync(new AttachmentsReleased([file]), ct);
@@ -316,27 +319,13 @@ public sealed class ConversationHandlers(
 
         return dto;
     }
+}
 
-    /// <summary>Modifie un message de la conversation puis prévient les participants connectés.</summary>
-    private async Task<MessageDto> ChangeAsync(Guid conversationId, Guid messageId, Action<Message> change, CancellationToken ct)
-    {
-        var conversation = await LoadMineAsync(conversationId, ct);
-        var message = await db.Messages.Include(m => m.Reactions)
-                          .FirstOrDefaultAsync(m => m.Id == messageId && m.ConversationId == conversationId, ct)
-                      ?? throw new NotFoundException("Message");
-
-        change(message);
-        await db.SaveChangesAsync(ct);
-        var dto = (await db.ToDtosAsync([message], ct))[0];
-        await live.MessageUpdatedAsync(Participants(conversation), dto, ct);
-        return dto;
-    }
-
-    private static List<Guid> Participants(Conversation c) => c.Participants.Select(p => p.UserId).ToList();
-
+public sealed class MarkConversationReadHandler(IMessagingDb db, IChatNotifier live, ICurrentUser me, ConversationSupport support) : IRequestHandler<MarkConversationReadCommand, int>
+{
     public async Task<int> Handle(MarkConversationReadCommand request, CancellationToken ct)
     {
-        var conversation = await LoadMineAsync(request.ConversationId, ct);
+        var conversation = await support.LoadMineAsync(request.ConversationId, ct);
         var unread = await db.Messages
             .Where(m => m.ConversationId == request.ConversationId && m.SenderId != me.Id && !m.IsRead)
             .ToListAsync(ct);
@@ -349,22 +338,25 @@ public sealed class ConversationHandlers(
         await db.SaveChangesAsync(ct);
         if (unread.Count > 0)
         {
-            await live.ConversationReadAsync(Participants(conversation), conversation.Id, me.Id, ct);
+            await live.ConversationReadAsync(ConversationSupport.Participants(conversation), conversation.Id, me.Id, ct);
         }
 
         return unread.Count;
     }
+}
 
+public sealed class StartDirectConversationHandler(IMessagingDb db, IIdentityModule identity, ICurrentUser me, TimeProvider clock, IRequestHandler<OpenSupportConversationCommand, ConversationDto> openSupport, ConversationSupport support) : IRequestHandler<StartDirectConversationCommand, ConversationDto>
+{
     public async Task<ConversationDto> Handle(StartDirectConversationCommand request, CancellationToken ct)
     {
         var other = (await identity.GetUsersAsync([request.OtherUserId], ct)).GetValueOrDefault(request.OtherUserId)
                     ?? throw new NotFoundException("Membre");
         if (other.IsOfficial)
         {
-            return await sender.Send(new OpenSupportConversationCommand(), ct); // écrire au compte officiel = support
+            return await openSupport.Handle(new OpenSupportConversationCommand(), ct); // écrire au compte officiel = support
         }
 
-        await EnsureNotBlockedAsync([request.OtherUserId], ct);
+        await support.EnsureNotBlockedAsync([request.OtherUserId], ct);
 
         var existing = await db.Conversations.AsNoTracking().Include(c => c.Participants)
             .Where(c => c.Participants.Count == 2
@@ -387,30 +379,67 @@ public sealed class ConversationHandlers(
         await db.SaveChangesAsync(ct);
         return conversation.ToDto();
     }
+}
 
+public sealed class GetUnreadMessageCountHandler(IMessagingDb db, ICurrentUser me) : IRequestHandler<GetUnreadMessageCountQuery, CountDto>
+{
     public async Task<CountDto> Handle(GetUnreadMessageCountQuery request, CancellationToken ct)
     {
         var mine = db.Conversations.SelectMany(c => c.Participants).Where(p => p.UserId == me.Id);
         return new CountDto(await db.Messages.CountAsync(m => m.SenderId != me.Id && !m.IsRead
             && mine.Any(p => p.ConversationId == m.ConversationId && (p.ClearedAt == null || m.SentAt > p.ClearedAt)), ct));
     }
+}
 
+public sealed class DeleteConversationHandler(IMessagingDb db, ICurrentUser me, TimeProvider clock, ConversationSupport support) : IRequestHandler<DeleteConversationCommand, CountDto>
+{
     public async Task<CountDto> Handle(DeleteConversationCommand request, CancellationToken ct)
     {
-        var conversation = await LoadMineAsync(request.ConversationId, ct);
+        var conversation = await support.LoadMineAsync(request.ConversationId, ct);
         conversation.ClearFor(me.Id, clock.GetUtcNow());
         await db.SaveChangesAsync(ct);
         return new CountDto(1);
     }
+}
+
+/// <summary>Outils communs aux handlers de ce cas d'usage.</summary>
+public sealed class ConversationSupport(IMessagingDb db, IIdentityModule identity, IPresence presence, IEventBus bus, IChatNotifier live, ICurrentUser me)
+{
+    /// <summary>Temps réel pour les participants connectés, notification (et push) pour les destinataires.</summary>
+    public async Task<MessageDto> AnnounceAsync(Conversation conversation, Message message, CancellationToken ct)
+    {
+        var recipients = conversation.Participants.Select(p => p.UserId).Where(id => id != me.Id).ToList();
+        var dto = (await db.ToDtosAsync([message], ct))[0];
+        await live.MessageCreatedAsync(Participants(conversation), dto, ct);
+        await bus.PublishAsync(new MessageSent(conversation.Id, me.Id, recipients, Text.Excerpt(message.Preview())), ct);
+        return dto;
+    }
+
+    /// <summary>Modifie un message de la conversation puis prévient les participants connectés.</summary>
+    public async Task<MessageDto> ChangeAsync(Guid conversationId, Guid messageId, Action<Message> change, CancellationToken ct)
+    {
+        var conversation = await LoadMineAsync(conversationId, ct);
+        var message = await db.Messages.Include(m => m.Reactions)
+                          .FirstOrDefaultAsync(m => m.Id == messageId && m.ConversationId == conversationId, ct)
+                      ?? throw new NotFoundException("Message");
+
+        change(message);
+        await db.SaveChangesAsync(ct);
+        var dto = (await db.ToDtosAsync([message], ct))[0];
+        await live.MessageUpdatedAsync(Participants(conversation), dto, ct);
+        return dto;
+    }
+
+    public static List<Guid> Participants(Conversation c) => c.Participants.Select(p => p.UserId).ToList();
 
     /// <summary>Message cité : de la même conversation (404 sinon).</summary>
-    private async Task<Message?> ReplyTargetAsync(Conversation conversation, Guid? replyToId, CancellationToken ct) =>
+    public async Task<Message?> ReplyTargetAsync(Conversation conversation, Guid? replyToId, CancellationToken ct) =>
         replyToId is not { } id
             ? null
             : await db.Messages.AsNoTracking().FirstOrDefaultAsync(m => m.Id == id && m.ConversationId == conversation.Id, ct)
               ?? throw new NotFoundException("Message cité");
 
-    private async Task EnsureNotBlockedAsync(IEnumerable<Guid> participants, CancellationToken ct)
+    public async Task EnsureNotBlockedAsync(IEnumerable<Guid> participants, CancellationToken ct)
     {
         var blocked = await identity.GetBlockedRelationsAsync(me.Id, ct);
         if (participants.Any(blocked.Contains))
@@ -419,16 +448,16 @@ public sealed class ConversationHandlers(
         }
     }
 
-    private Task<Conversation> LoadMineAsync(Guid id, CancellationToken ct) => LoadForAsync(id, me.Id, ct);
+    public Task<Conversation> LoadMineAsync(Guid id, CancellationToken ct) => LoadForAsync(id, me.Id, ct);
 
-    private async Task<Conversation> LoadForAsync(Guid id, Guid userId, CancellationToken ct)
+    public async Task<Conversation> LoadForAsync(Guid id, Guid userId, CancellationToken ct)
     {
         var conversation = await db.Conversations.Include(c => c.Participants).FirstOrDefaultAsync(c => c.Id == id, ct)
                            ?? throw new NotFoundException("Conversation");
         return conversation.Includes(userId) ? conversation : throw new NotFoundException("Conversation");
     }
 
-    private async Task<List<ConversationSummaryDto>> BuildSummariesAsync(IReadOnlyList<Conversation> conversations, CancellationToken ct)
+    public async Task<List<ConversationSummaryDto>> BuildSummariesAsync(IReadOnlyList<Conversation> conversations, CancellationToken ct)
     {
         var ids = conversations.Select(c => c.Id).ToList();
         var otherIds = conversations.SelectMany(c => c.Participants).Select(p => p.UserId).Where(id => id != me.Id).Distinct().ToList();

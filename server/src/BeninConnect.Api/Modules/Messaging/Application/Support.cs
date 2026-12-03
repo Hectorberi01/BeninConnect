@@ -37,15 +37,7 @@ public sealed record StartSupportCommand(Guid UserId, string Content) : ICommand
     public IEnumerable<(string, string)> Validate() => Rules.Length(nameof(Content), Content, "Le message", 1, Message.MaxLength);
 }
 
-public sealed class SupportHandlers(
-    IMessagingDb db, IIdentityModule identity, IEventBus bus, IChatNotifier live, IAdminSession admin, ICurrentUser me, TimeProvider clock) :
-    IRequestHandler<OpenSupportConversationCommand, ConversationDto>,
-    IRequestHandler<GetSupportConversationsQuery, IReadOnlyList<SupportConversationDto>>,
-    IRequestHandler<GetSupportThreadQuery, SupportThreadDto>,
-    IRequestHandler<GetSupportUnreadCountQuery, CountDto>,
-    IRequestHandler<ReplySupportCommand, MessageDto>,
-    IRequestHandler<MarkSupportReadCommand, CountDto>,
-    IRequestHandler<StartSupportCommand, SupportThreadDto>
+public sealed class OpenSupportConversationHandler(IMessagingDb db, IIdentityModule identity, ICurrentUser me, TimeProvider clock) : IRequestHandler<OpenSupportConversationCommand, ConversationDto>
 {
     public async Task<ConversationDto> Handle(OpenSupportConversationCommand request, CancellationToken ct)
     {
@@ -68,7 +60,10 @@ public sealed class SupportHandlers(
         await db.SaveChangesAsync(ct);
         return conversation.ToDto();
     }
+}
 
+public sealed class GetSupportConversationsHandler(IMessagingDb db, IIdentityModule identity) : IRequestHandler<GetSupportConversationsQuery, IReadOnlyList<SupportConversationDto>>
+{
     public async Task<IReadOnlyList<SupportConversationDto>> Handle(GetSupportConversationsQuery request, CancellationToken ct)
     {
         var official = await identity.GetOfficialAccountAsync(ct);
@@ -83,45 +78,57 @@ public sealed class SupportHandlers(
         var lastIds = byConversation.Values.Select(list => list.MaxBy(m => m.SentAt)!.Id).ToList();
         var last = await db.Messages.AsNoTracking().Include(m => m.Reactions).Where(m => lastIds.Contains(m.Id)).ToDictionaryAsync(m => m.ConversationId, ct);
 
-        var memberIds = conversations.Select(c => Member(c, official)).ToList();
+        var memberIds = conversations.Select(c => SupportInbox.Member(c, official)).ToList();
         var users = await identity.GetUsersAsync(memberIds, ct);
 
         return conversations
-            .Where(c => byConversation.ContainsKey(c.Id) && users.ContainsKey(Member(c, official)))
+            .Where(c => byConversation.ContainsKey(c.Id) && users.ContainsKey(SupportInbox.Member(c, official)))
             .Select(c =>
             {
                 var unread = byConversation[c.Id].Count(m => m.SenderId != official && !m.IsRead);
                 var message = last.GetValueOrDefault(c.Id);
-                return new SupportConversationDto(c.Id, users[Member(c, official)], message?.ToDto(), unread, message?.SentAt ?? c.CreatedAt);
+                return new SupportConversationDto(c.Id, users[SupportInbox.Member(c, official)], message?.ToDto(), unread, message?.SentAt ?? c.CreatedAt);
             })
             .Where(s => !request.UnreadOnly || s.UnreadCount > 0)
             .OrderByDescending(s => s.UnreadCount > 0).ThenByDescending(s => s.UpdatedAt)
             .ToList();
     }
+}
 
+public sealed class GetSupportThreadHandler(IMessagingDb db, IIdentityModule identity, SupportInbox support) : IRequestHandler<GetSupportThreadQuery, SupportThreadDto>
+{
     public async Task<SupportThreadDto> Handle(GetSupportThreadQuery request, CancellationToken ct)
     {
-        var (conversation, official) = await LoadAsync(request.ConversationId, ct);
-        var memberId = Member(conversation, official);
+        var (conversation, official) = await support.LoadAsync(request.ConversationId, ct);
+        var memberId = SupportInbox.Member(conversation, official);
         var member = (await identity.GetUsersAsync([memberId], ct)).GetValueOrDefault(memberId) ?? throw new NotFoundException("Membre");
         var messages = await db.Messages.AsNoTracking().Include(m => m.Reactions)
             .Where(m => m.ConversationId == conversation.Id).OrderBy(m => m.SentAt).ToListAsync(ct);
         return new SupportThreadDto(conversation.Id, member, official, await db.ToDtosAsync(messages, ct));
     }
+}
 
+public sealed class GetSupportUnreadCountHandler(IMessagingDb db, IIdentityModule identity) : IRequestHandler<GetSupportUnreadCountQuery, CountDto>
+{
     public async Task<CountDto> Handle(GetSupportUnreadCountQuery request, CancellationToken ct)
     {
         var official = await identity.GetOfficialAccountAsync(ct);
         var support = db.Conversations.Where(c => c.Participants.Any(p => p.UserId == official)).Select(c => c.Id);
         return new CountDto(await db.Messages.CountAsync(m => support.Contains(m.ConversationId) && m.SenderId != official && !m.IsRead, ct));
     }
+}
 
+public sealed class ReplySupportHandler(SupportInbox support) : IRequestHandler<ReplySupportCommand, MessageDto>
+{
     public async Task<MessageDto> Handle(ReplySupportCommand request, CancellationToken ct)
     {
-        var (conversation, official) = await LoadAsync(request.ConversationId, ct);
-        return await PostAsOfficialAsync(conversation, official, request.Content, "Réponse au support", ct);
+        var (conversation, official) = await support.LoadAsync(request.ConversationId, ct);
+        return await support.PostAsOfficialAsync(conversation, official, request.Content, "Réponse au support", ct);
     }
+}
 
+public sealed class StartSupportHandler(IMessagingDb db, IIdentityModule identity, TimeProvider clock, IRequestHandler<GetSupportThreadQuery, SupportThreadDto> getSupportThreadQueryHandler, SupportInbox support) : IRequestHandler<StartSupportCommand, SupportThreadDto>
+{
     public async Task<SupportThreadDto> Handle(StartSupportCommand request, CancellationToken ct)
     {
         var official = await identity.GetOfficialAccountAsync(ct);
@@ -139,12 +146,32 @@ public sealed class SupportHandlers(
             db.Conversations.Add(conversation);
         }
 
-        await PostAsOfficialAsync(conversation, official, request.Content, "Message du compte officiel", ct);
-        return await Handle(new GetSupportThreadQuery(conversation.Id), ct);
+        await support.PostAsOfficialAsync(conversation, official, request.Content, "Message du compte officiel", ct);
+        return await getSupportThreadQueryHandler.Handle(new GetSupportThreadQuery(conversation.Id), ct);
     }
+}
 
+public sealed class MarkSupportReadHandler(IMessagingDb db, IChatNotifier live, SupportInbox support) : IRequestHandler<MarkSupportReadCommand, CountDto>
+{
+    public async Task<CountDto> Handle(MarkSupportReadCommand request, CancellationToken ct)
+    {
+        var (conversation, official) = await support.LoadAsync(request.ConversationId, ct);
+        var count = await support.MarkReadAsync(conversation.Id, official, ct);
+        await db.SaveChangesAsync(ct);
+        if (count > 0)
+        {
+            await live.ConversationReadAsync([SupportInbox.Member(conversation, official)], conversation.Id, official, ct);
+        }
+
+        return new CountDto(count);
+    }
+}
+
+/// <summary>Outils communs aux handlers de ce cas d'usage.</summary>
+public sealed class SupportInbox(IMessagingDb db, IIdentityModule identity, IEventBus bus, IChatNotifier live, IAdminSession admin, TimeProvider clock)
+{
     /// <summary>Message du compte officiel : temps réel, notification et push pour le membre, journal d'audit.</summary>
-    private async Task<MessageDto> PostAsOfficialAsync(Conversation conversation, Guid official, string content, string auditAction, CancellationToken ct)
+    public async Task<MessageDto> PostAsOfficialAsync(Conversation conversation, Guid official, string content, string auditAction, CancellationToken ct)
     {
         var memberId = Member(conversation, official);
         var message = conversation.Post(Guid.NewGuid(), official, content, clock.GetUtcNow());
@@ -159,30 +186,17 @@ public sealed class SupportHandlers(
         return dto;
     }
 
-    public async Task<CountDto> Handle(MarkSupportReadCommand request, CancellationToken ct)
-    {
-        var (conversation, official) = await LoadAsync(request.ConversationId, ct);
-        var count = await MarkReadAsync(conversation.Id, official, ct);
-        await db.SaveChangesAsync(ct);
-        if (count > 0)
-        {
-            await live.ConversationReadAsync([Member(conversation, official)], conversation.Id, official, ct);
-        }
-
-        return new CountDto(count);
-    }
-
-    private async Task<int> MarkReadAsync(Guid conversationId, Guid official, CancellationToken ct)
+    public async Task<int> MarkReadAsync(Guid conversationId, Guid official, CancellationToken ct)
     {
         var unread = await db.Messages.Where(m => m.ConversationId == conversationId && m.SenderId != official && !m.IsRead).ToListAsync(ct);
         unread.ForEach(m => m.MarkRead());
         return unread.Count;
     }
 
-    private static Guid Member(Conversation c, Guid official) => c.Participants.Select(p => p.UserId).FirstOrDefault(id => id != official);
+    public static Guid Member(Conversation c, Guid official) => c.Participants.Select(p => p.UserId).FirstOrDefault(id => id != official);
 
     /// <summary>Discussions du compte officiel uniquement (404 sinon).</summary>
-    private async Task<(Conversation Conversation, Guid Official)> LoadAsync(Guid id, CancellationToken ct)
+    public async Task<(Conversation Conversation, Guid Official)> LoadAsync(Guid id, CancellationToken ct)
     {
         var official = await identity.GetOfficialAccountAsync(ct);
         var conversation = await db.Conversations.Include(c => c.Participants).FirstOrDefaultAsync(c => c.Id == id, ct);

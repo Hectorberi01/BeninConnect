@@ -20,9 +20,7 @@ public sealed record ReportInstallationCommand(
 /// <summary>Ancienne route (applications d'avant le suivi des installations) : version minimale seulement.</summary>
 public sealed record GetMinimumVersionQuery(string? Platform) : IQuery<string?>;
 
-public sealed class InstallationHandlers(IAppVersionsDb db, AppVersionSettings settings, ICurrentUser me, TimeProvider clock) :
-    IRequestHandler<ReportInstallationCommand, AppVersionStatusDto>,
-    IRequestHandler<GetMinimumVersionQuery, string?>
+public sealed class ReportInstallationHandler(IAppVersionsDb db, AppVersionSettings settings, ICurrentUser me, TimeProvider clock) : IRequestHandler<ReportInstallationCommand, AppVersionStatusDto>
 {
     public async Task<AppVersionStatusDto> Handle(ReportInstallationCommand c, CancellationToken ct)
     {
@@ -67,7 +65,10 @@ public sealed class InstallationHandlers(IAppVersionsDb db, AppVersionSettings s
         return new AppVersionStatusDto(version, release.LatestVersion, release.MinimumSupportedVersion, AppVersionsData.Code(status),
             status == UpdateStatus.UpdateRequired, release.StoreUrl);
     }
+}
 
+public sealed class GetMinimumVersionHandler(IAppVersionsDb db, AppVersionSettings settings) : IRequestHandler<GetMinimumVersionQuery, string?>
+{
     public async Task<string?> Handle(GetMinimumVersionQuery q, CancellationToken ct)
     {
         var releases = await AppVersionsData.ReleasesAsync(db, settings, ct);
@@ -91,4 +92,14 @@ public sealed class DeleteMemberInstallations(IAppVersionsDb db) : IIntegrationE
         await db.Installations.Where(i => i.UserId == e.UserId).ExecuteDeleteAsync(ct);
         await db.Recipients.Where(r => r.UserId == e.UserId).ExecuteDeleteAsync(ct);
     }
+}
+
+/// <summary>Membres encore présents dans ce module : mêmes colonnes que celles effacées par DeleteMemberInstallations.</summary>
+public sealed class AppVersionsMemberReferences(IAppVersionsDb db) : IMemberReferences
+{
+    public async Task<IReadOnlyCollection<Guid>> MemberIdsAsync(CancellationToken ct) =>
+    [
+        .. await db.Installations.Where(i => i.UserId != null).Select(i => i.UserId!.Value).Distinct().ToListAsync(ct),
+        .. await db.Recipients.Select(r => r.UserId).Distinct().ToListAsync(ct)
+    ];
 }

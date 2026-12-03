@@ -70,24 +70,18 @@ public static class JobCursor
     }
 }
 
-/// <summary>Rubrique Emploi des membres : offres visibles (actives, non masquées, hors doublons).</summary>
-public sealed class MemberJobHandlers(IJobsDb db, ICurrentUser me, TimeProvider clock) :
-    IRequestHandler<JobSearchQuery, JobPageDto>,
-    IRequestHandler<GetJobOfferQuery, JobOfferDto>,
-    IRequestHandler<GetJobFiltersQuery, JobFiltersDto>,
-    IRequestHandler<GetFavoriteJobsQuery, IReadOnlyList<JobOfferSummaryDto>>,
-    IRequestHandler<SetJobFavoriteCommand, FavoriteDto>,
-    IRequestHandler<ReportJobOfferCommand, CountDto>
+public sealed class JobSearchHandler(MemberJobSupport support) : IRequestHandler<JobSearchQuery, JobPageDto>
 {
-    private IQueryable<JobOffer> Visible => JobQueries.Visible(db.Offers);
-
     public async Task<JobPageDto> Handle(JobSearchQuery r, CancellationToken ct)
     {
-        var (items, next) = await JobQueries.SearchAsync(Visible, r, ct);
-        var favorites = await FavoritesAsync(items.Select(o => o.Id), ct);
-        return new JobPageDto(items.Select(o => Summary(o, favorites.Contains(o.Id))).ToList(), next);
+        var (items, next) = await JobQueries.SearchAsync(support.Visible, r, ct);
+        var favorites = await support.FavoritesAsync(items.Select(o => o.Id), ct);
+        return new JobPageDto(items.Select(o => MemberJobSupport.Summary(o, favorites.Contains(o.Id))).ToList(), next);
     }
+}
 
+public sealed class GetJobOfferHandler(IJobsDb db, ICurrentUser me) : IRequestHandler<GetJobOfferQuery, JobOfferDto>
+{
     public async Task<JobOfferDto> Handle(GetJobOfferQuery r, CancellationToken ct)
     {
         var offer = await JobQueries.FindReadableAsync(db.Offers, r.Id, ct);
@@ -95,17 +89,26 @@ public sealed class MemberJobHandlers(IJobsDb db, ICurrentUser me, TimeProvider 
         var reported = await db.Reports.AnyAsync(x => x.UserId == me.Id && x.OfferId == offer.Id, ct);
         return JobQueries.Detail(offer, favorite, reported);
     }
+}
 
-    public Task<JobFiltersDto> Handle(GetJobFiltersQuery r, CancellationToken ct) => JobQueries.FiltersAsync(Visible, ct);
+public sealed class GetJobFiltersHandler(MemberJobSupport support) : IRequestHandler<GetJobFiltersQuery, JobFiltersDto>
+{
+    public Task<JobFiltersDto> Handle(GetJobFiltersQuery r, CancellationToken ct) => JobQueries.FiltersAsync(support.Visible, ct);
+}
 
+public sealed class GetFavoriteJobsHandler(IJobsDb db, ICurrentUser me) : IRequestHandler<GetFavoriteJobsQuery, IReadOnlyList<JobOfferSummaryDto>>
+{
     public async Task<IReadOnlyList<JobOfferSummaryDto>> Handle(GetFavoriteJobsQuery r, CancellationToken ct)
     {
         var offers = await db.Favorites.AsNoTracking().Where(f => f.UserId == me.Id)
             .Join(db.Offers.AsNoTracking().Where(o => o.Status != JobOfferStatus.Hidden), f => f.OfferId, o => o.Id, (f, o) => new { f.CreatedAt, Offer = o })
             .OrderByDescending(x => x.CreatedAt).Take(200).Select(x => x.Offer).ToListAsync(ct);
-        return offers.Select(o => Summary(o, true)).ToList();
+        return offers.Select(o => MemberJobSupport.Summary(o, true)).ToList();
     }
+}
 
+public sealed class SetJobFavoriteHandler(IJobsDb db, ICurrentUser me, TimeProvider clock) : IRequestHandler<SetJobFavoriteCommand, FavoriteDto>
+{
     public async Task<FavoriteDto> Handle(SetJobFavoriteCommand r, CancellationToken ct)
     {
         var existing = await db.Favorites.FirstOrDefaultAsync(f => f.UserId == me.Id && f.OfferId == r.Id, ct);
@@ -126,8 +129,11 @@ public sealed class MemberJobHandlers(IJobsDb db, ICurrentUser me, TimeProvider 
         await db.SaveChangesAsync(ct);
         return new FavoriteDto(r.Id, r.Favorite);
     }
+}
 
-    /// <summary>Un signalement par membre ; au seuil, l'offre est masquée en attendant la revue.</summary>
+/// <summary>Un signalement par membre ; au seuil, l'offre est masquée en attendant la revue.</summary>
+public sealed class ReportJobOfferHandler(IJobsDb db, ICurrentUser me, TimeProvider clock) : IRequestHandler<ReportJobOfferCommand, CountDto>
+{
     public async Task<CountDto> Handle(ReportJobOfferCommand r, CancellationToken ct)
     {
         var offer = await db.Offers.FirstOrDefaultAsync(o => o.Id == r.Id && o.Status != JobOfferStatus.Hidden, ct) ?? throw new NotFoundException("Offre");
@@ -142,8 +148,14 @@ public sealed class MemberJobHandlers(IJobsDb db, ICurrentUser me, TimeProvider 
         await db.SaveChangesAsync(ct);
         return new CountDto(offer.ReportCount);
     }
+}
 
-    private async Task<HashSet<Guid>> FavoritesAsync(IEnumerable<Guid> ids, CancellationToken ct)
+/// <summary>Rubrique Emploi des membres : offres visibles (actives, non masquées, hors doublons). Outils communs à ses handlers.</summary>
+public sealed class MemberJobSupport(IJobsDb db, ICurrentUser me)
+{
+    public IQueryable<JobOffer> Visible => JobQueries.Visible(db.Offers);
+
+    public async Task<HashSet<Guid>> FavoritesAsync(IEnumerable<Guid> ids, CancellationToken ct)
     {
         var list = ids.ToList();
         return list.Count == 0
@@ -151,7 +163,7 @@ public sealed class MemberJobHandlers(IJobsDb db, ICurrentUser me, TimeProvider 
             : (await db.Favorites.AsNoTracking().Where(f => f.UserId == me.Id && list.Contains(f.OfferId)).Select(f => f.OfferId).ToListAsync(ct)).ToHashSet();
     }
 
-    internal static JobOfferSummaryDto Summary(JobOffer o, bool favorite) =>
+    public static JobOfferSummaryDto Summary(JobOffer o, bool favorite) =>
         new(o.Id, o.Title, o.CompanyName, o.CompanyLogoUrl, o.LocationLabel, o.Country, o.Department, o.ContractType, o.ContractLabel, o.IsRemote,
             o.PublishedAt, o.Source, o.SourceLabel, o.Status, favorite);
 }
@@ -248,4 +260,14 @@ public sealed class DeleteMemberJobData(IJobsDb db) : IIntegrationEventHandler<M
         await db.Favorites.Where(f => f.UserId == e.UserId).ExecuteDeleteAsync(ct);
         await db.Reports.Where(r => r.UserId == e.UserId).ExecuteDeleteAsync(ct);
     }
+}
+
+/// <summary>Membres encore présents dans ce module : mêmes colonnes que celles effacées par DeleteMemberJobData.</summary>
+public sealed class JobsMemberReferences(IJobsDb db) : IMemberReferences
+{
+    public async Task<IReadOnlyCollection<Guid>> MemberIdsAsync(CancellationToken ct) =>
+    [
+        .. await db.Favorites.Select(f => f.UserId).Distinct().ToListAsync(ct),
+        .. await db.Reports.Select(r => r.UserId).Distinct().ToListAsync(ct)
+    ];
 }

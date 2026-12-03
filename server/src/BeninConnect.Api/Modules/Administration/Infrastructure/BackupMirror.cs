@@ -84,7 +84,7 @@ public sealed class BackupMirror(BackupSettings settings, IOffsiteBackupStore re
         {
             _lastError = e.Message;
             logger.LogError(e, "Copie des sauvegardes hors du serveur impossible");
-            throw new Shared.Domain.DomainException($"Copie distante impossible : {e.Message}");
+            throw new Shared.Application.InfrastructureException($"Copie distante impossible : {e.Message}", e);
         }
         finally
         {
