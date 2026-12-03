@@ -8,12 +8,12 @@ using Microsoft.EntityFrameworkCore;
 namespace BeninConnect.Modules.Messaging.Application;
 
 /// <summary>Message envoyé au nom d'un membre par un autre module (ex. demande de devis) : conversation directe créée au besoin.</summary>
-public sealed class DirectMessages(IMessagingDb db, IIdentityModule identity, IEventBus bus, IChatNotifier live, TimeProvider clock)
+public sealed class DirectMessages(IMessagingDb db, IMemberRelations memberRelations, IEventBus bus, IChatNotifier live, TimeProvider clock)
 {
     /// <summary>notifyRecipient faux : l'appelant envoie sa propre notification (pas de doublon).</summary>
     public async Task<Guid> SendAsync(Guid senderId, Guid recipientId, string content, bool notifyRecipient, CancellationToken ct)
     {
-        if ((await identity.GetBlockedRelationsAsync(senderId, ct)).Contains(recipientId))
+        if ((await memberRelations.GetBlockedRelationsAsync(senderId, ct)).Contains(recipientId))
         {
             throw new DomainException("Vous ne pouvez plus échanger de messages avec ce membre.");
         }

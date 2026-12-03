@@ -10,7 +10,7 @@ using Microsoft.EntityFrameworkCore;
 namespace BeninConnect.Modules.Notifications.Application;
 
 /// <summary>Transforme les événements des autres modules en notifications (textes identiques à l'application mobile).</summary>
-public sealed class NotificationSubscribers(INotificationsDb db, IIdentityModule identity, IPushQueue push, TimeProvider clock) :
+public sealed class NotificationSubscribers(INotificationsDb db, IMemberDirectory memberDirectory, IPushQueue push, TimeProvider clock) :
     IIntegrationEventHandler<MemberVerified>,
     IIntegrationEventHandler<CommunityJoined>,
     IIntegrationEventHandler<PostLiked>,
@@ -77,7 +77,7 @@ public sealed class NotificationSubscribers(INotificationsDb db, IIdentityModule
         AddAsync(ct, (e.UserId, Enum.Parse<NotificationCategory>(e.Category), e.Title, e.Body, Enum.Parse<NotificationTarget>(e.Target), e.TargetId));
 
     private async Task<string> NameAsync(Guid userId, CancellationToken ct) =>
-        (await identity.GetNamesAsync([userId], ct)).GetValueOrDefault(userId) ?? "Un membre";
+        (await memberDirectory.GetNamesAsync([userId], ct)).GetValueOrDefault(userId) ?? "Un membre";
 
     private async Task AddAsync(CancellationToken ct, params (Guid UserId, NotificationCategory Category, string Title, string Body, NotificationTarget Target, Guid? TargetId)[] items)
     {
@@ -96,7 +96,7 @@ public sealed class NotificationSubscribers(INotificationsDb db, IIdentityModule
 }
 
 /// <summary>Envoi par vagues des notifications à tous les membres.</summary>
-public sealed class Broadcasts(INotificationsDb db, IIdentityModule identity, IPushQueue push, TimeProvider clock)
+public sealed class Broadcasts(INotificationsDb db, IMemberDirectory memberDirectory, IPushQueue push, TimeProvider clock)
 {
     private static readonly TimeZoneInfo Paris = FindParis();
 
@@ -117,7 +117,7 @@ public sealed class Broadcasts(INotificationsDb db, IIdentityModule identity, IP
             while (sent < waveSize)
             {
                 var take = Math.Min(500, waveSize - sent);
-                var ids = await identity.GetActiveMemberIdsAsync(broadcast.LastUserId, take, ct);
+                var ids = await memberDirectory.GetActiveMemberIdsAsync(broadcast.LastUserId, take, ct);
                 var now = clock.GetUtcNow();
                 var created = ids.Select(id => Notification.Create(Guid.NewGuid(), id, broadcast.Category, broadcast.Title, broadcast.Body, now,
                     broadcast.Target, broadcast.TargetId)).ToList();

@@ -8,9 +8,9 @@ using Microsoft.EntityFrameworkCore;
 
 namespace BeninConnect.Modules.Feed.Application;
 
-/// <summary>Implémentation du contrat public IFeedModule.</summary>
-public sealed class FeedModuleService(IFeedDb db, AdminPostReader reader, PostAccess access, ICommunitiesModule communities, IEventBus bus, TimeProvider clock)
-    : IFeedModule, IModuleStatistics
+/// <summary>Implémentation des contrats publics du module (modération, statistiques, visibilité, publication).</summary>
+public sealed class FeedModuleService(IFeedDb db, AdminPostReader reader, PostAccess access, ICommunityDirectory communityDirectory, IEventBus bus, TimeProvider clock)
+    : IFeedModeration, IFeedStatistics, IPostVisibility, IFeedPublishing, IModuleStatistics
 {
     public async Task<Guid> PublishAsAsync(Guid authorId, string content, Guid? communityId, IReadOnlyList<string> images, CancellationToken ct)
     {
@@ -20,7 +20,7 @@ public sealed class FeedModuleService(IFeedDb db, AdminPostReader reader, PostAc
             throw new DomainException(errors[0].Item2);
         }
 
-        if (communityId is { } id && !(await communities.GetInfosAsync([id], ct)).ContainsKey(id))
+        if (communityId is { } id && !(await communityDirectory.GetInfosAsync([id], ct)).ContainsKey(id))
         {
             throw new NotFoundException("Communauté");
         }

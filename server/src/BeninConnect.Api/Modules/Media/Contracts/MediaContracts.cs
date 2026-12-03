@@ -34,8 +34,8 @@ public interface IMediaModule
     /// </summary>
     Task<string> SaveCleanImageAsync(Stream content, long length, long maxBytes, CancellationToken ct);
 
-    /// <summary>URL publique directe d'une photo (domaine du bucket) ; null si les fichiers passent par l'API.</summary>
-    string? PublicUrl(string path);
+    /// <summary>URL absolue d'une photo envoyée (uploads/…) : bucket public, sinon relais de l'API. null : pas une photo envoyée.</summary>
+    string? ImageUrl(string? path);
 }
 
 /// <summary>Photos qui ne sont plus utilisées (publication ou compte supprimé) : effacées du stockage.</summary>

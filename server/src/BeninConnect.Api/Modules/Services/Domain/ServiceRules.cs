@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Text;
 using System.Text.RegularExpressions;
+using BeninConnect.Shared.Domain;
 
 namespace BeninConnect.Modules.Services.Domain;
 

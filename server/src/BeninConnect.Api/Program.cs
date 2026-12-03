@@ -28,6 +28,7 @@ builder.Services.AddSingleton(TimeProvider.System);
 builder.Services.AddSingleton(jwt);
 builder.Services.AddHttpContextAccessor();
 builder.Services.AddScoped<ISender, Sender>();
+builder.Services.AddSingleton(builder.Configuration.GetSection(ShareSettings.Section).Get<ShareSettings>() ?? new ShareSettings());
 builder.Services.AddOutbox(builder.Configuration); // IEventBus : outbox + distribution immédiate + reprise
 builder.Services.AddScoped<ICurrentUser, HttpCurrentUser>();
 builder.Services.AddSingleton<IPasswordHasher, Pbkdf2PasswordHasher>();

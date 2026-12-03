@@ -9,7 +9,7 @@ using Microsoft.EntityFrameworkCore;
 namespace BeninConnect.Modules.Services.Application;
 
 /// <summary>Vues de la console des services (prestataires, offres, avis, signalements, justificatifs) : lecture seule.</summary>
-public sealed class AdminServicesReader(IServicesDb db, IIdentityModule identity)
+public sealed class AdminServicesReader(IServicesDb db, IMemberDirectory memberDirectory)
 {
     public async Task<List<AdminProviderDto>> ProvidersAsync(IReadOnlyList<ProviderProfile> providers, CancellationToken ct)
     {
@@ -18,7 +18,7 @@ public sealed class AdminServicesReader(IServicesDb db, IIdentityModule identity
             .Select(g => new { g.Key, Count = g.Count() }).ToDictionaryAsync(x => x.Key, x => x.Count, ct);
         var documents = await db.Documents.AsNoTracking().Where(d => ids.Contains(d.ProviderId) && d.Status == DocumentStatus.Pending).GroupBy(d => d.ProviderId)
             .Select(g => new { g.Key, Count = g.Count() }).ToDictionaryAsync(x => x.Key, x => x.Count, ct);
-        var names = await identity.GetNamesAsync(providers.Select(p => p.UserId).Distinct(), ct);
+        var names = await memberDirectory.GetNamesAsync(providers.Select(p => p.UserId).Distinct(), ct);
         return providers.Select(p => new AdminProviderDto(p.Id, p.UserId, names.GetValueOrDefault(p.UserId) ?? "Membre supprimé", p.DisplayName, p.PhotoPath,
             p.City, p.Country, p.Status, p.HiddenReason, p.AlertKeyword, p.ReportCount, p.VerificationLevel, p.LegalStatus, offerings.GetValueOrDefault(p.Id),
             p.RatingAverage, p.RatingCount, p.SubmittedAt, p.ApprovedAt, p.CreatedAt, documents.GetValueOrDefault(p.Id))).ToList();
@@ -56,7 +56,7 @@ public sealed class AdminServicesReader(IServicesDb db, IIdentityModule identity
     {
         var providerIds = reviews.Select(r => r.ProviderId).Distinct().ToList();
         var providers = await db.Providers.AsNoTracking().Where(p => providerIds.Contains(p.Id)).ToDictionaryAsync(p => p.Id, p => p.DisplayName, ct);
-        var names = await identity.GetNamesAsync(reviews.Select(r => r.AuthorId).Distinct(), ct);
+        var names = await memberDirectory.GetNamesAsync(reviews.Select(r => r.AuthorId).Distinct(), ct);
         return reviews.Select(r => new AdminReviewDto(r.Id, r.ProviderId, providers.GetValueOrDefault(r.ProviderId) ?? "—",
             names.GetValueOrDefault(r.AuthorId) ?? "Membre supprimé", r.Rating, r.Comment, r.CreatedAt, r.Status, r.HiddenReason, r.ModerationNote,
             r.ReportCount, r.ProviderReply)).ToList();
@@ -68,7 +68,7 @@ public sealed class AdminServicesReader(IServicesDb db, IIdentityModule identity
         var profiles = await db.Providers.AsNoTracking().Where(p => ids.Contains(p.Id)).ToDictionaryAsync(p => p.Id, p => p.DisplayName, ct);
         var offerings = await db.Offerings.AsNoTracking().Where(o => ids.Contains(o.Id)).ToDictionaryAsync(o => o.Id, o => (o.Title, o.ProviderId), ct);
         var reviews = await db.Reviews.AsNoTracking().Where(r => ids.Contains(r.Id)).ToDictionaryAsync(r => r.Id, r => (r.Rating, r.Comment, r.ProviderId), ct);
-        var names = await identity.GetNamesAsync(reports.Select(r => r.AuthorId).Distinct(), ct);
+        var names = await memberDirectory.GetNamesAsync(reports.Select(r => r.AuthorId).Distinct(), ct);
         return reports.Select(r =>
         {
             var (label, provider) = r.TargetType switch
@@ -96,23 +96,32 @@ public sealed class AdminServicesReader(IServicesDb db, IIdentityModule identity
 }
 
 /// <summary>Décisions de modération communes : prestataire chargé, signalements clos, action journalisée.</summary>
-public sealed class ServicesModeration(IServicesDb db, IAdminSession admin, AdminServicesReader reader)
+/// <summary>Prestataire chargé pour une décision de la console.</summary>
+public sealed class AdminProviderStore(IServicesDb db)
 {
     public async Task<ProviderProfile> ProviderAsync(Guid id, CancellationToken ct) =>
         await db.Providers.FirstOrDefaultAsync(p => p.Id == id, ct) ?? throw new NotFoundException("Prestataire");
+}
 
+/// <summary>Décision de la console sur un prestataire : signalements clos, journal d'audit, notification, fiche à jour.</summary>
+public sealed class ProviderDecisions(IServicesDb db, IAdminSession admin, AdminServicesReader reader, AdminProviderStore providerStore, ServiceReportsCloser reportsCloser)
+{
     public async Task<AdminProviderDetailDto> DecideProviderAsync(Guid id, Action<ProviderProfile> decide, string action,
         Func<ProviderProfile, Task> notify, CancellationToken ct)
     {
-        var provider = await ProviderAsync(id, ct);
+        var provider = await providerStore.ProviderAsync(id, ct);
         decide(provider);
-        await CloseReportsAsync(ReportTarget.Profile, provider.Id, action, ct);
+        await reportsCloser.CloseReportsAsync(ReportTarget.Profile, provider.Id, action, ct);
         await db.SaveChangesAsync(ct);
         await admin.LogAsync(action, "ProviderProfile", provider.Id, provider.DisplayName, ct);
         await notify(provider);
         return await reader.DetailAsync(provider, ct);
     }
+}
 
+/// <summary>Signalements d'un contenu clos d'un coup.</summary>
+public sealed class ServiceReportsCloser(IServicesDb db)
+{
     public async Task CloseReportsAsync(ReportTarget target, Guid id, string decision, CancellationToken ct)
     {
         foreach (var report in await db.Reports.Where(r => r.TargetType == target && r.TargetId == id && !r.Handled).ToListAsync(ct))
@@ -120,8 +129,12 @@ public sealed class ServicesModeration(IServicesDb db, IAdminSession admin, Admi
             report.Close(decision);
         }
     }
+}
 
-    public static string RequireReason(string? reason)
+/// <summary>Motif obligatoire d'une décision de modération.</summary>
+public static class ModerationReason
+{
+    public static string Require(string? reason)
     {
         var text = (reason ?? string.Empty).Trim();
         return text.Length >= 3 ? text : throw new DomainException("Indiquez le motif.");

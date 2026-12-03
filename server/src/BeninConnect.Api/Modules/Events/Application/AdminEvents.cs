@@ -15,7 +15,7 @@ public sealed record GetAdminEventsQuery(string? Search, bool IncludePast = fals
 
 public sealed record DeleteEventCommand(Guid Id) : ICommand<bool>;
 
-public sealed class GetAdminEventsHandler(IEventsDb db, IIdentityModule identity, ICommunitiesModule communities, TimeProvider clock) : IRequestHandler<GetAdminEventsQuery, IReadOnlyList<AdminEventDto>>
+public sealed class GetAdminEventsHandler(IEventsDb db, IMemberDirectory memberDirectory, ICommunityDirectory communityDirectory, TimeProvider clock) : IRequestHandler<GetAdminEventsQuery, IReadOnlyList<AdminEventDto>>
 {
     public async Task<IReadOnlyList<AdminEventDto>> Handle(GetAdminEventsQuery request, CancellationToken ct)
     {
@@ -34,8 +34,8 @@ public sealed class GetAdminEventsHandler(IEventsDb db, IIdentityModule identity
         var list = await events.OrderBy(e => e.StartsAt)
             .Select(e => new { e.Id, e.Title, e.Category, e.City, e.StartsAt, e.OrganizerId, e.CommunityId, Participants = e.Participants.Count, e.Capacity })
             .ToListAsync(ct);
-        var organizers = await identity.GetNamesAsync(list.Select(e => e.OrganizerId), ct);
-        var groups = await communities.GetInfosAsync(list.Where(e => e.CommunityId != null).Select(e => e.CommunityId!.Value), ct);
+        var organizers = await memberDirectory.GetNamesAsync(list.Select(e => e.OrganizerId), ct);
+        var groups = await communityDirectory.GetInfosAsync(list.Where(e => e.CommunityId != null).Select(e => e.CommunityId!.Value), ct);
         return list.Select(e => new AdminEventDto(e.Id, e.Title, e.Category, e.City, e.StartsAt, organizers.GetValueOrDefault(e.OrganizerId) ?? "—",
             e.CommunityId is { } c ? groups.GetValueOrDefault(c)?.Name : null, e.Participants, e.Capacity)).ToList();
     }

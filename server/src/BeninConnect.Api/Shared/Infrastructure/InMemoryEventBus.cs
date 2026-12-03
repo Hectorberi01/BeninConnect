@@ -1,6 +1,4 @@
-using BeninConnect.Shared.Application;
-using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.Logging;
+/*using BeninConnect.Shared.Application;
 
 namespace BeninConnect.Shared.Infrastructure;
 
@@ -22,4 +20,4 @@ public sealed class InMemoryEventBus(IServiceProvider services, ILogger<InMemory
             }
         }
     }
-}
+}*/

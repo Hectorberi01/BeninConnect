@@ -7,7 +7,7 @@ using Microsoft.EntityFrameworkCore;
 namespace BeninConnect.Modules.Services.Application;
 
 /// <summary>Rappel d'avis au client, une fois, quelques heures après une prestation terminée.</summary>
-public sealed class ReviewReminders(IServicesDb db, ServicesOptions options, TimeProvider clock, ServicesData servicesData)
+public sealed class ReviewReminders(IServicesDb db, ServicesOptions options, TimeProvider clock, ServicesNotifier servicesNotifier)
 {
     public async Task<int> SendAsync(CancellationToken ct)
     {
@@ -24,7 +24,7 @@ public sealed class ReviewReminders(IServicesDb db, ServicesOptions options, Tim
 
         foreach (var request in requests)
         {
-            await servicesData.NotifyAsync(request.ClientId, "Comment s'est passée votre prestation ?",
+            await servicesNotifier.NotifyAsync(request.ClientId, "Comment s'est passée votre prestation ?",
                 "Laissez un avis vérifié pour aider les autres membres.", request.ConversationId, ct);
         }
 
@@ -35,7 +35,7 @@ public sealed class ReviewReminders(IServicesDb db, ServicesOptions options, Tim
 }
 
 /// <summary>Compte supprimé : profil prestataire, offres, justificatifs, favoris et signalements effacés ; ses avis retirés.</summary>
-public sealed class DeleteMemberServices(IServicesDb db, IEventBus bus, ServicesData servicesData) : IIntegrationEventHandler<MemberDeleted>
+public sealed class DeleteMemberServices(IServicesDb db, IEventBus bus, ProviderRemoval providerRemoval, ProviderStats providerStats) : IIntegrationEventHandler<MemberDeleted>
 {
     public async Task Handle(MemberDeleted e, CancellationToken ct)
     {
@@ -43,7 +43,7 @@ public sealed class DeleteMemberServices(IServicesDb db, IEventBus bus, Services
         var files = new List<string>();
         if (await db.Providers.AsNoTracking().FirstOrDefaultAsync(p => p.UserId == e.UserId, ct) is { } profile)
         {
-            (images, files) = await servicesData.DeleteProviderAsync(profile, ct);
+            (images, files) = await providerRemoval.DeleteProviderAsync(profile, ct);
         }
 
         var rated = await db.Reviews.Where(r => r.AuthorId == e.UserId).Select(r => r.ProviderId).Distinct().ToListAsync(ct);
@@ -53,7 +53,7 @@ public sealed class DeleteMemberServices(IServicesDb db, IEventBus bus, Services
         await db.Reports.Where(r => r.AuthorId == e.UserId).ExecuteDeleteAsync(ct);
         foreach (var providerId in rated)
         {
-            await servicesData.RefreshRatingAsync(providerId, ct);
+            await providerStats.RefreshRatingAsync(providerId, ct);
         }
 
         if (images.Count > 0)

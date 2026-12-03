@@ -8,7 +8,7 @@ namespace BeninConnect.Modules.Identity.Application;
 
 /// <summary>Implémentation du contrat public (appel direct en monolithe, client HTTP/gRPC après découpage).</summary>
 public sealed class IdentityModuleService(IIdentityDb db, TimeProvider clock, IPasswordHasher hasher, IEmailSender email, UserViews views)
-    : IIdentityModule, IModuleStatistics
+    : IMemberDirectory, IMemberRelations, IOfficialAccount, IMemberAdministration, IMemberEmails, IModuleStatistics
 {
     public async Task<bool> SendEmailAsync(Guid userId, string subject, string textBody, CancellationToken ct)
     {

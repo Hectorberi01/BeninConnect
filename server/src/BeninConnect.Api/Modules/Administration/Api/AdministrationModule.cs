@@ -20,10 +20,6 @@ public sealed record PasswordRequest(string Password);
 
 public sealed record AdminUpdateRequest(string DisplayName, AdminRole Role, bool IsActive);
 
-public sealed record SystemInfoDto(
-    string Version, string Environment, string Runtime, DateTimeOffset StartedAt, string Uptime, bool DatabaseOnline,
-    string Database, long MediaFiles, long MediaBytes, IReadOnlyList<LabelCount> Tables, bool CanResetDemo);
-
 public sealed class HttpCurrentAdmin(IHttpContextAccessor accessor) : ICurrentAdmin
 {
     public Guid Id =>
@@ -35,8 +31,6 @@ public sealed class HttpCurrentAdmin(IHttpContextAccessor accessor) : ICurrentAd
 /// <summary>Console d'administration : comptes admin, rôles, audit, tableau de bord, exports. Schéma JWT séparé des membres.</summary>
 public sealed class AdministrationModule : IModule
 {
-    private static readonly DateTimeOffset StartedAt = DateTimeOffset.UtcNow;
-
     public string Name => "Administration";
 
     public void AddServices(WebApplicationBuilder builder)
@@ -48,11 +42,19 @@ public sealed class AdministrationModule : IModule
         services.AddScoped<BannerSupport>();
         services.AddSingleton<IImageSizeReader, ImageSizeReader>();
         services.AddScoped<AdminAccountSupport>();
-        services.AddScoped<AdminExportSupport>();
+        services.AddScoped<IAdminExport, MembersExport>();
+        services.AddScoped<IAdminExport, CommunitiesExport>();
+        services.AddScoped<IAdminExport, EventsExport>();
+        services.AddScoped<IAdminExport, ActivityExport>();
         services.AddScoped<AdminSession>();
         services.AddScoped<IAdminSession>(sp => sp.GetRequiredService<AdminSession>());
         services.AddScoped<ICurrentAdmin, HttpCurrentAdmin>();
         services.AddScoped<IDatabaseStatus, DatabaseStatus>();
+        services.AddScoped<TableCounts>();
+        var env = builder.Environment;
+        services.AddSingleton(new RuntimeInfo(AppVersion.Current, env.EnvironmentName,
+            System.Runtime.InteropServices.RuntimeInformation.FrameworkDescription, DateTimeOffset.UtcNow,
+            CanResetDemo: env.IsDevelopment() || env.IsEnvironment("Review")));
         services.AddSingleton<IAdminTokenService, AdminTokenService>();
         var backups = builder.Configuration.GetSection(BackupSettings.Section).Get<BackupSettings>() ?? new BackupSettings();
         services.AddSingleton(backups);
@@ -196,24 +198,7 @@ public sealed class AdministrationModule : IModule
         admin.MapGet("/audit", (string? search, int? skip, int? take, Guid? targetId, ISender s, CancellationToken ct) =>
             s.Send(new GetAuditQuery(search, skip ?? 0, take ?? 50, targetId), ct)).RequirePermission(Permission.AuditView);
 
-        admin.MapGet("/system", async (IDatabaseStatus database, ISender s, IMediaModule media, IWebHostEnvironment env, CancellationToken ct) =>
-        {
-            var online = await database.CanConnectAsync(ct);
-            var usage = await media.UsageAsync(ct);
-            var uptime = DateTimeOffset.UtcNow - StartedAt;
-            return new SystemInfoDto(
-                AppVersion.Current,
-                env.EnvironmentName,
-                System.Runtime.InteropServices.RuntimeInformation.FrameworkDescription,
-                StartedAt,
-                $"{(int)uptime.TotalDays} j {uptime.Hours} h {uptime.Minutes} min",
-                online,
-                $"PostgreSQL · {database.DatabaseName}",
-                usage.Files,
-                usage.Bytes,
-                online ? await s.Send(new GetTableCountsQuery(), ct) : [],
-                isDevelopment);
-        }).RequirePermission(Permission.SystemView);
+        admin.MapGet("/system", (ISender s, CancellationToken ct) => s.Send(new GetSystemInfoQuery(), ct)).RequirePermission(Permission.SystemView);
 
         if (isDevelopment)
         {

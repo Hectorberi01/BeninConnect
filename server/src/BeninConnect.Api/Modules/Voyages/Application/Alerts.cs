@@ -7,7 +7,13 @@ namespace BeninConnect.Modules.Voyages.Application;
 
 public sealed record GetRouteAlertsQuery : IQuery<IReadOnlyList<RouteAlertDto>>;
 
-public sealed record CreateRouteAlertCommand(string FromCountry, string? FromCity, string ToCountry, string? ToCity, DateOnly? After, DateOnly? Before)
+public sealed record CreateRouteAlertCommand(
+    string FromCountry, 
+    string? FromCity, 
+    string ToCountry, 
+    string? ToCity, 
+    DateOnly? After, 
+    DateOnly? Before)
     : ICommand<RouteAlertDto>;
 
 public sealed record DeleteRouteAlertCommand(Guid Id) : ICommand<bool>;
@@ -27,7 +33,16 @@ public sealed class CreateRouteAlertHandler(IVoyagesDb db, ICurrentUser me, Time
             throw new DomainException($"{VoyageRules.MaxAlertsPerMember} alertes au plus : supprimez-en une.");
         }
 
-        var alert = RouteAlert.Create(me.Id, c.FromCountry, c.FromCity, c.ToCountry, c.ToCity, c.After, c.Before, clock.GetUtcNow());
+        var alert = RouteAlert.Create(
+            me.Id, 
+            c.FromCountry, 
+            c.FromCity, 
+            c.ToCountry, 
+            c.ToCity, 
+            c.After, 
+            c.Before, 
+            clock.GetUtcNow());
+        
         db.Alerts.Add(alert);
         await db.SaveChangesAsync(ct);
         return AlertSupport.ToDto(alert);
@@ -46,5 +61,13 @@ public sealed class DeleteRouteAlertHandler(IVoyagesDb db, ICurrentUser me) : IR
 /// <summary>Alertes de trajet : au plus 5 par membre. Outils communs à ses handlers.</summary>
 public sealed class AlertSupport()
 {
-    public static RouteAlertDto ToDto(RouteAlert a) => new(a.Id, a.FromCountry, a.FromCity, a.ToCountry, a.ToCity, a.After, a.Before, a.CreatedAt);
+    public static RouteAlertDto ToDto(RouteAlert a) => new(
+        a.Id, 
+        a.FromCountry, 
+        a.FromCity, 
+        a.ToCountry, 
+        a.ToCity, 
+        a.After, 
+        a.Before, 
+        a.CreatedAt);
 }

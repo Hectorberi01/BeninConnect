@@ -86,14 +86,14 @@ public sealed class GetJobsAdminOverviewHandler(JobsAdminOverview overview) : IR
 }
 
 /// <summary>Vue d'ensemble de la console : sources, réglages, compteurs d'offres.</summary>
-public sealed class JobsAdminOverview(IJobsDb db, JobImporter importer, JobsOptions options, AdminJobSupport support)
+public sealed class JobsAdminOverview(IJobsDb db, JobSourceConfigs sourceConfigs, JobsOptions options, AdminJobSourceViews sourceViews)
 {
     public async Task<JobsAdminOverviewDto> ReadAsync(CancellationToken ct)
     {
-        await importer.EnsureConfigAsync(ct);
+        await sourceConfigs.EnsureConfigAsync(ct);
         // Ordre de priorité des sources (la colonne est du texte : tri en mémoire)
         var sources = (await db.Sources.AsNoTracking().ToListAsync(ct)).OrderBy(s => s.Source).ToList();
-        var active = await support.ActiveCountsAsync(ct);
+        var active = await sourceViews.ActiveCountsAsync(ct);
         var settings = await db.Settings.AsNoTracking().FirstAsync(ct);
         var counts = new List<LabelCount>
         {
@@ -103,18 +103,18 @@ public sealed class JobsAdminOverview(IJobsDb db, JobImporter importer, JobsOpti
             new("Doublons", await db.Offers.CountAsync(o => o.Status == JobOfferStatus.Active && o.DuplicateOfId != null, ct)),
             new("Expirées", await db.Offers.CountAsync(o => o.Status == JobOfferStatus.Expired, ct))
         };
-        return new JobsAdminOverviewDto(options.WorkerEnabled, sources.Select(s => support.ToDto(s, active)).ToList(), settings.AlertKeywords,
+        return new JobsAdminOverviewDto(options.WorkerEnabled, sources.Select(s => sourceViews.ToDto(s, active)).ToList(), settings.AlertKeywords,
             settings.ReportThreshold, counts);
     }
 }
 
-public sealed class UpdateJobSourceHandler(IJobsDb db, JobImporter importer, IAdminSession admin, AdminJobSupport support) : IRequestHandler<UpdateJobSourceCommand, JobSourceDto>
+public sealed class UpdateJobSourceHandler(IJobsDb db, JobSourceConfigs sourceConfigs, IAdminSession admin, AdminJobSourceViews sourceViews) : IRequestHandler<UpdateJobSourceCommand, JobSourceDto>
 {
     public async Task<JobSourceDto> Handle(UpdateJobSourceCommand request, CancellationToken ct)
     {
-        var config = await support.ConfigAsync(request.Source, ct);
+        var config = await sourceConfigs.ConfigAsync(request.Source, ct);
         config.Configure(request.IsEnabled, request.ImportIntervalMinutes, request.ClientId, request.Searches ?? []);
-        if (config.IsEnabled && JobSourceConfig.NeedsSecret(config.Source) && importer.ContextFor(config).Secret is null)
+        if (config.IsEnabled && JobSourceConfig.NeedsSecret(config.Source) && sourceConfigs.ContextFor(config).Secret is null)
         {
             throw new DomainException("Enregistrez d'abord le secret de cette source.");
         }
@@ -122,15 +122,15 @@ public sealed class UpdateJobSourceHandler(IJobsDb db, JobImporter importer, IAd
         await db.SaveChangesAsync(ct);
         await admin.LogAsync("Source d'offres d'emploi modifiée", "JobSource", null,
             $"{JobSources.Label(config.Source)} — {(config.IsEnabled ? "active" : "désactivée")}, toutes les {config.ImportIntervalMinutes} min, {config.Searches.Count} recherche(s)", ct);
-        return support.ToDto(config, await support.ActiveCountsAsync(ct));
+        return sourceViews.ToDto(config, await sourceViews.ActiveCountsAsync(ct));
     }
 }
 
-public sealed class SetJobSourceSecretHandler(IJobsDb db, ISecretProtector protector, IAdminSession admin, TimeProvider clock, AdminJobSupport support) : IRequestHandler<SetJobSourceSecretCommand, JobSourceDto>
+public sealed class SetJobSourceSecretHandler(IJobsDb db, ISecretProtector protector, IAdminSession admin, TimeProvider clock, JobSourceConfigs sourceConfigs, AdminJobSourceViews sourceViews) : IRequestHandler<SetJobSourceSecretCommand, JobSourceDto>
 {
     public async Task<JobSourceDto> Handle(SetJobSourceSecretCommand request, CancellationToken ct)
     {
-        var config = await support.ConfigAsync(request.Source, ct);
+        var config = await sourceConfigs.ConfigAsync(request.Source, ct);
         if (!JobSourceConfig.NeedsSecret(config.Source))
         {
             throw new DomainException("Cette source n'utilise pas de secret.");
@@ -141,16 +141,16 @@ public sealed class SetJobSourceSecretHandler(IJobsDb db, ISecretProtector prote
         await db.SaveChangesAsync(ct);
         await admin.LogAsync(secret is null ? "Secret d'une source d'emploi supprimé" : "Secret d'une source d'emploi enregistré", "JobSource", null,
             JobSources.Label(config.Source), ct);
-        return support.ToDto(config, await support.ActiveCountsAsync(ct));
+        return sourceViews.ToDto(config, await sourceViews.ActiveCountsAsync(ct));
     }
 }
 
 /// <summary>Import lancé depuis la console, même si la source est désactivée (test de la configuration).</summary>
-public sealed class RunJobImportHandler(IJobsDb db, JobImporter importer, IAdminSession admin) : IRequestHandler<RunJobImportCommand, ImportReport>
+public sealed class RunJobImportHandler(IJobsDb db, JobSourceConfigs sourceConfigs, JobImporter importer, IAdminSession admin) : IRequestHandler<RunJobImportCommand, ImportReport>
 {
     public async Task<ImportReport> Handle(RunJobImportCommand request, CancellationToken ct)
     {
-        await importer.EnsureConfigAsync(ct);
+        await sourceConfigs.EnsureConfigAsync(ct);
         var config = await db.Sources.AsNoTracking().FirstAsync(s => s.Source == request.Source, ct);
         if (request.Source == JobSource.Remotive)
         {
@@ -174,11 +174,11 @@ public sealed class RunJobImportHandler(IJobsDb db, JobImporter importer, IAdmin
     }
 }
 
-public sealed class UpdateJobSettingsHandler(IJobsDb db, JobImporter importer, IAdminSession admin, JobsAdminOverview overview) : IRequestHandler<UpdateJobSettingsCommand, JobsAdminOverviewDto>
+public sealed class UpdateJobSettingsHandler(IJobsDb db, JobSourceConfigs sourceConfigs, IAdminSession admin, JobsAdminOverview overview) : IRequestHandler<UpdateJobSettingsCommand, JobsAdminOverviewDto>
 {
     public async Task<JobsAdminOverviewDto> Handle(UpdateJobSettingsCommand request, CancellationToken ct)
     {
-        await importer.EnsureConfigAsync(ct);
+        await sourceConfigs.EnsureConfigAsync(ct);
         var settings = await db.Settings.FirstAsync(ct);
         settings.Update(request.AlertKeywords, request.ReportThreshold);
         await db.SaveChangesAsync(ct);
@@ -188,7 +188,7 @@ public sealed class UpdateJobSettingsHandler(IJobsDb db, JobImporter importer, I
     }
 }
 
-public sealed class GetAdminJobOffersHandler(IJobsDb db, AdminJobSupport support) : IRequestHandler<GetAdminJobOffersQuery, PagedResult<AdminJobOfferDto>>
+public sealed class GetAdminJobOffersHandler(IJobsDb db, AdminJobOfferViews offerViews) : IRequestHandler<GetAdminJobOffersQuery, PagedResult<AdminJobOfferDto>>
 {
     public async Task<PagedResult<AdminJobOfferDto>> Handle(GetAdminJobOffersQuery request, CancellationToken ct)
     {
@@ -217,17 +217,17 @@ public sealed class GetAdminJobOffersHandler(IJobsDb db, AdminJobSupport support
 
         var total = await query.CountAsync(ct);
         var page = await query.OrderByDescending(o => o.ImportedAt).ThenByDescending(o => o.Number).Skip(skip).Take(take).ToListAsync(ct);
-        return new PagedResult<AdminJobOfferDto>(await support.DescribeAsync(page, ct), total, skip);
+        return new PagedResult<AdminJobOfferDto>(await offerViews.DescribeAsync(page, ct), total, skip);
     }
 }
 
-public sealed class GetAdminJobOfferHandler(IJobsDb db, AdminJobSupport support) : IRequestHandler<GetAdminJobOfferQuery, AdminJobOfferDetailDto>
+public sealed class GetAdminJobOfferHandler(IJobsDb db, AdminJobOfferViews offerViews) : IRequestHandler<GetAdminJobOfferQuery, AdminJobOfferDetailDto>
 {
     public async Task<AdminJobOfferDetailDto> Handle(GetAdminJobOfferQuery request, CancellationToken ct)
     {
         var offer = await db.Offers.AsNoTracking().FirstOrDefaultAsync(o => o.Id == request.Id, ct) ?? throw new NotFoundException("Offre");
         var original = offer.DuplicateOfId is { } id ? await db.Offers.AsNoTracking().FirstOrDefaultAsync(o => o.Id == id, ct) : null;
-        return new AdminJobOfferDetailDto((await support.DescribeAsync([offer], ct))[0], offer.Description, offer.WorkingTime, offer.SalaryLabel,
+        return new AdminJobOfferDetailDto((await offerViews.DescribeAsync([offer], ct))[0], offer.Description, offer.WorkingTime, offer.SalaryLabel,
             offer.SectorLabel, offer.CompanyLogoUrl, offer.DuplicateOfId, original?.Title, original?.SourceLabel);
     }
 }
@@ -252,20 +252,21 @@ public sealed class PreviewJobFiltersHandler(IJobsDb db) : IRequestHandler<Previ
     public Task<JobFiltersDto> Handle(PreviewJobFiltersQuery request, CancellationToken ct) => JobQueries.FiltersAsync(JobQueries.Visible(db.Offers), ct);
 }
 
-public sealed class ShowJobOfferHandler(TimeProvider clock, AdminJobSupport support) : IRequestHandler<ShowJobOfferCommand, AdminJobOfferDto>
+public sealed class ShowJobOfferHandler(TimeProvider clock, JobOfferDecisions offerDecisions) : IRequestHandler<ShowJobOfferCommand, AdminJobOfferDto>
 {
     public Task<AdminJobOfferDto> Handle(ShowJobOfferCommand request, CancellationToken ct) =>
-        support.DecideAsync(request.Id, o => o.Show(clock.GetUtcNow()), "Offre d'emploi réaffichée", ct);
+        offerDecisions.DecideAsync(request.Id, o => o.Show(clock.GetUtcNow()), "Offre d'emploi réaffichée", ct);
 }
 
-public sealed class HideJobOfferHandler(AdminJobSupport support) : IRequestHandler<HideJobOfferCommand, AdminJobOfferDto>
+public sealed class HideJobOfferHandler(JobOfferDecisions offerDecisions) : IRequestHandler<HideJobOfferCommand, AdminJobOfferDto>
 {
     public Task<AdminJobOfferDto> Handle(HideJobOfferCommand request, CancellationToken ct) =>
-        support.DecideAsync(request.Id, o => o.Hide(HiddenReason.Admin), "Offre d'emploi masquée définitivement", ct);
+        offerDecisions.DecideAsync(request.Id, o => o.Hide(HiddenReason.Admin), "Offre d'emploi masquée définitivement", ct);
 }
 
 /// <summary>Console : configuration des sources, réglages de modération, file des offres masquées ou signalées. Outils communs à ses handlers.</summary>
-public sealed class AdminJobSupport(IJobsDb db, JobImporter importer, ISecretProtector protector, JobsOptions options, IAdminSession admin)
+/// <summary>Décision de la console sur une offre (masquer, rétablir) : signalements traités, journal d'audit.</summary>
+public sealed class JobOfferDecisions(IJobsDb db, IAdminSession admin, AdminJobOfferViews offerViews)
 {
     public async Task<AdminJobOfferDto> DecideAsync(Guid id, Action<JobOffer> decide, string action, CancellationToken ct)
     {
@@ -278,9 +279,13 @@ public sealed class AdminJobSupport(IJobsDb db, JobImporter importer, ISecretPro
 
         await db.SaveChangesAsync(ct);
         await admin.LogAsync(action, "JobOffer", offer.Id, $"{offer.Title} — {offer.SourceLabel}", ct);
-        return (await DescribeAsync([offer], ct))[0];
+        return (await offerViews.DescribeAsync([offer], ct))[0];
     }
+}
 
+/// <summary>Offres vues par la console : signalements et favoris.</summary>
+public sealed class AdminJobOfferViews(IJobsDb db)
+{
     public async Task<List<AdminJobOfferDto>> DescribeAsync(IReadOnlyList<JobOffer> offers, CancellationToken ct)
     {
         var ids = offers.Select(o => o.Id).ToList();
@@ -295,13 +300,11 @@ public sealed class AdminJobSupport(IJobsDb db, JobImporter importer, ISecretPro
             o.ExternalId, o.SearchKey, o.ContractType, o.ContractLabel, o.IsRemote, o.Department, o.LastSeenAt, o.ClosingAt, o.ExpiredAt,
             favorites.GetValueOrDefault(o.Id))).ToList();
     }
+}
 
-    public async Task<JobSourceConfig> ConfigAsync(JobSource source, CancellationToken ct)
-    {
-        await importer.EnsureConfigAsync(ct);
-        return await db.Sources.FirstAsync(s => s.Source == source, ct);
-    }
-
+/// <summary>Sources vues par la console : offres actives et état du secret.</summary>
+public sealed class AdminJobSourceViews(IJobsDb db, ISecretProtector protector, JobsOptions options)
+{
     public async Task<Dictionary<JobSource, int>> ActiveCountsAsync(CancellationToken ct) =>
         await db.Offers.Where(o => o.Status == JobOfferStatus.Active && o.DuplicateOfId == null)
             .GroupBy(o => o.Source).Select(g => new { g.Key, Count = g.Count() }).ToDictionaryAsync(x => x.Key, x => x.Count, ct);

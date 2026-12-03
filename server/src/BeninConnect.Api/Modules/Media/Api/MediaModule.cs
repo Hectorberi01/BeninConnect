@@ -37,10 +37,8 @@ public sealed class MediaModule : IModule, IModulePipeline
             return;
         }
 
-        // media/uploads : photos publiques (/uploads) ; media/private : pièces jointes, jamais servies directement.
-        var root = media.Root is { Length: > 0 } configured ? configured : Path.Combine(builder.Environment.ContentRootPath, "media");
-        var uploads = Path.Combine(root, "uploads");
-        var attachments = Path.Combine(root, "private");
+        var uploads = media.UploadsDirectory(builder.Environment.ContentRootPath);
+        var attachments = media.PrivateDirectory(builder.Environment.ContentRootPath);
         Directory.CreateDirectory(uploads);
         Directory.CreateDirectory(attachments);
         services.AddSingleton<IMediaStorage>(new LocalMediaStorage(uploads));
@@ -49,11 +47,13 @@ public sealed class MediaModule : IModule, IModulePipeline
 
     public void UsePipeline(WebApplication app)
     {
-        if (app.Services.GetRequiredService<IMediaStorage>() is LocalMediaStorage local)
+        // Mode local (configuration) : photos servies comme fichiers statiques
+        var media = app.Services.GetRequiredService<MediaSettings>();
+        if (!media.IsS3)
         {
             app.UseStaticFiles(new StaticFileOptions
             {
-                FileProvider = new PhysicalFileProvider(local.Directory),
+                FileProvider = new PhysicalFileProvider(media.UploadsDirectory(app.Environment.ContentRootPath)),
                 RequestPath = "/uploads",
                 OnPrepareResponse = ctx => ctx.Context.Response.Headers.CacheControl = CacheControl,
             });
@@ -105,9 +105,9 @@ public sealed class MediaModule : IModule, IModulePipeline
             .DisableAntiforgery()
             .WithMetadata(new RequestSizeLimitAttribute(VideoFile.MaxBytes + 1024 * 1024));
 
-        if (app.ServiceProvider.GetRequiredService<IMediaStorage>() is LocalMediaStorage)
+        if (!app.ServiceProvider.GetRequiredService<MediaSettings>().IsS3)
         {
-            return; // fichiers statiques : plages (Range) gérées nativement
+            return; // mode local : fichiers statiques, plages (Range) gérées nativement
         }
 
         // S3 : redirection vers l'URL publique, sinon l'API relaie le fichier (avec plages Range pour la vidéo).

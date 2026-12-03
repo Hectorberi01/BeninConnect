@@ -12,21 +12,13 @@ using BeninConnect.Shared.Infrastructure;
 namespace BeninConnect.Modules.Services.Api;
 
 public sealed record ProviderRequest(ProviderDetails Profile, bool QualificationDeclared);
-
 public sealed record ServiceRequestBody(Guid OfferingId, string Message, DateOnly? PreferredDate, string? City);
-
 public sealed record ReviewBody(int Rating, string? Comment);
-
 public sealed record ReplyBody(string Reply);
-
 public sealed record ServiceReportBody(ReportTarget TargetType, Guid TargetId, string Reason);
-
 public sealed record VisibilityBody(string? Reason);
-
 public sealed record DecisionBody(string? Reason);
-
 public sealed record CategoryBody(string Slug, string Name, string Icon, Guid? ParentId, int SortOrder, bool IsActive, bool RequiresQualification);
-
 public sealed record ServicesSettingsBody(IReadOnlyList<string> AlertKeywords, int ReportThreshold, int DailyRequestLimit);
 
 /// <summary>Services entre membres : mise en relation, demandes, avis vérifiés. Aucun paiement dans l'application.</summary>
@@ -40,13 +32,22 @@ public sealed class ServicesModule : IModule
         services.AddModuleDbContext<ServicesDbContext>(builder.Configuration, Name, ServicesDbContext.SchemaName);
         services.AddScoped<IServicesDb>(sp => sp.GetRequiredService<ServicesDbContext>());
         services.AddModuleHandlers("BeninConnect.Modules.Services");
-        services.AddScoped<ServicesData>();
+        services.AddScoped<ServicesConfiguration>();
+        services.AddScoped<ServicesNotifier>();
+        services.AddScoped<ProviderRemoval>();
+        services.AddScoped<ProviderStats>();
         services.AddScoped<CategoryCounts>();
         services.AddScoped<IMemberReferences, ServicesMemberReferences>();
         services.AddScoped<AdminServicesReader>();
-        services.AddScoped<ServicesModeration>();
-        services.AddScoped<ServiceRequestSupport>();
-        services.AddScoped<ProviderSelfSupport>();
+        services.AddScoped<AdminProviderStore>();
+        services.AddScoped<ProviderDecisions>();
+        services.AddScoped<ServiceReportsCloser>();
+        services.AddScoped<ServiceRequestStore>();
+        services.AddScoped<ServiceRequestChanges>();
+        services.AddScoped<ServiceRequestViews>();
+        services.AddScoped<OwnContentCheck>();
+        services.AddScoped<MyProviderStore>();
+        services.AddScoped<MyProviderViews>();
         services.AddScoped<ServiceCatalogQueries>();
         var options = builder.Configuration.GetSection(ServicesOptions.Section).Get<ServicesOptions>() ?? new ServicesOptions();
         services.AddSingleton(options);
@@ -65,10 +66,38 @@ public sealed class ServicesModule : IModule
         // Recherche et fiches
         api.MapGet("/categories", (ISender s, CancellationToken ct) => s.Send(new GetServiceCategoriesQuery(), ct));
         api.MapGet("/info", (ISender s, CancellationToken ct) => s.Send(new GetServicesInfoQuery(), ct));
-        api.MapGet("/search", (Guid? categoryId, string? q, double? lat, double? lng, double? radiusKm, string? city, bool? atHome, double? minRating,
-                decimal? priceMax, bool? verifiedOnly, ServiceSort? sort, string? cursor, int? take, ISender s, CancellationToken ct) =>
-            s.Send(new SearchServicesQuery(categoryId, q, lat, lng, radiusKm, city, atHome, minRating, priceMax, verifiedOnly, sort ?? ServiceSort.Relevance,
-                cursor, take ?? 20), ct));
+        api.MapGet("/search", (
+                Guid? categoryId, 
+                string? q, 
+                double? lat, 
+                double? lng, 
+                double? radiusKm, 
+                string? city, 
+                bool? atHome, 
+                double? minRating,
+                decimal? priceMax, 
+                bool? verifiedOnly, 
+                ServiceSort? sort, 
+                string? cursor, 
+                int? take, 
+                ISender s, 
+                CancellationToken ct) =>
+            s.Send(new SearchServicesQuery(
+                categoryId, 
+                q, 
+                lat, 
+                lng, 
+                radiusKm, 
+                city, 
+                atHome, 
+                minRating, 
+                priceMax, 
+                verifiedOnly, 
+                sort ?? ServiceSort.Relevance,
+                cursor, 
+                take ?? 20), 
+                ct));
+        
         api.MapGet("/providers/{id:guid}", (Guid id, ISender s, CancellationToken ct) => s.Send(new GetProviderQuery(id), ct));
         api.MapGet("/providers/{id:guid}/reviews", (Guid id, string? cursor, int? take, ISender s, CancellationToken ct) =>
             s.Send(new GetProviderReviewsQuery(id, cursor, take ?? 10), ct));

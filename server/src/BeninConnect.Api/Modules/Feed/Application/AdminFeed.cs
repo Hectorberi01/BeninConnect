@@ -26,12 +26,12 @@ public sealed record DeletePostCommand(Guid Id) : ICommand<bool>;
 public sealed record DeleteCommentCommand(Guid Id) : ICommand<bool>;
 
 /// <summary>Publications vues par la console : noms et nombre de signalements obtenus via les contrats des autres modules.</summary>
-public sealed class AdminPostReader(IIdentityModule identity, ICommunitiesModule communities, IModerationModule moderation)
+public sealed class AdminPostReader(IMemberDirectory memberDirectory, ICommunityDirectory communityDirectory, IModerationModule moderation)
 {
     public async Task<List<AdminPostDto>> DescribeAsync(IReadOnlyList<Post> posts, CancellationToken ct)
     {
-        var authors = await identity.GetNamesAsync(posts.Select(p => p.AuthorId), ct);
-        var groups = await communities.GetInfosAsync(posts.Where(p => p.CommunityId != null).Select(p => p.CommunityId!.Value), ct);
+        var authors = await memberDirectory.GetNamesAsync(posts.Select(p => p.AuthorId), ct);
+        var groups = await communityDirectory.GetInfosAsync(posts.Where(p => p.CommunityId != null).Select(p => p.CommunityId!.Value), ct);
         var reports = await moderation.CountReportsAsync(ReportTarget.Post, posts.Select(p => p.Id).ToList(), ct);
         return posts.Select(p => new AdminPostDto(
             p.Id, p.AuthorId, authors.GetValueOrDefault(p.AuthorId) ?? "Membre supprimé",
@@ -76,12 +76,12 @@ public sealed class GetAdminPostsHandler(IFeedDb db, AdminPostReader reader, IMo
     }
 }
 
-public sealed class GetAdminCommentsHandler(IFeedDb db, IIdentityModule identity) : IRequestHandler<GetAdminCommentsQuery, IReadOnlyList<AdminCommentDto>>
+public sealed class GetAdminCommentsHandler(IFeedDb db, IMemberDirectory memberDirectory) : IRequestHandler<GetAdminCommentsQuery, IReadOnlyList<AdminCommentDto>>
 {
     public async Task<IReadOnlyList<AdminCommentDto>> Handle(GetAdminCommentsQuery request, CancellationToken ct)
     {
         var comments = await db.Comments.AsNoTracking().Where(c => c.PostId == request.PostId).OrderBy(c => c.CreatedAt).ToListAsync(ct);
-        var names = await identity.GetNamesAsync(comments.Select(c => c.AuthorId), ct);
+        var names = await memberDirectory.GetNamesAsync(comments.Select(c => c.AuthorId), ct);
         return comments.Select(c => new AdminCommentDto(c.Id, c.PostId, c.AuthorId, names.GetValueOrDefault(c.AuthorId) ?? "Membre supprimé", c.Content, c.CreatedAt))
             .ToList();
     }

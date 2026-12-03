@@ -6,8 +6,8 @@ using Microsoft.EntityFrameworkCore;
 
 namespace BeninConnect.Modules.Communities.Application;
 
-/// <summary>Implémentation du contrat public ICommunitiesModule.</summary>
-public sealed class CommunitiesModuleService(ICommunitiesDb db, IEventBus bus) : ICommunitiesModule, IModuleStatistics
+/// <summary>Implémentation des contrats publics du module (annuaire, administration).</summary>
+public sealed class CommunitiesModuleService(ICommunitiesDb db, IEventBus bus) : ICommunityDirectory, ICommunityAdministration, IModuleStatistics
 {
     public async Task<IReadOnlyList<Guid>> GetCommunityIdsOfMemberAsync(Guid userId, CancellationToken ct) =>
         await db.Communities.AsNoTracking().Where(c => c.Members.Any(m => m.UserId == userId)).Select(c => c.Id).ToListAsync(ct);

@@ -54,7 +54,7 @@ Décisions détaillées : [ADR 0001 — accès aux données](adr/0001-acces-aux-
 
 ## Communication entre modules
 
-- **Lecture / action synchrone** : interface du contrat (`IIdentityModule.GetNamesAsync`, `IFeedModule.HidePostAsync`…),
+- **Lecture / action synchrone** : interface de rôle du contrat, 6 opérations au plus (`IMemberDirectory.GetNamesAsync`, `IFeedModeration.HidePostAsync`…),
   implémentée dans l'Infrastructure du module. Après découpage : client HTTP ou gRPC avec la même interface.
 - **Faits** : événements d'intégration publiés après enregistrement (`PostLiked`, `CommunityDeleted`, `MessageSent`…)
   via `IEventBus`. Chaque événement est enregistré dans `outbox.messages`, distribué aussitôt dans la requête,

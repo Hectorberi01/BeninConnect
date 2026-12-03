@@ -8,7 +8,7 @@ namespace BeninConnect.Modules.Editorial.Application;
 
 /// <summary>Étape 3 : publication programmée des candidats validés, au nom du compte officiel.</summary>
 public sealed class EditorialPublisher(
-    IEditorialDb db, IFeedModule feed, IIdentityModule identity, EditorialSettings settings, TimeProvider clock, ILogger<EditorialPublisher> log)
+    IEditorialDb db, IFeedPublishing feedPublishing, IOfficialAccount officialAccount, EditorialSettings settings, TimeProvider clock, ILogger<EditorialPublisher> log)
 {
     /// <summary>Publie, au nom du compte officiel, les candidats validés dont l'heure est passée.</summary>
     public async Task<(int Published, int Failed)> PublishDueAsync(CancellationToken ct)
@@ -27,7 +27,7 @@ public sealed class EditorialPublisher(
         {
             try
             {
-                var postId = await feed.PublishAsAsync(author, c.DraftContent!, c.TargetCommunityId, c.Images, ct);
+                var postId = await feedPublishing.PublishAsAsync(author, c.DraftContent!, c.TargetCommunityId, c.Images, ct);
                 c.MarkPublished(postId, clock.GetUtcNow());
                 published++;
             }
@@ -46,5 +46,5 @@ public sealed class EditorialPublisher(
     }
 
     public Task<Guid> OfficialAccountAsync(CancellationToken ct) =>
-        identity.EnsureOfficialAccountAsync(settings.OfficialName, settings.OfficialEmail, settings.OfficialBio, ct);
+        officialAccount.EnsureOfficialAccountAsync(settings.OfficialName, settings.OfficialEmail, settings.OfficialBio, ct);
 }

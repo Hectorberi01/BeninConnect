@@ -39,8 +39,8 @@ public sealed class ServicesOptions
     public int SearchCandidates { get; set; } = 1000;
 }
 
-/// <summary>Accès communs (service injecté) : catalogue créé au besoin, réglages, notifications, recalculs.</summary>
-public sealed class ServicesData(IServicesDb db, IEventBus bus)
+/// <summary>Catalogue créé au besoin, réglages du module, sous-catégories.</summary>
+public sealed class ServicesConfiguration(IServicesDb db)
 {
     public async Task EnsureCatalogAsync(CancellationToken ct)
     {
@@ -82,11 +82,19 @@ public sealed class ServicesData(IServicesDb db, IEventBus bus)
     /// <summary>Catégorie et ses sous-catégories.</summary>
     public async Task<List<Guid>> WithChildrenAsync(Guid categoryId, CancellationToken ct) =>
         await db.Categories.Where(c => c.Id == categoryId || c.ParentId == categoryId).Select(c => c.Id).ToListAsync(ct);
+}
 
+/// <summary>Notifications envoyées aux membres par le module.</summary>
+public sealed class ServicesNotifier(IEventBus bus)
+{
     public Task NotifyAsync(Guid userId, string title, string body, Guid? conversationId, CancellationToken ct) =>
         bus.PublishAsync(new NotificationRequested(userId, "System", title, Text.Excerpt(body, 160),
             conversationId is null ? "None" : "Conversation", conversationId), ct);
+}
 
+/// <summary>Suppression d'un prestataire et de tout ce qui s'y rattache.</summary>
+public sealed class ProviderRemoval(IServicesDb db)
+{
     /// <summary>Efface le prestataire et tout ce qui s'y rattache. Renvoie les images et justificatifs à libérer.</summary>
     public async Task<(List<string> Images, List<string> Files)> DeleteProviderAsync(ProviderProfile profile, CancellationToken ct)
     {
@@ -111,9 +119,11 @@ public sealed class ServicesData(IServicesDb db, IEventBus bus)
         await db.Providers.Where(p => p.Id == profile.Id).ExecuteDeleteAsync(ct);
         return (images, files);
     }
+}
 
-    public static string EscapeLike(string q) => $"%{q.Replace("\\", "\\\\").Replace("%", "\\%").Replace("_", "\\_")}%";
-
+/// <summary>Statistiques recalculées d'un prestataire : note, taux et délai de réponse.</summary>
+public sealed class ProviderStats(IServicesDb db)
+{
     /// <summary>Taux de réponse et délai médian, recalculés à chaque réponse du prestataire.</summary>
     public async Task RefreshResponseStatsAsync(ProviderProfile provider, CancellationToken ct)
     {
@@ -137,6 +147,12 @@ public sealed class ServicesData(IServicesDb db, IEventBus bus)
         var ratings = await db.Reviews.Where(r => r.ProviderId == providerId && r.Status == ReviewStatus.Published).Select(r => r.Rating).ToListAsync(ct);
         provider.SetRating(ratings.Count == 0 ? 0 : ratings.Average(), ratings.Count);
     }
+}
+
+/// <summary>Recherche texte (LIKE) sans caractères spéciaux.</summary>
+public static class SearchText
+{
+    public static string EscapeLike(string q) => $"%{q.Replace("\\", "\\\\").Replace("%", "\\%").Replace("_", "\\_")}%";
 }
 
 /// <summary>Curseur opaque de pagination : position dans la liste triée.</summary>

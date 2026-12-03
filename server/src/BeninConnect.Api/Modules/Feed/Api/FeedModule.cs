@@ -29,14 +29,17 @@ public sealed class FeedModule : IModule
         services.AddModuleDbContext<FeedDbContext>(builder.Configuration, Name, FeedDbContext.SchemaName);
         services.AddScoped<IFeedDb>(sp => sp.GetRequiredService<FeedDbContext>());
         services.AddModuleHandlers("BeninConnect.Modules.Feed");
-        services.AddScoped<PostCommandSupport>();
+        services.AddScoped<PostMentions>();
+        services.AddScoped<OwnPosts>();
         services.AddScoped<AdminFeedSupport>();
         services.AddScoped<IMemberReferences, FeedMemberReferences>();
         services.AddScoped<PostAccess>();
-        services.AddSingleton(builder.Configuration.GetSection(ShareSettings.Section).Get<ShareSettings>() ?? new ShareSettings());
         services.AddScoped<AdminPostReader>();
         services.AddScoped<FeedModuleService>();
-        services.AddScoped<IFeedModule>(sp => sp.GetRequiredService<FeedModuleService>());
+        services.AddScoped<IFeedModeration>(sp => sp.GetRequiredService<FeedModuleService>());
+        services.AddScoped<IFeedStatistics>(sp => sp.GetRequiredService<FeedModuleService>());
+        services.AddScoped<IPostVisibility>(sp => sp.GetRequiredService<FeedModuleService>());
+        services.AddScoped<IFeedPublishing>(sp => sp.GetRequiredService<FeedModuleService>());
         services.AddScoped<IModuleStatistics>(sp => sp.GetRequiredService<FeedModuleService>());
         services.AddScoped<IMediaReferences, FeedMediaReferences>();
     }

@@ -1,7 +1,15 @@
-using BeninConnect.Modules.Moderation.Contracts;
 using BeninConnect.Shared.Domain;
 
 namespace BeninConnect.Modules.Moderation.Domain;
+
+/// <summary>Ce qui est signalé. Mêmes noms que ReportTarget (contrat), stockés en texte.</summary>
+public enum ReportTargetType
+{
+    Post,
+    Comment,
+    User,
+    Community
+}
 
 public enum ReportReason
 {
@@ -30,7 +38,7 @@ public sealed class Report
 
     public Guid Id { get; private set; }
     public Guid ReporterId { get; private set; }
-    public ReportTarget TargetType { get; private set; }
+    public ReportTargetType TargetType { get; private set; }
     public Guid TargetId { get; private set; }
     public ReportReason Reason { get; private set; }
     public string Details { get; private set; } = string.Empty;
@@ -40,7 +48,7 @@ public sealed class Report
     public Guid? ClosedByAdminId { get; private set; }
     public string Resolution { get; private set; } = string.Empty;
 
-    public static Report Create(Guid id, Guid reporterId, ReportTarget target, Guid targetId, ReportReason reason, string? details, DateTimeOffset now)
+    public static Report Create(Guid id, Guid reporterId, ReportTargetType target, Guid targetId, ReportReason reason, string? details, DateTimeOffset now)
     {
         var text = details?.Trim() ?? string.Empty;
         if (text.Length > MaxDetails)

@@ -22,13 +22,17 @@ public interface IVoyagesDb : IModuleDb
     DbSet<VoyagesSettings> Settings { get; }
 }
 
-/// <summary>Accès communs (service injecté) : activation du module, notifications, notes des voyageurs ; aides de présentation statiques.</summary>
-public sealed class VoyagesData(IVoyagesDb db, IEventBus bus)
+/// <summary>Activation du module par l'équipe.</summary>
+public sealed class VoyagesAvailability(IVoyagesDb db)
 {
     /// <summary>Module activé par l'équipe (absent = désactivé).</summary>
     public async Task<bool> IsEnabledAsync(CancellationToken ct) =>
         await db.Settings.AsNoTracking().Where(s => s.Id == VoyagesSettings.SingletonId).Select(s => s.Enabled).FirstOrDefaultAsync(ct);
+}
 
+/// <summary>Notifications envoyées aux membres par le module.</summary>
+public sealed class VoyagesNotifier(IEventBus bus)
+{
     /// <summary>Catégorie « System » : une catégorie « Voyages » désactivable demande une évolution du module Notifications (V2).</summary>
     public Task NotifyAsync(Guid userId, string title, string body, Guid? conversationId, CancellationToken ct) =>
         bus.PublishAsync(new NotificationRequested(userId, "System", title, Text.Excerpt(body, 160),
@@ -37,7 +41,31 @@ public sealed class VoyagesData(IVoyagesDb db, IEventBus bus)
     /// <summary>Notification qui ouvre le profil du voyageur (ses trajets y sont listés).</summary>
     public Task NotifyProfileAsync(Guid userId, string title, string body, Guid profileId, CancellationToken ct) =>
         bus.PublishAsync(new NotificationRequested(userId, "System", title, Text.Excerpt(body, 160), "Profile", profileId), ct);
+}
 
+/// <summary>Note moyenne et badge des voyageurs, calculés à partir des avis et des livraisons.</summary>
+public sealed class TravelerScores(IVoyagesDb db)
+{
+    /// <summary>Note moyenne reçue comme voyageur et badge « Voyageur de confiance ».</summary>
+    public async Task<IReadOnlyDictionary<Guid, TravelerScore>> ScoresAsync(IEnumerable<Guid> travelerIds, CancellationToken ct)
+    {
+        var ids = travelerIds.Distinct().ToList();
+        var reviews = await db.Reviews.AsNoTracking().Where(r => ids.Contains(r.TargetId) && r.AboutTraveler && !r.IsHidden)
+            .Select(r => new { r.TargetId, r.Rating }).ToListAsync(ct);
+        var deliveries = await db.Bookings.AsNoTracking().Where(b => ids.Contains(b.TravelerId) && b.Status == BookingStatus.Delivered)
+            .GroupBy(b => b.TravelerId).Select(g => new { g.Key, Count = g.Count() }).ToDictionaryAsync(x => x.Key, x => x.Count, ct);
+        return ids.ToDictionary(id => id, id =>
+        {
+            var mine = reviews.Where(r => r.TargetId == id).Select(r => r.Rating).ToList();
+            var trusted = mine.Count(r => r >= VoyageRules.TrustedMinRating) >= VoyageRules.TrustedDeliveries;
+            return new TravelerScore(mine.Count == 0 ? 0 : Math.Round(mine.Average(), 1), mine.Count, deliveries.GetValueOrDefault(id), trusted);
+        });
+    }
+}
+
+/// <summary>Aides de présentation (noms courts, trajets, dates, personnes).</summary>
+public static class VoyagesFormat
+{
     /// <summary>« Afi Kpodo » → « Afi K. » : le nom complet et les coordonnées ne sont jamais exposés.</summary>
     public static string ShortName(string? fullName)
     {
@@ -54,30 +82,15 @@ public sealed class VoyagesData(IVoyagesDb db, IEventBus bus)
 
     public static string Day(DateOnly d) => d.ToString("dd/MM");
 
-    public static async Task<IReadOnlyDictionary<Guid, PersonDto>> PeopleAsync(IIdentityModule identity, IEnumerable<Guid> ids, CancellationToken ct)
+    public static async Task<IReadOnlyDictionary<Guid, PersonDto>> PeopleAsync(IMemberDirectory memberDirectory, IEnumerable<Guid> ids, CancellationToken ct)
     {
-        var users = await identity.GetUsersAsync(ids.Distinct(), ct);
+        var users = await memberDirectory.GetUsersAsync(ids.Distinct(), ct);
         return users.ToDictionary(kv => kv.Key, kv => new PersonDto(kv.Key, ShortName($"{kv.Value.FirstName} {kv.Value.LastName}"),
             kv.Value.AvatarColor, kv.Value.AvatarImage));
     }
 
     public static PersonDto Person(IReadOnlyDictionary<Guid, PersonDto> people, Guid id) => people.GetValueOrDefault(id) ?? new PersonDto(id, "Membre", "#2E7D5B", null);
 
-    /// <summary>Note moyenne reçue comme voyageur et badge « Voyageur de confiance ».</summary>
-    public async Task<IReadOnlyDictionary<Guid, TravelerScore>> ScoresAsync(IEnumerable<Guid> travelerIds, CancellationToken ct)
-    {
-        var ids = travelerIds.Distinct().ToList();
-        var reviews = await db.Reviews.AsNoTracking().Where(r => ids.Contains(r.TargetId) && r.AboutTraveler && !r.IsHidden)
-            .Select(r => new { r.TargetId, r.Rating }).ToListAsync(ct);
-        var deliveries = await db.Bookings.AsNoTracking().Where(b => ids.Contains(b.TravelerId) && b.Status == BookingStatus.Delivered)
-            .GroupBy(b => b.TravelerId).Select(g => new { g.Key, Count = g.Count() }).ToDictionaryAsync(x => x.Key, x => x.Count, ct);
-        return ids.ToDictionary(id => id, id =>
-        {
-            var mine = reviews.Where(r => r.TargetId == id).Select(r => r.Rating).ToList();
-            var trusted = mine.Count(r => r >= VoyageRules.TrustedMinRating) >= VoyageRules.TrustedDeliveries;
-            return new TravelerScore(mine.Count == 0 ? 0 : Math.Round(mine.Average(), 1), mine.Count, deliveries.GetValueOrDefault(id), trusted);
-        });
-    }
 }
 
 public sealed record TravelerScore(double RatingAverage, int RatingCount, int Deliveries, bool Trusted);

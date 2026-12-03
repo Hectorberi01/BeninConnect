@@ -10,11 +10,11 @@ namespace BeninConnect.Modules.Services.Application;
 
 // Console des services : tableau de bord.
 
-public sealed class GetServicesOverviewHandler(IServicesDb db, TimeProvider clock, ServicesData servicesData) : IRequestHandler<GetServicesOverviewQuery, ServicesOverviewDto>
+public sealed class GetServicesOverviewHandler(IServicesDb db, TimeProvider clock, ServicesConfiguration servicesConfig) : IRequestHandler<GetServicesOverviewQuery, ServicesOverviewDto>
 {
     public async Task<ServicesOverviewDto> Handle(GetServicesOverviewQuery request, CancellationToken ct)
     {
-        var settings = await servicesData.SettingsAsync(ct);
+        var settings = await servicesConfig.SettingsAsync(ct);
         var now = clock.GetUtcNow();
         var published = db.Reviews.Where(r => r.Status == ReviewStatus.Published);
         return new ServicesOverviewDto(
@@ -34,11 +34,11 @@ public sealed class GetServicesOverviewHandler(IServicesDb db, TimeProvider cloc
     }
 }
 
-public sealed class GetServicesStatsHandler(IServicesDb db, TimeProvider clock, ServicesData servicesData, CategoryCounts categoryCounts) : IRequestHandler<GetServicesStatsQuery, ServicesStatsDto>
+public sealed class GetServicesStatsHandler(IServicesDb db, TimeProvider clock, ServicesConfiguration servicesConfig, CategoryCounts categoryCounts) : IRequestHandler<GetServicesStatsQuery, ServicesStatsDto>
 {
     public async Task<ServicesStatsDto> Handle(GetServicesStatsQuery request, CancellationToken ct)
     {
-        await servicesData.EnsureCatalogAsync(ct);
+        await servicesConfig.EnsureCatalogAsync(ct);
         var counts = await categoryCounts.ActiveProvidersByCategoryAsync(ct);
         var categories = await db.Categories.AsNoTracking().ToDictionaryAsync(c => c.Id, ct);
         var byCategory = categories.Values.Where(c => c.ParentId is not null && counts.ContainsKey(c.Id))

@@ -1,7 +1,3 @@
-using BeninConnect.Modules.Communities.Contracts;
-using BeninConnect.Modules.Feed.Contracts;
-using BeninConnect.Modules.Identity.Contracts;
-using BeninConnect.Modules.Moderation.Contracts;
 using BeninConnect.Modules.Moderation.Domain;
 using BeninConnect.Shared.Application;
 using BeninConnect.Shared.Domain;
@@ -17,14 +13,14 @@ public interface IModerationDb : IModuleDb
 public sealed record ReportCreatedDto(Guid Id);
 
 /// <summary>Signalement par un membre (publication, commentaire, membre ou communauté).</summary>
-public sealed record CreateReportCommand(ReportTarget TargetType, Guid TargetId, ReportReason Reason, string? Details) : ICommand<ReportCreatedDto>;
+public sealed record CreateReportCommand(ReportTargetType TargetType, Guid TargetId, ReportReason Reason, string? Details) : ICommand<ReportCreatedDto>;
 
-public sealed class ReportHandlers(IModerationDb db, IFeedModule feed, IIdentityModule identity, ICommunitiesModule communities, ICurrentUser me, TimeProvider clock)
+public sealed class ReportHandlers(IModerationDb db, ReportTargets targets, ICurrentUser me, TimeProvider clock)
     : IRequestHandler<CreateReportCommand, ReportCreatedDto>
 {
     public async Task<ReportCreatedDto> Handle(CreateReportCommand request, CancellationToken ct)
     {
-        var ownerId = await OwnerAsync(request.TargetType, request.TargetId, ct);
+        var ownerId = await targets.For(request.TargetType).OwnerAsync(request.TargetId, ct);
         if (ownerId is null)
         {
             throw new NotFoundException("Contenu");
@@ -46,13 +42,4 @@ public sealed class ReportHandlers(IModerationDb db, IFeedModule feed, IIdentity
         await db.SaveChangesAsync(ct);
         return new ReportCreatedDto(report.Id);
     }
-
-    /// <summary>Auteur ou propriétaire de la cible (null : cible introuvable), via le contrat du module concerné.</summary>
-    private async Task<Guid?> OwnerAsync(ReportTarget target, Guid id, CancellationToken ct) => target switch
-    {
-        ReportTarget.Post => (await feed.GetPostPreviewsAsync([id], ct)).GetValueOrDefault(id)?.AuthorId,
-        ReportTarget.Comment => (await feed.GetCommentPreviewsAsync([id], ct)).GetValueOrDefault(id)?.AuthorId,
-        ReportTarget.User => await identity.ExistsAsync(id, ct) ? id : null,
-        _ => (await communities.GetInfosAsync([id], ct)).GetValueOrDefault(id)?.OwnerId
-    };
 }

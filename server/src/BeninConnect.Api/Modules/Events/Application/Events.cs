@@ -124,12 +124,12 @@ public sealed class GetEventCitiesHandler(IEventsDb db) : IRequestHandler<GetEve
         await db.Events.AsNoTracking().Select(e => e.City).Distinct().OrderBy(c => c).ToListAsync(ct);
 }
 
-public sealed class CreateEventHandler(IEventsDb db, ICommunitiesModule communities, ICurrentUser me, TimeProvider clock) : IRequestHandler<CreateEventCommand, EventDto>
+public sealed class CreateEventHandler(IEventsDb db, ICommunityDirectory communityDirectory, ICurrentUser me, TimeProvider clock) : IRequestHandler<CreateEventCommand, EventDto>
 {
     public async Task<EventDto> Handle(CreateEventCommand request, CancellationToken ct)
     {
         if (request.CommunityId is { } communityId
-            && !await communities.IsMemberAsync(communityId, me.Id, ct))
+            && !await communityDirectory.IsMemberAsync(communityId, me.Id, ct))
         {
             throw new ForbiddenException("Rejoignez la communauté pour y organiser un événement.");
         }

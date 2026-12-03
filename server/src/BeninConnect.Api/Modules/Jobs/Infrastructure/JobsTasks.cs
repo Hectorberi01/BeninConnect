@@ -14,8 +14,8 @@ public sealed class JobsImportTask(IServiceScopeFactory scopes, JobsOptions opti
         IReadOnlyList<JobSource> sources;
         using (var scope = scopes.CreateScope())
         {
-            var importer = scope.ServiceProvider.GetRequiredService<JobImporter>();
-            sources = run.Manual ? await importer.EnabledSourcesAsync(ct) : await importer.DueSourcesAsync(ct);
+            var configs = scope.ServiceProvider.GetRequiredService<JobSourceConfigs>();
+            sources = run.Manual ? await configs.EnabledSourcesAsync(ct) : await configs.DueSourcesAsync(ct);
         }
 
         if (sources.Count == 0)

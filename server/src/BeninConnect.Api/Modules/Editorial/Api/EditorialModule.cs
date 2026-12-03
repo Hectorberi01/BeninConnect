@@ -30,7 +30,9 @@ public sealed class EditorialModule : IModule
         services.AddModuleDbContext<EditorialDbContext>(builder.Configuration, Name, EditorialDbContext.SchemaName);
         services.AddScoped<IEditorialDb>(sp => sp.GetRequiredService<EditorialDbContext>());
         services.AddModuleHandlers("BeninConnect.Modules.Editorial");
-        services.AddScoped<AdminEditorialSupport>();
+        services.AddScoped<EditorialSteps>();
+        services.AddScoped<CandidateChanges>();
+        services.AddScoped<CandidateViews>();
 
         var settings = builder.Configuration.GetSection(EditorialSettings.Section).Get<EditorialSettings>() ?? new EditorialSettings();
         // Environnement de revue Apple / Google : jamais de tâches automatiques ni d'appels au LLM

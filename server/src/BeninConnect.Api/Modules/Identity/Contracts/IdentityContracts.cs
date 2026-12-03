@@ -14,7 +14,8 @@ public sealed record MemberStats(int Total, int Verified, int Suspended, IReadOn
 public sealed record MemberExportRow(
     Guid Id, string FirstName, string LastName, string Email, string Country, string City, DateTimeOffset JoinedAt, bool IsEmailVerified, bool IsSuspended);
 
-public interface IIdentityModule
+/// <summary>Annuaire des membres : existence, profils, noms.</summary>
+public interface IMemberDirectory
 {
     Task<bool> ExistsAsync(Guid userId, CancellationToken ct);
 
@@ -23,6 +24,36 @@ public interface IIdentityModule
     /// <summary>Prénom + nom ; les membres absents ne figurent pas dans le résultat.</summary>
     Task<IReadOnlyDictionary<Guid, string>> GetNamesAsync(IEnumerable<Guid> ids, CancellationToken ct);
 
+    /// <summary>Membres vus par « viewerId » (null : visiteur anonyme) : email masqué, confidentialité appliquée.</summary>
+    Task<IReadOnlyDictionary<Guid, UserDto>> GetUsersForViewerAsync(Guid? viewerId, IEnumerable<Guid> ids, CancellationToken ct);
+
+    /// <summary>Membres actifs (email vérifié, non suspendus, hors compte officiel), par identifiant croissant après « after ».</summary>
+    Task<IReadOnlyList<Guid>> GetActiveMemberIdsAsync(Guid? after, int take, CancellationToken ct);
+}
+
+/// <summary>Relations entre membres : blocages, messages acceptés.</summary>
+public interface IMemberRelations
+{
+    /// <summary>Membres que userId a bloqués ou qui l'ont bloqué : contenus et messages masqués dans les deux sens.</summary>
+    Task<IReadOnlySet<Guid>> GetBlockedRelationsAsync(Guid userId, CancellationToken ct);
+
+    /// <summary>Réglage « Autoriser les messages » : false, aucune nouvelle discussion.</summary>
+    Task<bool> AcceptsNewMessagesAsync(Guid userId, CancellationToken ct);
+}
+
+/// <summary>Compte officiel BéninConnect (publications éditoriales, support).</summary>
+public interface IOfficialAccount
+{
+    /// <summary>Compte officiel existant (le plus ancien), sinon créé avec les valeurs par défaut. Sert aussi au support.</summary>
+    Task<Guid> GetOfficialAccountAsync(CancellationToken ct);
+
+    /// <summary>Compte officiel (publications éditoriales) : créé s'il n'existe pas, renvoie son identifiant.</summary>
+    Task<Guid> EnsureOfficialAccountAsync(string name, string email, string bio, CancellationToken ct);
+}
+
+/// <summary>Console : suspension, statistiques, export des membres.</summary>
+public interface IMemberAdministration
+{
     /// <summary>Suspension décidée par la modération ; retourne le nom du membre.</summary>
     Task<string> SuspendAsync(Guid userId, string reason, CancellationToken ct);
 
@@ -31,25 +62,11 @@ public interface IIdentityModule
     Task<IReadOnlyList<DateTimeOffset>> GetJoinDatesAsync(DateTimeOffset since, CancellationToken ct);
 
     Task<IReadOnlyList<MemberExportRow>> GetExportRowsAsync(CancellationToken ct);
+}
 
-    /// <summary>Membres que userId a bloqués ou qui l'ont bloqué : contenus et messages masqués dans les deux sens.</summary>
-    Task<IReadOnlySet<Guid>> GetBlockedRelationsAsync(Guid userId, CancellationToken ct);
-
-    /// <summary>Compte officiel (publications éditoriales) : créé s'il n'existe pas, renvoie son identifiant.</summary>
-    Task<Guid> EnsureOfficialAccountAsync(string name, string email, string bio, CancellationToken ct);
-
-    /// <summary>Membres vus par « viewerId » (null : visiteur anonyme) : email masqué, confidentialité appliquée.</summary>
-    Task<IReadOnlyDictionary<Guid, UserDto>> GetUsersForViewerAsync(Guid? viewerId, IEnumerable<Guid> ids, CancellationToken ct);
-
-    /// <summary>Réglage « Autoriser les messages » : false, aucune nouvelle discussion.</summary>
-    Task<bool> AcceptsNewMessagesAsync(Guid userId, CancellationToken ct);
-
-    /// <summary>Compte officiel existant (le plus ancien), sinon créé avec les valeurs par défaut. Sert aussi au support.</summary>
-    Task<Guid> GetOfficialAccountAsync(CancellationToken ct);
-
-    /// <summary>Membres actifs (email vérifié, non suspendus, hors compte officiel), par identifiant croissant après « after ».</summary>
-    Task<IReadOnlyList<Guid>> GetActiveMemberIdsAsync(Guid? after, int take, CancellationToken ct);
-
+/// <summary>Emails envoyés aux membres par les autres modules.</summary>
+public interface IMemberEmails
+{
     /// <summary>Email en texte brut à un membre vérifié et non suspendu ; false sinon (aucun envoi).</summary>
     Task<bool> SendEmailAsync(Guid userId, string subject, string textBody, CancellationToken ct);
 }

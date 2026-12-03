@@ -28,7 +28,9 @@ public sealed class JobsModule : IModule
         services.AddModuleDbContext<JobsDbContext>(builder.Configuration, Name, JobsDbContext.SchemaName);
         services.AddScoped<IJobsDb>(sp => sp.GetRequiredService<JobsDbContext>());
         services.AddModuleHandlers("BeninConnect.Modules.Jobs");
-        services.AddScoped<AdminJobSupport>();
+        services.AddScoped<JobOfferDecisions>();
+        services.AddScoped<AdminJobOfferViews>();
+        services.AddScoped<AdminJobSourceViews>();
         services.AddScoped<JobsAdminOverview>();
         services.AddScoped<MemberJobSupport>();
         services.AddScoped<IMemberReferences, JobsMemberReferences>();
@@ -58,6 +60,10 @@ public sealed class JobsModule : IModule
         services.AddScoped<IJobOfferSource, AdzunaSource>();
         services.AddScoped<IJobOfferSource, RemotiveSource>();
         services.AddScoped<JobImporter>();
+        services.AddScoped<JobSourceConfigs>();
+        services.AddScoped<JobOfferPages>();
+        services.AddScoped<JobDuplicates>();
+        services.AddScoped<JobExpiry>();
         services.AddKeyedScoped<IScheduledTask, JobsImportTask>(JobsTasks.Import);
         services.AddScoped<JobsModuleService>();
         services.AddScoped<IJobsModule>(sp => sp.GetRequiredService<JobsModuleService>());

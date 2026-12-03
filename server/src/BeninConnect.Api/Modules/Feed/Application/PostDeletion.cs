@@ -46,7 +46,7 @@ public sealed record UpdatePostCommand(
             .Concat(PostRules.Images(Images));
 }
 
-public sealed class UpdatePostHandler(IFeedDb db, IEventBus bus, IIdentityModule identity, ICurrentUser me, TimeProvider clock) : IRequestHandler<UpdatePostCommand, PostDto>
+public sealed class UpdatePostHandler(IFeedDb db, IEventBus bus, IMemberDirectory memberDirectory, IMemberRelations memberRelations, ICurrentUser me, TimeProvider clock) : IRequestHandler<UpdatePostCommand, PostDto>
 {
     public async Task<PostDto> Handle(UpdatePostCommand request, CancellationToken ct)
     {
@@ -61,8 +61,8 @@ public sealed class UpdatePostHandler(IFeedDb db, IEventBus bus, IIdentityModule
         var mentions = SocialText.Mentions(request.Mentions, me.Id);
         if (mentions.Count > 0)
         {
-            var names = await identity.GetNamesAsync(mentions, ct);
-            var blocked = await identity.GetBlockedRelationsAsync(me.Id, ct);
+            var names = await memberDirectory.GetNamesAsync(mentions, ct);
+            var blocked = await memberRelations.GetBlockedRelationsAsync(me.Id, ct);
             mentions = mentions.Where(id => names.ContainsKey(id) && !blocked.Contains(id)).ToList();
         }
 

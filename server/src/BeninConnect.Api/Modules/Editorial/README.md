@@ -19,8 +19,8 @@ Sources RSS/Atom ─▶ Collected ─▶ (Claude) ─▶ Drafted ─▶ validati
 | Infrastructure | `EditorialDbContext` (schéma `editorial`), `XmlFeedReader` (RSS / Atom, sans DTD), `ClaudeLlmClient`, `EditorialWorker` |
 | Api | `/api/admin/editorial/*`, permission `EditorialManage` (Super admin, Admin, Modérateur) |
 
-Publication : contrat `IFeedModule.PublishAsAsync` (auteur = compte officiel, communauté sans adhésion, pas de notification de masse).
-Compte officiel : `IIdentityModule.EnsureOfficialAccountAsync` (créé au premier besoin, connexion et messages refusés).
+Publication : contrat `IFeedPublishing.PublishAsAsync` (auteur = compte officiel, communauté sans adhésion, pas de notification de masse).
+Compte officiel : `IOfficialAccount.EnsureOfficialAccountAsync` (créé au premier besoin, connexion et messages refusés).
 
 ## Réglages (`Editorial__*`)
 

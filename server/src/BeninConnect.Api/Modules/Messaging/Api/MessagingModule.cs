@@ -36,10 +36,15 @@ public sealed class MessagingModule : IModule
         services.AddScoped<IMessagingDb>(sp => sp.GetRequiredService<MessagingDbContext>());
         services.AddModuleHandlers("BeninConnect.Modules.Messaging");
         services.AddScoped<MessageViews>();
+        services.AddScoped<ConversationSummaries>();
         services.AddScoped<OfficialConversations>();
         services.AddScoped<SupportThreadReader>();
-        services.AddScoped<ConversationSupport>();
-        services.AddScoped<SupportInbox>();
+        services.AddScoped<ConversationStore>();
+        services.AddScoped<ConversationBroadcaster>();
+        services.AddScoped<MessageEditor>();
+        services.AddScoped<BlockCheck>();
+        services.AddScoped<SupportConversations>();
+        services.AddScoped<OfficialMessages>();
         services.AddScoped<MessageEncryptionSupport>();
         services.AddScoped<IMemberReferences, MessagingMemberReferences>();
         services.AddScoped<DirectMessages>();
@@ -98,16 +103,10 @@ public sealed class MessagingModule : IModule
                 s.Send(new GetAttachmentLinkQuery(messageId), ct))
             .WithTags("Messagerie")
             .RequireAuthorization();
-        app.MapGet("/api/messages/{messageId:guid}/attachment", async (Guid messageId, Guid? u, long? exp, string? sig, IAttachmentLinks links,
-                ICurrentUser me, ISender s, HttpContext http, CancellationToken ct) =>
+        app.MapGet("/api/messages/{messageId:guid}/attachment", async (Guid messageId, Guid? u, long? exp, string? sig, ISender s, HttpContext http,
+                CancellationToken ct) =>
             {
-                Guid? user = sig is null ? (me.IsAuthenticated ? me.Id : null) : links.Verify(messageId, u, exp, sig);
-                if (user is null)
-                {
-                    return Results.Unauthorized();
-                }
-
-                var file = await s.Send(new GetAttachmentQuery(messageId, user.Value), ct);
+                var file = await s.Send(new GetAttachmentQuery(messageId, u, exp, sig), ct);
                 http.Response.Headers.CacheControl = "private, max-age=600";
                 http.Response.Headers.ContentDisposition = new System.Net.Mime.ContentDisposition { Inline = true, FileName = file.FileName }.ToString();
                 return Results.Stream(file.Content, file.ContentType, enableRangeProcessing: file.Content.CanSeek);

@@ -46,6 +46,11 @@ public sealed partial class ArchitectureTests
 
     private static bool IsGenerated(Type t) => t.Name.Contains('<');
 
+    /// <summary>Contrat public d'un module : interface déclarée dans Modules/X/Contracts.</summary>
+    private static bool IsModuleContract(Type t) =>
+        t.IsInterface && t.Namespace?.StartsWith("BeninConnect.Modules.", StringComparison.Ordinal) == true
+                      && t.Namespace.EndsWith(".Contracts", StringComparison.Ordinal);
+
     private static IEnumerable<Type> Flatten(Type t)
     {
         yield return t;
@@ -168,10 +173,31 @@ public sealed partial class ArchitectureTests
     {
         var found = ApiTypes
             .Where(t => t.IsClass && LayerOf(t) == "Infrastructure"
-                        && t.GetInterfaces().Any(i => i.Namespace?.EndsWith(".Contracts", StringComparison.Ordinal) == true && i.Name.EndsWith("Module", StringComparison.Ordinal)))
+                        && t.GetInterfaces().Any(IsModuleContract))
             .Where(t => t.GetConstructors().SelectMany(c => c.GetParameters()).Any(p => p.ParameterType == typeof(IEventBus) || p.ParameterType == typeof(ISender)))
             .Select(NameOf);
         AssertBaseline(found, [], "Cas d'usage dans une implémentation de contrat (Infrastructure)");
+    }
+
+    /// <summary>ISP : un contrat de module expose 6 opérations au plus ; au-delà, le découper par rôle (IMemberDirectory, IFeedModeration…).</summary>
+    [Fact]
+    public void Module_contracts_have_at_most_six_operations()
+    {
+        const int Max = 6;
+        var found = ApiTypes.Where(IsModuleContract).Where(t => t.GetMethods().Length > Max).Select(t => $"{NameOf(t)} ({t.GetMethods().Length})");
+        AssertBaseline(found, [], "Contrat de module trop large");
+    }
+
+    /// <summary>Api traduit HTTP en requêtes : aucun contrat de module appelé directement depuis un endpoint.</summary>
+    [Fact]
+    public void Api_does_not_call_module_contracts()
+    {
+        var found = ApiTypes.Where(t => LayerOf(t) == "Api")
+            .Where(t => t.GetMethods(Declared).SelectMany(m => m.GetParameters())
+                .Concat(t.GetConstructors(Declared).SelectMany(c => c.GetParameters()))
+                .Any(p => IsModuleContract(p.ParameterType)))
+            .Select(t => NameOf(Owner(t)));
+        AssertBaseline(found, [], "Contrat de module appelé depuis Api");
     }
 
     /// <summary>Un DbContext n'implémente que son port IXxxDb : les autres contrats passent par un service du module.</summary>

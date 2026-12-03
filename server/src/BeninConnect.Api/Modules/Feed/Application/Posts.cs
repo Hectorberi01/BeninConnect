@@ -115,14 +115,14 @@ public sealed record AddCommentCommand(Guid PostId, string Content, Guid? Parent
 }
 
 /// <summary>Publications visibles : publiques, celles des communautés dont on est membre, et les siennes ; jamais celles d'un membre bloqué.</summary>
-public sealed class PostAccess(IFeedDb db, ICommunitiesModule communities, IIdentityModule identity, ICurrentUser me)
+public sealed class PostAccess(IFeedDb db, ICommunityDirectory communityDirectory, IMemberRelations memberRelations, ICurrentUser me)
 {
     /// <summary>Auteurs masqués pour le membre connecté (blocage dans un sens ou dans l'autre).</summary>
-    public async Task<List<Guid>> BlockedAuthorsAsync(CancellationToken ct) => [.. await identity.GetBlockedRelationsAsync(me.Id, ct)];
+    public async Task<List<Guid>> BlockedAuthorsAsync(CancellationToken ct) => [.. await memberRelations.GetBlockedRelationsAsync(me.Id, ct)];
 
     public async Task<IQueryable<Post>> VisibleAsync(IQueryable<Post> posts, CancellationToken ct)
     {
-        var memberOf = await communities.GetCommunityIdsOfMemberAsync(me.Id, ct);
+        var memberOf = await communityDirectory.GetCommunityIdsOfMemberAsync(me.Id, ct);
         var blocked = await BlockedAuthorsAsync(ct);
         var id = me.Id;
         return posts.Where(p => !p.IsHidden && !blocked.Contains(p.AuthorId) && (
@@ -207,23 +207,23 @@ public sealed class GetCommentsHandler(IFeedDb db, PostAccess access) : IRequest
     }
 }
 
-public sealed class CreatePostHandler(IFeedDb db, ICommunitiesModule communities, ICurrentUser me, TimeProvider clock, PostCommandSupport support) : IRequestHandler<CreatePostCommand, PostDto>
+public sealed class CreatePostHandler(IFeedDb db, ICommunityDirectory communityDirectory, ICurrentUser me, TimeProvider clock, PostMentions postMentions) : IRequestHandler<CreatePostCommand, PostDto>
 {
     public async Task<PostDto> Handle(CreatePostCommand request, CancellationToken ct)
     {
         if (request.CommunityId is { } communityId)
         {
-            if (!await communities.IsMemberAsync(communityId, me.Id, ct))
+            if (!await communityDirectory.IsMemberAsync(communityId, me.Id, ct))
             {
                 throw new ForbiddenException("Rejoignez la communauté pour y publier.");
             }
         }
 
         var post = Post.Create(Guid.NewGuid(), me.Id, request.CommunityId, request.Content, request.ImagePath, request.Visibility, clock.GetUtcNow(),
-            string.IsNullOrWhiteSpace(request.VideoPath) ? null : request.VideoPath, request.Images, await support.ValidMentionsAsync(request.Mentions, ct));
+            string.IsNullOrWhiteSpace(request.VideoPath) ? null : request.VideoPath, request.Images, await postMentions.ValidMentionsAsync(request.Mentions, ct));
         db.Posts.Add(post);
         await db.SaveChangesAsync(ct);
-        await support.AnnounceMentionsAsync(post.Id, post.MentionIds, post.Content, inComment: false, ct);
+        await postMentions.AnnounceMentionsAsync(post.Id, post.MentionIds, post.Content, inComment: false, ct);
         return post.ToDto();
     }
 }
@@ -265,11 +265,11 @@ public sealed class GetSavedPostIdsHandler(IFeedDb db, ICurrentUser me) : IReque
         await db.SavedPosts.AsNoTracking().Where(s => s.UserId == me.Id).Select(s => s.PostId).ToListAsync(ct);
 }
 
-public sealed class PinPostHandler(IFeedDb db, ICurrentUser me, TimeProvider clock, PostCommandSupport support) : IRequestHandler<PinPostCommand, PostDto>
+public sealed class PinPostHandler(IFeedDb db, ICurrentUser me, TimeProvider clock, OwnPosts ownPosts) : IRequestHandler<PinPostCommand, PostDto>
 {
     public async Task<PostDto> Handle(PinPostCommand request, CancellationToken ct)
     {
-        var post = await support.OwnPostAsync(request.PostId, "épingler", ct);
+        var post = await ownPosts.OwnPostAsync(request.PostId, "épingler", ct);
         if (request.Pinned && post.PinnedAt is null
             && await db.Posts.CountAsync(p => p.AuthorId == me.Id && p.PinnedAt != null, ct) >= Post.MaxPinned)
         {
@@ -290,11 +290,11 @@ public sealed class PinPostHandler(IFeedDb db, ICurrentUser me, TimeProvider clo
     }
 }
 
-public sealed class PinCommentHandler(IFeedDb db, PostCommandSupport support) : IRequestHandler<PinCommentCommand, PostDto>
+public sealed class PinCommentHandler(IFeedDb db, OwnPosts ownPosts) : IRequestHandler<PinCommentCommand, PostDto>
 {
     public async Task<PostDto> Handle(PinCommentCommand request, CancellationToken ct)
     {
-        var post = await support.OwnPostAsync(request.PostId, "épingler un commentaire de", ct);
+        var post = await ownPosts.OwnPostAsync(request.PostId, "épingler un commentaire de", ct);
         if (request.CommentId is { } id && !await db.Comments.AnyAsync(c => c.Id == id && c.PostId == post.Id, ct))
         {
             throw new NotFoundException("Commentaire");
@@ -334,7 +334,7 @@ public sealed class SharePostHandler(IFeedDb db, PostAccess access) : IRequestHa
     }
 }
 
-public sealed class AddCommentHandler(IFeedDb db, PostAccess access, IEventBus bus, ICurrentUser me, TimeProvider clock, PostCommandSupport support) : IRequestHandler<AddCommentCommand, CommentDto>
+public sealed class AddCommentHandler(IFeedDb db, PostAccess access, IEventBus bus, ICurrentUser me, TimeProvider clock, PostMentions postMentions) : IRequestHandler<AddCommentCommand, CommentDto>
 {
     public async Task<CommentDto> Handle(AddCommentCommand request, CancellationToken ct)
     {
@@ -351,7 +351,7 @@ public sealed class AddCommentHandler(IFeedDb db, PostAccess access, IEventBus b
             }
         }
 
-        var comment = post.AddComment(Guid.NewGuid(), me.Id, request.Content, clock.GetUtcNow(), parent?.Id, await support.ValidMentionsAsync(request.Mentions, ct));
+        var comment = post.AddComment(Guid.NewGuid(), me.Id, request.Content, clock.GetUtcNow(), parent?.Id, await postMentions.ValidMentionsAsync(request.Mentions, ct));
         db.Comments.Add(comment);
         await db.SaveChangesAsync(ct);
         await db.AdjustCountersAsync(post.Id, 1, 0, ct);
@@ -368,7 +368,7 @@ public sealed class AddCommentHandler(IFeedDb db, PostAccess access, IEventBus b
         }
 
         // Déjà prévenus par le commentaire ou la réponse : pas de seconde notification
-        await support.AnnounceMentionsAsync(post.Id, comment.MentionIds, comment.Content, inComment: true, ct,
+        await postMentions.AnnounceMentionsAsync(post.Id, comment.MentionIds, comment.Content, inComment: true, ct,
             new[] { post.AuthorId, parent?.AuthorId ?? Guid.Empty });
         return comment.ToDto();
     }
@@ -396,7 +396,8 @@ public sealed class ReactToCommentHandler(IFeedDb db, PostAccess access, IEventB
 }
 
 /// <summary>Outils communs aux handlers de ce cas d'usage.</summary>
-public sealed class PostCommandSupport(IFeedDb db, IIdentityModule identity, IEventBus bus, ICurrentUser me)
+/// <summary>Mentions d'une publication ou d'un commentaire : membres valides, annonce aux nouveaux mentionnés.</summary>
+public sealed class PostMentions(IMemberDirectory memberDirectory, IMemberRelations memberRelations, IEventBus bus, ICurrentUser me)
 {
     /// <summary>Membres existants, ni soi-même ni bloqués (dans un sens ou dans l'autre).</summary>
     public async Task<List<Guid>> ValidMentionsAsync(IReadOnlyList<Guid>? ids, CancellationToken ct)
@@ -407,8 +408,8 @@ public sealed class PostCommandSupport(IFeedDb db, IIdentityModule identity, IEv
             return wanted;
         }
 
-        var existing = await identity.GetNamesAsync(wanted, ct);
-        var blocked = await identity.GetBlockedRelationsAsync(me.Id, ct);
+        var existing = await memberDirectory.GetNamesAsync(wanted, ct);
+        var blocked = await memberRelations.GetBlockedRelationsAsync(me.Id, ct);
         return wanted.Where(id => existing.ContainsKey(id) && !blocked.Contains(id)).ToList();
     }
 
@@ -420,7 +421,11 @@ public sealed class PostCommandSupport(IFeedDb db, IIdentityModule identity, IEv
             await bus.PublishAsync(new MembersMentioned(postId, me.Id, fresh, Text.Excerpt(text), inComment), ct);
         }
     }
+}
 
+/// <summary>Publication du membre connecté (403 sinon).</summary>
+public sealed class OwnPosts(IFeedDb db, ICurrentUser me)
+{
     public async Task<Post> OwnPostAsync(Guid id, string action, CancellationToken ct)
     {
         var post = await db.Posts.Include(p => p.Likes).FirstOrDefaultAsync(p => p.Id == id, ct) ?? throw new NotFoundException("Publication");

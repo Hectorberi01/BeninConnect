@@ -9,8 +9,16 @@ public sealed class ServicesMediaReferences(IServicesDb db) : IMediaReferences
 {
     public async Task<IReadOnlyCollection<string>> ImagePathsAsync(CancellationToken ct)
     {
-        var photos = await db.Providers.AsNoTracking().Where(p => p.PhotoPath != null).Select(p => p.PhotoPath!).ToListAsync(ct);
-        var images = await db.Offerings.AsNoTracking().Select(o => o.Images).ToListAsync(ct);
+        var photos = await db.Providers
+            .AsNoTracking()
+            .Where(p => p.PhotoPath != null)
+            .Select(p => p.PhotoPath!)
+            .ToListAsync(ct);
+        
+        var images = await db.Offerings
+            .AsNoTracking()
+            .Select(o => o.Images)
+            .ToListAsync(ct);
         return photos.Concat(images.SelectMany(i => i)).ToList();
     }
 }

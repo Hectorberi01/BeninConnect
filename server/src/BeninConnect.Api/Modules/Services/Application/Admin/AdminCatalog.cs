@@ -10,21 +10,21 @@ namespace BeninConnect.Modules.Services.Application;
 
 // Console des services : catégories et réglages.
 
-public sealed class GetAdminCategoriesHandler(IServicesDb db, ServicesData servicesData, CategoryCounts categoryCounts) : IRequestHandler<GetAdminCategoriesQuery, IReadOnlyList<CategoryDto>>
+public sealed class GetAdminCategoriesHandler(IServicesDb db, ServicesConfiguration servicesConfig, CategoryCounts categoryCounts) : IRequestHandler<GetAdminCategoriesQuery, IReadOnlyList<CategoryDto>>
 {
     public async Task<IReadOnlyList<CategoryDto>> Handle(GetAdminCategoriesQuery request, CancellationToken ct)
     {
-        await servicesData.EnsureCatalogAsync(ct);
+        await servicesConfig.EnsureCatalogAsync(ct);
         var categories = await db.Categories.AsNoTracking().OrderBy(c => c.SortOrder).ThenBy(c => c.Name).ToListAsync(ct);
         return ServiceCatalogQueries.Tree(categories, await categoryCounts.ActiveProvidersByCategoryAsync(ct));
     }
 }
 
-public sealed class SaveCategoryHandler(IServicesDb db, IAdminSession admin, ServicesData servicesData, CategoryCounts categoryCounts) : IRequestHandler<SaveCategoryCommand, CategoryDto>
+public sealed class SaveCategoryHandler(IServicesDb db, IAdminSession admin, ServicesConfiguration servicesConfig, CategoryCounts categoryCounts) : IRequestHandler<SaveCategoryCommand, CategoryDto>
 {
     public async Task<CategoryDto> Handle(SaveCategoryCommand request, CancellationToken ct)
     {
-        await servicesData.EnsureCatalogAsync(ct);
+        await servicesConfig.EnsureCatalogAsync(ct);
         ServiceCategory? parent = null;
         if (request.ParentId is { } parentId)
         {
@@ -72,11 +72,11 @@ public sealed class SaveCategoryHandler(IServicesDb db, IAdminSession admin, Ser
     }
 }
 
-public sealed class UpdateServicesSettingsHandler(IServicesDb db, IAdminSession admin, ServicesData servicesData) : IRequestHandler<UpdateServicesSettingsCommand, ServicesSettingsDto>
+public sealed class UpdateServicesSettingsHandler(IServicesDb db, IAdminSession admin, ServicesConfiguration servicesConfig) : IRequestHandler<UpdateServicesSettingsCommand, ServicesSettingsDto>
 {
     public async Task<ServicesSettingsDto> Handle(UpdateServicesSettingsCommand request, CancellationToken ct)
     {
-        await servicesData.EnsureCatalogAsync(ct);
+        await servicesConfig.EnsureCatalogAsync(ct);
         var settings = await db.Settings.FirstAsync(ct);
         settings.Update(request.AlertKeywords ?? [], request.ReportThreshold, request.DailyRequestLimit);
         await db.SaveChangesAsync(ct);

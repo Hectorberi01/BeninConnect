@@ -13,7 +13,7 @@ namespace BeninConnect.Modules.Communities.Api;
 public static class CommunitySharePage
 {
     public static void Map(IEndpointRouteBuilder app) =>
-        app.MapGet("/community/{id:guid}", async (Guid id, ISender sender, IMediaModule media, ShareSettings share, CancellationToken ct) =>
+        app.MapGet("/community/{id:guid}", async (Guid id, ISender sender, ShareSettings share, CancellationToken ct) =>
             {
                 var e = HtmlEncoder.Default;
                 var site = share.SiteUrl.TrimEnd('/');
@@ -26,9 +26,7 @@ public static class CommunitySharePage
                         false), "text/html; charset=utf-8", statusCode: StatusCodes.Status404NotFound);
                 }
 
-                var image = community.CoverImage is { } path && path.StartsWith("uploads/", StringComparison.Ordinal)
-                    ? media.PublicUrl(path) ?? $"{share.ApiUrl.TrimEnd('/')}/{path}"
-                    : null;
+                var image = community.CoverImageUrl;
                 var members = community.MemberCount;
                 var place = string.Join(", ", new[] { community.City, community.Country }.Where(x => !string.IsNullOrWhiteSpace(x)));
                 var privacy = community.IsPrivate

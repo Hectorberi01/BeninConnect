@@ -28,7 +28,7 @@ public sealed class GetAdminProvidersHandler(IServicesDb db, AdminServicesReader
         };
         if (Text.Like(request.Q) is { } q)
         {
-            var pattern = ServicesData.EscapeLike(q);
+            var pattern = SearchText.EscapeLike(q);
             query = query.Where(p => EF.Functions.ILike(p.DisplayName, pattern, "\\") || EF.Functions.ILike(p.City, pattern, "\\"));
         }
 
@@ -42,62 +42,62 @@ public sealed class GetAdminProvidersHandler(IServicesDb db, AdminServicesReader
     }
 }
 
-public sealed class GetAdminProviderHandler(ServicesModeration moderation, AdminServicesReader reader) : IRequestHandler<GetAdminProviderQuery, AdminProviderDetailDto>
+public sealed class GetAdminProviderHandler(AdminProviderStore providerStore, AdminServicesReader reader) : IRequestHandler<GetAdminProviderQuery, AdminProviderDetailDto>
 {
     public async Task<AdminProviderDetailDto> Handle(GetAdminProviderQuery request, CancellationToken ct) =>
-        await reader.DetailAsync(await moderation.ProviderAsync(request.Id, ct), ct);
+        await reader.DetailAsync(await providerStore.ProviderAsync(request.Id, ct), ct);
 }
 
-public sealed class ApproveProviderHandler(TimeProvider clock, ServicesModeration moderation, ServicesData servicesData) : IRequestHandler<ApproveProviderCommand, AdminProviderDetailDto>
+public sealed class ApproveProviderHandler(TimeProvider clock, ProviderDecisions providerDecisions, ServicesNotifier servicesNotifier) : IRequestHandler<ApproveProviderCommand, AdminProviderDetailDto>
 {
     public Task<AdminProviderDetailDto> Handle(ApproveProviderCommand request, CancellationToken ct) =>
-        moderation.DecideProviderAsync(request.Id, p => p.Approve(clock.GetUtcNow()), "Profil prestataire validé", p =>
-            servicesData.NotifyAsync(p.UserId, "Votre profil prestataire est en ligne",
+        providerDecisions.DecideProviderAsync(request.Id, p => p.Approve(clock.GetUtcNow()), "Profil prestataire validé", p =>
+            servicesNotifier.NotifyAsync(p.UserId, "Votre profil prestataire est en ligne",
                 "Les membres peuvent maintenant vous trouver et vous contacter.", null, ct), ct);
 }
 
-public sealed class RejectProviderHandler(ServicesModeration moderation, ServicesData servicesData) : IRequestHandler<RejectProviderCommand, AdminProviderDetailDto>
+public sealed class RejectProviderHandler(ProviderDecisions providerDecisions, ServicesNotifier servicesNotifier) : IRequestHandler<RejectProviderCommand, AdminProviderDetailDto>
 {
     public Task<AdminProviderDetailDto> Handle(RejectProviderCommand request, CancellationToken ct) =>
-        moderation.DecideProviderAsync(request.Id, p => p.Reject(request.Reason), $"Profil prestataire refusé : {request.Reason}", p =>
-            servicesData.NotifyAsync(p.UserId, "Votre profil prestataire doit être corrigé", request.Reason, null, ct), ct);
+        providerDecisions.DecideProviderAsync(request.Id, p => p.Reject(request.Reason), $"Profil prestataire refusé : {request.Reason}", p =>
+            servicesNotifier.NotifyAsync(p.UserId, "Votre profil prestataire doit être corrigé", request.Reason, null, ct), ct);
 }
 
-public sealed class SuspendProviderHandler(ServicesModeration moderation, ServicesData servicesData) : IRequestHandler<SuspendProviderCommand, AdminProviderDetailDto>
+public sealed class SuspendProviderHandler(ProviderDecisions providerDecisions, ServicesNotifier servicesNotifier) : IRequestHandler<SuspendProviderCommand, AdminProviderDetailDto>
 {
     public Task<AdminProviderDetailDto> Handle(SuspendProviderCommand request, CancellationToken ct) =>
-        moderation.DecideProviderAsync(request.Id, p => p.Suspend(request.Reason), $"Prestataire suspendu : {request.Reason}", p =>
-            servicesData.NotifyAsync(p.UserId, "Votre profil prestataire est suspendu", request.Reason, null, ct), ct);
+        providerDecisions.DecideProviderAsync(request.Id, p => p.Suspend(request.Reason), $"Prestataire suspendu : {request.Reason}", p =>
+            servicesNotifier.NotifyAsync(p.UserId, "Votre profil prestataire est suspendu", request.Reason, null, ct), ct);
 }
 
-public sealed class ReinstateProviderHandler(ServicesModeration moderation) : IRequestHandler<ReinstateProviderCommand, AdminProviderDetailDto>
+public sealed class ReinstateProviderHandler(ProviderDecisions providerDecisions) : IRequestHandler<ReinstateProviderCommand, AdminProviderDetailDto>
 {
     public Task<AdminProviderDetailDto> Handle(ReinstateProviderCommand request, CancellationToken ct) =>
-        moderation.DecideProviderAsync(request.Id, p => p.Reinstate(), "Prestataire rétabli", _ => Task.CompletedTask, ct);
+        providerDecisions.DecideProviderAsync(request.Id, p => p.Reinstate(), "Prestataire rétabli", _ => Task.CompletedTask, ct);
 }
 
-public sealed class RevokeVerificationHandler(ServicesModeration moderation) : IRequestHandler<RevokeVerificationCommand, AdminProviderDetailDto>
+public sealed class RevokeVerificationHandler(ProviderDecisions providerDecisions) : IRequestHandler<RevokeVerificationCommand, AdminProviderDetailDto>
 {
     public Task<AdminProviderDetailDto> Handle(RevokeVerificationCommand request, CancellationToken ct) =>
-        moderation.DecideProviderAsync(request.Id, p => p.RevokeVerification(), "Vérification du prestataire retirée", _ => Task.CompletedTask, ct);
+        providerDecisions.DecideProviderAsync(request.Id, p => p.RevokeVerification(), "Vérification du prestataire retirée", _ => Task.CompletedTask, ct);
 }
 
-public sealed class DeleteProviderHandler(IServicesDb db, IEventBus bus, IAdminSession admin, ServicesData servicesData) : IRequestHandler<DeleteProviderCommand, bool>
+public sealed class DeleteProviderHandler(IServicesDb db, IEventBus bus, IAdminSession admin, ServicesNotifier servicesNotifier, ProviderRemoval providerRemoval) : IRequestHandler<DeleteProviderCommand, bool>
 {
     public async Task<bool> Handle(DeleteProviderCommand request, CancellationToken ct)
     {
-        var reason = ServicesModeration.RequireReason(request.Reason);
+        var reason = ModerationReason.Require(request.Reason);
         var provider = await db.Providers.AsNoTracking().FirstOrDefaultAsync(p => p.Id == request.Id, ct) ?? throw new NotFoundException("Prestataire");
         // Clients ayant une demande en cours : prévenus avant l'effacement
         var clients = await db.Requests.Where(r => r.ProviderId == provider.Id
                 && (r.Status == RequestStatus.Sent || r.Status == RequestStatus.Viewed || r.Status == RequestStatus.Accepted))
             .Select(r => r.ClientId).Distinct().ToListAsync(ct);
-        var (images, files) = await servicesData.DeleteProviderAsync(provider, ct);
+        var (images, files) = await providerRemoval.DeleteProviderAsync(provider, ct);
         await admin.LogAsync("Prestataire supprimé", "ProviderProfile", provider.Id, $"{provider.DisplayName} : {reason}", ct);
-        await servicesData.NotifyAsync(provider.UserId, "Votre profil prestataire a été supprimé", reason, null, ct);
+        await servicesNotifier.NotifyAsync(provider.UserId, "Votre profil prestataire a été supprimé", reason, null, ct);
         foreach (var client in clients)
         {
-            await servicesData.NotifyAsync(client, "Demande de service annulée",
+            await servicesNotifier.NotifyAsync(client, "Demande de service annulée",
                 $"Le prestataire {provider.DisplayName} n'est plus disponible sur BeninConnect.", null, ct);
         }
 

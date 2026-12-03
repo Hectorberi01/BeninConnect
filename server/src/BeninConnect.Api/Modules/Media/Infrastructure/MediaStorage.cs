@@ -16,6 +16,14 @@ public sealed class MediaSettings
     public string? Root { get; set; }
     public S3Settings S3 { get; set; } = new();
     public bool IsS3 => Provider.Equals("s3", StringComparison.OrdinalIgnoreCase);
+
+    /// <summary>Mode local : photos publiques (servies sous /uploads).</summary>
+    public string UploadsDirectory(string contentRoot) => Path.Combine(RootDirectory(contentRoot), "uploads");
+
+    /// <summary>Mode local : pièces jointes, jamais servies directement.</summary>
+    public string PrivateDirectory(string contentRoot) => Path.Combine(RootDirectory(contentRoot), "private");
+
+    private string RootDirectory(string contentRoot) => Root is { Length: > 0 } configured ? configured : Path.Combine(contentRoot, "media");
 }
 
 /// <summary>Compatible MinIO, AWS S3, Cloudflare R2, Hetzner Object Storage, Scaleway, OVHcloud, MinIO.</summary>

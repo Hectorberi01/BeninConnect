@@ -16,7 +16,7 @@ public static class EventSharePage
     private static readonly CultureInfo French = new("fr-FR");
 
     public static void Map(IEndpointRouteBuilder app) =>
-        app.MapGet("/events/{id:guid}", async (Guid id, ISender sender, IMediaModule media, ShareSettings share, CancellationToken ct) =>
+        app.MapGet("/events/{id:guid}", async (Guid id, ISender sender, ShareSettings share, CancellationToken ct) =>
             {
                 var e = HtmlEncoder.Default;
                 var site = share.SiteUrl.TrimEnd('/');
@@ -29,9 +29,7 @@ public static class EventSharePage
                         false), "text/html; charset=utf-8", statusCode: StatusCodes.Status404NotFound);
                 }
 
-                var image = ev.ImagePath is { } path && path.StartsWith("uploads/", StringComparison.Ordinal)
-                    ? media.PublicUrl(path) ?? $"{share.ApiUrl.TrimEnd('/')}/{path}"
-                    : null;
+                var image = ev.ImageUrl;
                 var paris = TimeZoneInfo.ConvertTime(ev.StartsAt, Paris());
                 var when = paris.ToString("dddd d MMMM yyyy 'à' HH'h'mm", French);
                 when = char.ToUpper(when[0], French) + when[1..];

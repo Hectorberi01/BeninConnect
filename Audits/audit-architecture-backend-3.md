@@ -54,25 +54,31 @@ Les `switch` sur les filtres de liste (`"active"`, `"hidden"`…) traduisent des
 ### Suivi
 
 - **Étape 1 faite (03/12)** : `IModuleDb` (`SaveChangesAsync`, `DiscardChanges`, `ClearTracking`) hérité par les 13 ports et implémenté par `ModuleDbContext` ; plus de cast vers `DbContext` (Services, Editorial), plus de `ChangeTracker` dans `IJobsDb`, plus d'`EntityState` dans AppVersionManagement. Règle `Application_does_not_use_ef_change_tracking`.
+- **Étape 2 faite (03/12)** : `GetSystemInfoQuery` (+ `RuntimeInfo`, `TableCounts`) ; vérification du lien signé dans `GetAttachmentHandler` ; page profil dans `Identity/Api` (`GetSharedProfileQuery`) ; URL d'images calculées par les handlers (`IMediaModule.ImageUrl` remplace `PublicUrl`) ; `ShareSettings` dans `Shared/Application`. Règle `Api_does_not_call_module_contracts`.
+- **Étape 3 faite (03/12)** : `IIdentityModule` → `IMemberDirectory`, `IMemberRelations`, `IOfficialAccount`, `IMemberAdministration`, `IMemberEmails` ; `IFeedModule` → `IFeedModeration`, `IFeedStatistics`, `IPostVisibility`, `IFeedPublishing` ; `ICommunitiesModule` (9 opérations, relevé au passage) → `ICommunityDirectory`, `ICommunityAdministration`. 55 classes ne reçoivent plus que les rôles utilisés. `ConversationSummaries` extrait de `ConversationSupport` (sinon 8 dépendances). Règle `Module_contracts_have_at_most_six_operations`.
+- **Étape 4 faite (03/12)** : `ServicesData` → `ServicesConfiguration`, `ServicesNotifier`, `ProviderRemoval`, `ProviderStats`, `SearchText` ; `VoyagesData` → `VoyagesAvailability`, `VoyagesNotifier`, `TravelerScores`, `VoyagesFormat` (statique) ; `TripSupport` → `TripStore`, `TripViews`, `TripAlerts` ; `ConversationSupport` → `ConversationStore`, `ConversationBroadcaster`, `MessageEditor`, `BlockCheck` ; `ServiceRequestSupport` → `ServiceRequestStore`, `ServiceRequestChanges`, `ServiceRequestViews`, `OwnContentCheck` ; `JobImporter` → `JobImporter` (import), `JobSourceConfigs`, `JobOfferPages`, `JobDuplicates`, `JobExpiry`.
+- **Relevé pendant l'étape 4 (S5, même défaut, non listé au départ)** : `BookingSupport` (chargement + enregistrement + affichage + règle), `AdminVoyageSupport`, `AdminJobSupport`, `AdminReportSupport` (actions + affichage), `AdminEditorialSupport` (étapes de la chaîne + modification + affichage), `PostCommandSupport` (mentions + chargement).
+- **S5 fait (03/12)** : `BookingSupport` → `BookingStore`, `OwnContentCheck`, méthodes d'affichage dans `BookingViews` ; `AdminVoyageSupport` → `VoyageReportsCloser`, `AdminVoyageViews` ; `AdminJobSupport` → `JobOfferDecisions`, `AdminJobOfferViews`, `AdminJobSourceViews` (chargement de config dans `JobSourceConfigs`) ; `AdminReportSupport` → `ReportActions`, `AdminReportViews` ; `AdminEditorialSupport` → `EditorialSteps`, `CandidateChanges`, `CandidateViews`, `EditorialMapping` ; `PostCommandSupport` → `PostMentions`, `OwnPosts`. ; relevé au passage : `ProviderSelfSupport` → `MyProviderStore`, `MyProviderViews`.
+- **CA4 fait (03/12)** : enum `ReportTargetType` dans `Moderation/Domain` ; `ReportTarget` reste dans les Contracts (Feed, Identity, JSON), converti dans `ModerationModuleService`. `Layers_depend_inwards_only` interdit désormais Domain → Contracts du module.
 
 ## 4. Module par module
 
 | Module | Clean Arch. | SOLID | Écarts |
 |---|---|---|---|
-| Administration | ◐ | ◐ | CA1, O1 (exports) |
+| Administration | ✔ | ◐ | O1 (exports, optionnel) |
 | AppVersionManagement | ✔ | ✔ | — |
 | Communities | ✔ | ✔ | — |
-| Editorial | ✔ | ✔ | — (D1 corrigé) |
+| Editorial | ✔ | ✔ | — |
 | Events | ✔ | ✔ | — |
-| Feed | ◐ | ◐ | CA3, I2 |
-| Identity | ✔ | ◐ | I1 |
-| Jobs | ✔ | ◐ | S4 (D2 corrigé) |
+| Feed | ✔ | ✔ | — |
+| Identity | ✔ | ✔ | — |
+| Jobs | ✔ | ✔ | — |
 | Media | ✔ | ✔ | — |
-| Messaging | ◐ | ◐ | CA2, S3 (`ConversationSupport`) |
-| Moderation | ◐ | ✔ | CA4 (avec le DDD) |
+| Messaging | ✔ | ✔ | — |
+| Moderation | ✔ | ✔ | — (CA4 corrigé) |
 | Notifications | ✔ | ✔ | — |
-| Services | ✔ | ◐ | S1, S3 (`ServiceRequestSupport`) (D1 corrigé) |
-| Voyages | ✔ | ◐ | S2, S3 (`TripSupport`) |
+| Services | ✔ | ✔ | — |
+| Voyages | ✔ | ✔ | — |
 
 ## 5. Ordre de correction proposé
 
@@ -83,6 +89,6 @@ Les `switch` sur les filtres de liste (`"active"`, `"hidden"`…) traduisent des
 | 3 | **I1, I2** : interfaces de rôle pour Identity et Feed. Règle automatique : 6 méthodes au plus par interface de Contracts. | 1 j | Change des signatures dans tous les modules : à faire avant de toucher aux classes internes. |
 | 4 | **S1 à S4** : découpage des classes fourre-tout (chargement / présentation / diffusion). | 1,5 j | Plus long ; profite des contrats déjà découpés. |
 | 5 | **O1** (optionnel) : exports en stratégies, démo par module. | 0,5 j | Confort d'évolution. |
-| — | **CA4** : avec l'étape 1 du DDD (Moderation). | — | Même fichier que la correction DDD. |
+| — | **CA4** : fait le 03/12 (voir Suivi). | — | — |
 
 Après les étapes 1 à 4, les 14 modules respecteront la Clean Architecture et SOLID, et le DDD pourra commencer.

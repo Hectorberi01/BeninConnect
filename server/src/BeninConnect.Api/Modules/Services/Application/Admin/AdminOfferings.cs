@@ -24,7 +24,7 @@ public sealed class GetAdminOfferingsHandler(IServicesDb db, AdminServicesReader
         };
         if (Text.Like(request.Q) is { } q)
         {
-            var pattern = ServicesData.EscapeLike(q);
+            var pattern = SearchText.EscapeLike(q);
             query = query.Where(o => EF.Functions.ILike(o.Title, pattern, "\\") || EF.Functions.ILike(o.Description, pattern, "\\"));
         }
 
@@ -34,7 +34,7 @@ public sealed class GetAdminOfferingsHandler(IServicesDb db, AdminServicesReader
     }
 }
 
-public sealed class SetOfferingVisibilityHandler(IServicesDb db, IAdminSession admin, ServicesModeration moderation, AdminServicesReader reader) : IRequestHandler<SetOfferingVisibilityCommand, AdminOfferingDto>
+public sealed class SetOfferingVisibilityHandler(IServicesDb db, IAdminSession admin, ServiceReportsCloser reportsCloser, AdminServicesReader reader) : IRequestHandler<SetOfferingVisibilityCommand, AdminOfferingDto>
 {
     public async Task<AdminOfferingDto> Handle(SetOfferingVisibilityCommand request, CancellationToken ct)
     {
@@ -45,10 +45,10 @@ public sealed class SetOfferingVisibilityHandler(IServicesDb db, IAdminSession a
         }
         else
         {
-            offering.Hide(ServicesModeration.RequireReason(request.Reason));
+            offering.Hide(ModerationReason.Require(request.Reason));
         }
 
-        await moderation.CloseReportsAsync(ReportTarget.Offering, offering.Id, request.Visible ? "Offre réaffichée" : "Offre masquée", ct);
+        await reportsCloser.CloseReportsAsync(ReportTarget.Offering, offering.Id, request.Visible ? "Offre réaffichée" : "Offre masquée", ct);
         await db.SaveChangesAsync(ct);
         await admin.LogAsync(request.Visible ? "Offre de service réaffichée" : "Offre de service masquée", "ServiceOffering", offering.Id,
             $"{offering.Title}{(request.Visible ? "" : $" — {request.Reason}")}", ct);

@@ -13,7 +13,6 @@ using BeninConnect.Modules.Identity.Domain;
 using BeninConnect.Modules.Identity.Infrastructure.Persistence;
 using BeninConnect.Modules.Messaging.Domain;
 using BeninConnect.Modules.Messaging.Infrastructure.Persistence;
-using BeninConnect.Modules.Moderation.Contracts;
 using BeninConnect.Modules.Moderation.Domain;
 using BeninConnect.Modules.Moderation.Infrastructure.Persistence;
 using BeninConnect.Modules.Notifications.Domain;
@@ -119,9 +118,9 @@ public sealed class DemoDataSeeder(
             var reporter = users[random.Next(1, users.Count)];
             var (target, targetId, owner) = (i % 7) switch
             {
-                0 or 1 or 2 or 3 => Pick(posts, p => (ReportTarget.Post, p.Id, p.AuthorId)),
-                4 or 5 => Pick(comments, c => (ReportTarget.Comment, c.Id, c.AuthorId)),
-                _ => Pick(users, u => (ReportTarget.User, u.Id, u.Id))
+                0 or 1 or 2 or 3 => Pick(posts, p => (ReportTargetType.Post, p.Id, p.AuthorId)),
+                4 or 5 => Pick(comments, c => (ReportTargetType.Comment, c.Id, c.AuthorId)),
+                _ => Pick(users, u => (ReportTargetType.User, u.Id, u.Id))
             };
             if (owner == reporter.Id)
             {
@@ -133,7 +132,7 @@ public sealed class DemoDataSeeder(
             moderation.Reports.Add(report);
         }
 
-        (ReportTarget, Guid, Guid) Pick<T>(List<T> items, Func<T, (ReportTarget, Guid, Guid)> map) => map(items[random.Next(items.Count)]);
+        (ReportTargetType, Guid, Guid) Pick<T>(List<T> items, Func<T, (ReportTargetType, Guid, Guid)> map) => map(items[random.Next(items.Count)]);
     }
 
     private Dictionary<string, Community> SeedCommunitiesInto(Random random, DateTimeOffset now, List<User> users)

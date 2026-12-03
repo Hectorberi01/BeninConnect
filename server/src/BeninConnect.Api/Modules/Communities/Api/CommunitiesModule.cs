@@ -23,7 +23,8 @@ public sealed class CommunitiesModule : IModule
         services.AddScoped<CommunitySupport>();
         services.AddScoped<IMemberReferences, CommunitiesMemberReferences>();
         services.AddScoped<CommunitiesModuleService>();
-        services.AddScoped<ICommunitiesModule>(sp => sp.GetRequiredService<CommunitiesModuleService>());
+        services.AddScoped<ICommunityDirectory>(sp => sp.GetRequiredService<CommunitiesModuleService>());
+        services.AddScoped<ICommunityAdministration>(sp => sp.GetRequiredService<CommunitiesModuleService>());
         services.AddScoped<IModuleStatistics>(sp => sp.GetRequiredService<CommunitiesModuleService>());
         services.AddScoped<IMediaReferences, CommunitiesMediaReferences>();
         services.AddScoped<IContactDirectory, CommunitiesContacts>();

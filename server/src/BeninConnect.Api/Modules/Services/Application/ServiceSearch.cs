@@ -30,11 +30,11 @@ public sealed record SetProviderFavoriteCommand(Guid ProviderId, bool Favorite) 
 
 public sealed record GetServicesInfoQuery : IQuery<ServicesInfoDto>;
 
-public sealed class SearchServicesHandler(IServicesDb db, IIdentityModule identity, ServicesOptions options, ICurrentUser me, ServiceCatalogQueries support, ServicesData servicesData) : IRequestHandler<SearchServicesQuery, ProviderPageDto>
+public sealed class SearchServicesHandler(IServicesDb db, IMemberRelations memberRelations, ServicesOptions options, ICurrentUser me, ServiceCatalogQueries support, ServicesConfiguration servicesConfig) : IRequestHandler<SearchServicesQuery, ProviderPageDto>
 {
     public async Task<ProviderPageDto> Handle(SearchServicesQuery r, CancellationToken ct)
     {
-        await servicesData.EnsureCatalogAsync(ct);
+        await servicesConfig.EnsureCatalogAsync(ct);
         var take = Math.Clamp(r.Take, 1, 50);
         var hasPoint = r.Lat is { } la && r.Lng is { } ln && la is >= -90 and <= 90 && ln is >= -180 and <= 180;
         var radius = Math.Clamp(r.RadiusKm ?? ServiceCatalogQueries.DefaultRadiusKm, 1, 500);
@@ -43,7 +43,7 @@ public sealed class SearchServicesHandler(IServicesDb db, IIdentityModule identi
         var offerings = db.Offerings.AsNoTracking().Where(o => o.IsActive && o.HiddenReason == HiddenReason.None);
         if (r.CategoryId is { } categoryId)
         {
-            var ids = await servicesData.WithChildrenAsync(categoryId, ct);
+            var ids = await servicesConfig.WithChildrenAsync(categoryId, ct);
             offerings = offerings.Where(o => ids.Contains(o.CategoryId));
         }
 
@@ -61,7 +61,7 @@ public sealed class SearchServicesHandler(IServicesDb db, IIdentityModule identi
         }
         else if (!string.IsNullOrWhiteSpace(r.City))
         {
-            var city = ServicesData.EscapeLike(r.City.Trim()).Trim('%');
+            var city = SearchText.EscapeLike(r.City.Trim()).Trim('%');
             providers = providers.Where(p => EF.Functions.ILike(p.City, city, "\\"));
         }
 
@@ -82,7 +82,7 @@ public sealed class SearchServicesHandler(IServicesDb db, IIdentityModule identi
 
         if (Text.Like(r.Q) is { } q)
         {
-            var pattern = ServicesData.EscapeLike(q);
+            var pattern = SearchText.EscapeLike(q);
             var byText = offerings.Where(o => EF.Functions.ILike(o.Title, pattern, "\\") || EF.Functions.ILike(o.Description, pattern, "\\"));
             providers = providers.Where(p => byText.Any(o => o.ProviderId == p.Id)
                                              || (EF.Functions.ILike(p.DisplayName, pattern, "\\") && offerings.Any(o => o.ProviderId == p.Id)));
@@ -92,7 +92,7 @@ public sealed class SearchServicesHandler(IServicesDb db, IIdentityModule identi
             providers = providers.Where(p => offerings.Any(o => o.ProviderId == p.Id));
         }
 
-        var blocked = await identity.GetBlockedRelationsAsync(me.Id, ct);
+        var blocked = await memberRelations.GetBlockedRelationsAsync(me.Id, ct);
         var candidates = (await providers.OrderByDescending(p => p.RatingCount).ThenBy(p => p.Id).Take(options.SearchCandidates).ToListAsync(ct))
             .Where(p => !blocked.Contains(p.UserId)).ToList();
 
@@ -117,24 +117,24 @@ public sealed class SearchServicesHandler(IServicesDb db, IIdentityModule identi
     }
 }
 
-public sealed class GetServiceCategoriesHandler(IServicesDb db, ServicesData servicesData, CategoryCounts categoryCounts) : IRequestHandler<GetServiceCategoriesQuery, IReadOnlyList<CategoryDto>>
+public sealed class GetServiceCategoriesHandler(IServicesDb db, ServicesConfiguration servicesConfig, CategoryCounts categoryCounts) : IRequestHandler<GetServiceCategoriesQuery, IReadOnlyList<CategoryDto>>
 {
     public async Task<IReadOnlyList<CategoryDto>> Handle(GetServiceCategoriesQuery request, CancellationToken ct)
     {
-        await servicesData.EnsureCatalogAsync(ct);
+        await servicesConfig.EnsureCatalogAsync(ct);
         var categories = await db.Categories.AsNoTracking().Where(c => c.IsActive).OrderBy(c => c.SortOrder).ThenBy(c => c.Name).ToListAsync(ct);
         var counts = await categoryCounts.ActiveProvidersByCategoryAsync(ct);
         return ServiceCatalogQueries.Tree(categories, counts);
     }
 }
 
-public sealed class GetProviderHandler(IServicesDb db, IIdentityModule identity, ICurrentUser me, ServiceCatalogQueries support) : IRequestHandler<GetProviderQuery, ProviderDetailDto>
+public sealed class GetProviderHandler(IServicesDb db, IMemberRelations memberRelations, ICurrentUser me, ServiceCatalogQueries support) : IRequestHandler<GetProviderQuery, ProviderDetailDto>
 {
     public async Task<ProviderDetailDto> Handle(GetProviderQuery request, CancellationToken ct)
     {
         var p = await db.Providers.AsNoTracking().FirstOrDefaultAsync(x => x.Id == request.Id, ct) ?? throw new NotFoundException("Prestataire");
         var mine = p.UserId == me.Id;
-        if (!mine && (!p.IsSearchable || (await identity.GetBlockedRelationsAsync(me.Id, ct)).Contains(p.UserId)))
+        if (!mine && (!p.IsSearchable || (await memberRelations.GetBlockedRelationsAsync(me.Id, ct)).Contains(p.UserId)))
         {
             throw new NotFoundException("Prestataire");
         }
@@ -223,7 +223,7 @@ public sealed class CategoryCounts(IServicesDb db)
 }
 
 /// <summary>Recherche et fiches publiques. Coordonnées exactes jamais renvoyées : distance arrondie et ville seulement. Lectures communes (cartes, avis, catégories).</summary>
-public sealed class ServiceCatalogQueries(IServicesDb db, IIdentityModule identity, ICurrentUser me, TimeProvider clock)
+public sealed class ServiceCatalogQueries(IServicesDb db, IMemberDirectory memberDirectory, ICurrentUser me, TimeProvider clock)
 {
     public const double DefaultRadiusKm = 25;
 
@@ -242,7 +242,7 @@ public sealed class ServiceCatalogQueries(IServicesDb db, IIdentityModule identi
         var query = db.Reviews.AsNoTracking().Where(r => r.ProviderId == providerId && r.Status == ReviewStatus.Published);
         var total = await query.CountAsync(ct);
         var reviews = await query.OrderByDescending(r => r.CreatedAt).Skip(offset).Take(take).ToListAsync(ct);
-        var names = await identity.GetNamesAsync(reviews.Select(r => r.AuthorId).Distinct(), ct);
+        var names = await memberDirectory.GetNamesAsync(reviews.Select(r => r.AuthorId).Distinct(), ct);
         var now = clock.GetUtcNow();
         return new ReviewPageDto(reviews.Select(r => new ReviewDto(r.Id, r.AuthorId, ShortName(names.GetValueOrDefault(r.AuthorId)), r.Rating, r.Comment,
                 r.CreatedAt, r.UpdatedAt, r.ProviderReply, r.RepliedAt, true, r.AuthorId == me.Id && now <= r.CreatedAt.AddDays(ServiceRules.ReviewEditDays)))

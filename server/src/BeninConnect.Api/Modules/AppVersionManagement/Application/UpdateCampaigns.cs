@@ -62,7 +62,7 @@ public sealed class OutdatedDetector(IAppVersionsDb db, AppVersionSettings setti
 /// Envoi des relances validées, par lots : notification (in-app + push) et/ou email. Un membre passé à jour
 /// entre la détection et l'envoi n'est pas relancé.
 /// </summary>
-public sealed class CampaignSender(IAppVersionsDb db, AppVersionSettings settings, IEventBus bus, IIdentityModule identity, TimeProvider clock, ReleaseCatalog releaseCatalog)
+public sealed class CampaignSender(IAppVersionsDb db, AppVersionSettings settings, IEventBus bus, IMemberEmails memberEmails, TimeProvider clock, ReleaseCatalog releaseCatalog)
 {
     public async Task<(int Sent, int Skipped, int Failed, bool Finished)?> SendNextBatchAsync(CancellationToken ct)
     {
@@ -108,7 +108,7 @@ public sealed class CampaignSender(IAppVersionsDb db, AppVersionSettings setting
             {
                 try
                 {
-                    delivered |= await identity.SendEmailAsync(r.UserId, Subject(required), EmailBody(version, target, required, release.StoreUrl), ct);
+                    delivered |= await memberEmails.SendEmailAsync(r.UserId, Subject(required), EmailBody(version, target, required, release.StoreUrl), ct);
                 }
                 catch (Exception e) when (e is not OperationCanceledException)
                 {

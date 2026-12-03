@@ -12,7 +12,8 @@ public sealed record ContentPreview(Guid Id, string Content, Guid AuthorId, Guid
 
 public sealed record FeedStats(int Posts, int HiddenPosts, int Comments, IReadOnlyList<DateTimeOffset> PostedSince);
 
-public interface IFeedModule
+/// <summary>Modération et fiche admin : aperçus, masquage, suppression, publications récentes d'un membre.</summary>
+public interface IFeedModeration
 {
     Task<IReadOnlyDictionary<Guid, ContentPreview>> GetPostPreviewsAsync(IEnumerable<Guid> ids, CancellationToken ct);
 
@@ -24,6 +25,12 @@ public interface IFeedModule
 
     Task DeleteCommentAsync(Guid commentId, CancellationToken ct);
 
+    Task<IReadOnlyList<AdminPostDto>> GetRecentPostsForAdminAsync(Guid authorId, int take, CancellationToken ct);
+}
+
+/// <summary>Compteurs et statistiques des publications (console).</summary>
+public interface IFeedStatistics
+{
     /// <summary>authorIds null : tous les auteurs.</summary>
     Task<IReadOnlyDictionary<Guid, int>> CountPostsByAuthorAsync(IReadOnlyCollection<Guid>? authorIds, CancellationToken ct);
 
@@ -31,15 +38,21 @@ public interface IFeedModule
 
     Task<IReadOnlyDictionary<Guid, int>> CountPostsByCommunityAsync(CancellationToken ct);
 
-    Task<IReadOnlyList<AdminPostDto>> GetRecentPostsForAdminAsync(Guid authorId, int take, CancellationToken ct);
-
     Task<FeedStats> GetStatsAsync(DateTimeOffset since, CancellationToken ct);
 
     Task<IReadOnlyList<DateTimeOffset>> GetCommentDatesAsync(DateTimeOffset since, CancellationToken ct);
+}
 
+/// <summary>Visibilité d'une publication pour le membre connecté.</summary>
+public interface IPostVisibility
+{
     /// <summary>Publication visible par le membre connecté (partage en message privé).</summary>
     Task<bool> CanSeePostAsync(Guid postId, CancellationToken ct);
+}
 
+/// <summary>Publication au nom d'un compte (compte officiel).</summary>
+public interface IFeedPublishing
+{
     /// <summary>
     /// Publication publique au nom d'un compte (compte officiel, hors requête d'un membre).
     /// Communauté facultative, sans adhésion requise. Renvoie l'identifiant de la publication.

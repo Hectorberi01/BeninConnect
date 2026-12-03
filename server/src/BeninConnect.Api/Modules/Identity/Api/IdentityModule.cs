@@ -31,7 +31,11 @@ public sealed class IdentityModule : IModule
         services.AddScoped<MemberActivityReader>();
         services.AddScoped<AdminMemberSupport>();
         services.AddScoped<IdentityModuleService>();
-        services.AddScoped<IIdentityModule>(sp => sp.GetRequiredService<IdentityModuleService>());
+        services.AddScoped<IMemberDirectory>(sp => sp.GetRequiredService<IdentityModuleService>());
+        services.AddScoped<IMemberRelations>(sp => sp.GetRequiredService<IdentityModuleService>());
+        services.AddScoped<IOfficialAccount>(sp => sp.GetRequiredService<IdentityModuleService>());
+        services.AddScoped<IMemberAdministration>(sp => sp.GetRequiredService<IdentityModuleService>());
+        services.AddScoped<IMemberEmails>(sp => sp.GetRequiredService<IdentityModuleService>());
         services.AddScoped<UserViews>();
         services.AddScoped<IModuleStatistics>(sp => sp.GetRequiredService<IdentityModuleService>());
         services.AddSingleton(config.GetSection(AccountCleanupSettings.Section).Get<AccountCleanupSettings>() ?? new AccountCleanupSettings());
@@ -100,6 +104,8 @@ public sealed class IdentityModule : IModule
 
     public void MapEndpoints(IEndpointRouteBuilder app)
     {
+        ProfileSharePage.Map(app); // page publique d'un profil partagé
+
         var auth = app.MapGroup("/api/auth").WithTags("Authentification").RequireRateLimiting(RateLimits.Auth);
         auth.MapPost("/login", (LoginCommand c, ISender s, CancellationToken ct) => s.Send(c, ct)).AllowAnonymous();
         auth.MapPost("/register", async (RegisterCommand c, ISender s, CancellationToken ct) =>

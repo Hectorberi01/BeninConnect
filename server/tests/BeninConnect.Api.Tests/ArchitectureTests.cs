@@ -73,7 +73,7 @@ public sealed partial class ArchitectureTests
 
     [Theory]
     [InlineData("Contracts", new[] { "Domain", "Application", "Infrastructure", "Api" })]
-    [InlineData("Domain", new[] { "Application", "Infrastructure", "Api" })]
+    [InlineData("Domain", new[] { "Contracts", "Application", "Infrastructure", "Api" })]
     [InlineData("Application", new[] { "Infrastructure", "Api" })]
     [InlineData("Infrastructure", new[] { "Api" })]
     public void Layers_depend_inwards_only(string layer, string[] forbidden)

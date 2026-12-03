@@ -35,12 +35,12 @@ public sealed class GetDocumentFileHandler(IServicesDb db, IMediaModule media, I
 }
 
 /// <summary>Validation : identité → badge « Identité vérifiée » ; diplôme ou registre + SIRET / IFU → « Pro vérifié ».</summary>
-public sealed class DecideDocumentHandler(IServicesDb db, IAdminSession admin, TimeProvider clock, ServicesModeration moderation, AdminServicesReader reader, ServicesData servicesData) : IRequestHandler<DecideDocumentCommand, AdminDocumentDto>
+public sealed class DecideDocumentHandler(IServicesDb db, IAdminSession admin, TimeProvider clock, AdminProviderStore providerStore, AdminServicesReader reader, ServicesNotifier servicesNotifier) : IRequestHandler<DecideDocumentCommand, AdminDocumentDto>
 {
     public async Task<AdminDocumentDto> Handle(DecideDocumentCommand request, CancellationToken ct)
     {
         var document = await db.Documents.FirstOrDefaultAsync(d => d.Id == request.Id, ct) ?? throw new NotFoundException("Justificatif");
-        var provider = await moderation.ProviderAsync(document.ProviderId, ct);
+        var provider = await providerStore.ProviderAsync(document.ProviderId, ct);
         var now = clock.GetUtcNow();
         string message;
         if (request.Approve)
@@ -70,7 +70,7 @@ public sealed class DecideDocumentHandler(IServicesDb db, IAdminSession admin, T
         await db.SaveChangesAsync(ct);
         await admin.LogAsync(request.Approve ? "Justificatif validé" : "Justificatif refusé", "ProviderDocument", document.Id,
             $"{provider.DisplayName} — {document.Kind}{(request.Approve ? "" : $" — {document.ReviewNote}")}", ct);
-        await servicesData.NotifyAsync(provider.UserId, "Vérification de votre profil prestataire", message, null, ct);
+        await servicesNotifier.NotifyAsync(provider.UserId, "Vérification de votre profil prestataire", message, null, ct);
         return (await reader.DocumentsAsync([document], ct))[0];
     }
 }

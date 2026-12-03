@@ -6,7 +6,7 @@ using Microsoft.EntityFrameworkCore;
 namespace BeninConnect.Modules.Voyages.Application;
 
 /// <summary>Tâche horaire : rappels de la veille, trajets partis, trajets des voyageurs suspendus masqués.</summary>
-public sealed class TripLifecycle(IVoyagesDb db, IIdentityModule identity, TimeProvider clock, VoyagesData voyagesData)
+public sealed class TripLifecycle(IVoyagesDb db, IMemberAdministration memberAdmin, TimeProvider clock, VoyagesNotifier voyagesNotifier)
 {
     public async Task<int> RunAsync(CancellationToken ct)
     {
@@ -28,14 +28,14 @@ public sealed class TripLifecycle(IVoyagesDb db, IIdentityModule identity, TimeP
         {
             trip.MarkReminderSent(now);
             var accepted = trip.Bookings.Where(b => b.Status == BookingStatus.Accepted).ToList();
-            await voyagesData.NotifyAsync(trip.TravelerId, "Départ demain",
+            await voyagesNotifier.NotifyAsync(trip.TravelerId, "Départ demain",
                 accepted.Count == 0
-                    ? $"Votre voyage {VoyagesData.Route(trip)} part demain."
-                    : $"{accepted.Count} colis à récupérer pour {VoyagesData.Route(trip)}. Ouvrez et vérifiez chaque colis à la remise.", null, ct);
+                    ? $"Votre voyage {VoyagesFormat.Route(trip)} part demain."
+                    : $"{accepted.Count} colis à récupérer pour {VoyagesFormat.Route(trip)}. Ouvrez et vérifiez chaque colis à la remise.", null, ct);
             foreach (var booking in accepted)
             {
-                await voyagesData.NotifyAsync(booking.SenderId, "Le voyageur part demain",
-                    $"Remettez votre colis ouvert pour {VoyagesData.Route(trip)} et transmettez le code de remise à votre destinataire.", booking.ConversationId, ct);
+                await voyagesNotifier.NotifyAsync(booking.SenderId, "Le voyageur part demain",
+                    $"Remettez votre colis ouvert pour {VoyagesFormat.Route(trip)} et transmettez le code de remise à votre destinataire.", booking.ConversationId, ct);
             }
         }
 
@@ -53,8 +53,8 @@ public sealed class TripLifecycle(IVoyagesDb db, IIdentityModule identity, TimeP
         var expired = trips.SelectMany(t => t.MarkDeparted(now).Select(b => (Trip: t, Booking: b))).ToList();
         foreach (var (trip, booking) in expired)
         {
-            await voyagesData.NotifyAsync(booking.SenderId, "Demande expirée",
-                $"Le voyageur n'a pas répondu avant son départ ({VoyagesData.Route(trip)}). Cherchez un autre trajet.", null, ct);
+            await voyagesNotifier.NotifyAsync(booking.SenderId, "Demande expirée",
+                $"Le voyageur n'a pas répondu avant son départ ({VoyagesFormat.Route(trip)}). Cherchez un autre trajet.", null, ct);
         }
 
         await db.SaveChangesAsync(ct);
@@ -79,7 +79,7 @@ public sealed class TripLifecycle(IVoyagesDb db, IIdentityModule identity, TimeP
             return 0;
         }
 
-        var suspended = (await identity.GetExportRowsAsync(ct)).Where(m => m.IsSuspended).Select(m => m.Id).ToHashSet();
+        var suspended = (await memberAdmin.GetExportRowsAsync(ct)).Where(m => m.IsSuspended).Select(m => m.Id).ToHashSet();
         var changed = 0;
         foreach (var trip in trips)
         {
@@ -101,7 +101,7 @@ public sealed class TripLifecycle(IVoyagesDb db, IIdentityModule identity, TimeP
 }
 
 /// <summary>Compte supprimé : ses trajets, réservations, avis, alertes et signalements sont effacés ; l'autre partie est prévenue.</summary>
-public sealed class DeleteMemberVoyages(IVoyagesDb db, TimeProvider clock, VoyagesData voyagesData) : IIntegrationEventHandler<MemberDeleted>
+public sealed class DeleteMemberVoyages(IVoyagesDb db, TimeProvider clock, VoyagesNotifier voyagesNotifier) : IIntegrationEventHandler<MemberDeleted>
 {
     public async Task Handle(MemberDeleted e, CancellationToken ct)
     {
@@ -113,7 +113,7 @@ public sealed class DeleteMemberVoyages(IVoyagesDb db, TimeProvider clock, Voyag
         foreach (var trip in trips)
         {
             notices.AddRange(trip.Bookings.Where(b => b.IsActive).Select(b =>
-                (b.SenderId, "Trajet annulé", $"Le voyageur a supprimé son compte : votre réservation sur {VoyagesData.Route(trip)} est annulée.")));
+                (b.SenderId, "Trajet annulé", $"Le voyageur a supprimé son compte : votre réservation sur {VoyagesFormat.Route(trip)} est annulée.")));
         }
 
         // Ses réservations sur les trajets des autres : les voyageurs en cours sont prévenus, les kilos libérés
@@ -128,7 +128,7 @@ public sealed class DeleteMemberVoyages(IVoyagesDb db, TimeProvider clock, Voyag
                 trip.CancelBooking(booking.Id, e.UserId, now);
             }
 
-            notices.Add((trip.TravelerId, "Réservation annulée", $"Un expéditeur a supprimé son compte : sa réservation sur {VoyagesData.Route(trip)} est annulée."));
+            notices.Add((trip.TravelerId, "Réservation annulée", $"Un expéditeur a supprimé son compte : sa réservation sur {VoyagesFormat.Route(trip)} est annulée."));
         }
 
         await db.SaveChangesAsync(ct);
@@ -148,7 +148,7 @@ public sealed class DeleteMemberVoyages(IVoyagesDb db, TimeProvider clock, Voyag
 
         foreach (var (userId, title, body) in notices.Where(n => n.UserId != e.UserId))
         {
-            await voyagesData.NotifyAsync(userId, title, body, null, ct);
+            await voyagesNotifier.NotifyAsync(userId, title, body, null, ct);
         }
     }
 }

@@ -4,12 +4,95 @@ using Microsoft.Extensions.Logging;
 
 namespace BeninConnect.Modules.Jobs.Application;
 
-/// <summary>Import d'une source : upsert par page, doublons inter-sources, mots-clés d'alerte, expiration, purge.</summary>
+/// <summary>Import d'une source : lecture des recherches page par page, expiration et purge, compte rendu.</summary>
 public sealed class JobImporter(
-    IJobsDb db, IEnumerable<IJobOfferSource> adapters, ISecretProtector protector, JobsOptions options, TimeProvider clock, ILogger<JobImporter> log)
+    IJobsDb db, IEnumerable<IJobOfferSource> adapters, JobSourceConfigs sourceConfigs, JobOfferPages pages, JobExpiry expiry, TimeProvider clock,
+    ILogger<JobImporter> log)
 {
     private const int PageSize = 150;
 
+    public async Task<ImportReport> RunAsync(JobSource source, CancellationToken ct)
+    {
+        await sourceConfigs.EnsureConfigAsync(ct);
+        var config = await db.Sources.FirstAsync(s => s.Source == source, ct);
+        var adapter = adapters.FirstOrDefault(a => a.Source == source)
+                      ?? throw new InvalidOperationException($"Aucun adaptateur pour {source}.");
+        var context = sourceConfigs.ContextFor(config);
+        if (JobSourceConfig.NeedsSecret(source) && context.Secret is null)
+        {
+            config.Failed("Secret manquant ou illisible : saisissez-le dans la console.");
+            config.Started(clock.GetUtcNow());
+            await db.SaveChangesAsync(ct);
+            return new ImportReport(source, 0, 0, 0, 0, 0, 0, [config.LastError!]);
+        }
+
+        config.Started(clock.GetUtcNow());
+        await db.SaveChangesAsync(ct);
+
+        var since = sourceConfigs.SinceDays(config);
+        var searches = config.Searches.ToList();
+        var settings = await db.Settings.AsNoTracking().FirstAsync(ct);
+        var totals = new ImportCounters();
+        var errors = new List<string>();
+
+        foreach (var search in searches)
+        {
+            var counters = new ImportCounters();
+            try
+            {
+                var page = new List<ImportedOfferData>(PageSize);
+                await foreach (var item in adapter.FetchRecentAsync(context, search, since, ct))
+                {
+                    page.Add(item);
+                    if (page.Count == PageSize)
+                    {
+                        await pages.SaveAsync(source, search.Key, page, settings.AlertKeywords, counters, ct);
+                        page.Clear();
+                    }
+                }
+
+                if (page.Count > 0)
+                {
+                    await pages.SaveAsync(source, search.Key, page, settings.AlertKeywords, counters, ct);
+                }
+            }
+            catch (Exception ex) when (ex is not OperationCanceledException || !ct.IsCancellationRequested)
+            {
+                errors.Add($"{search.Key} : {ex.Message}");
+                log.LogWarning(ex, "Emploi : recherche {Source}/{Search} en échec", source, search.Key);
+            }
+
+            log.LogInformation(
+                "Emploi : {Source}/{Search} lues {Fetched}, ajoutées {Added}, mises à jour {Updated}, doublons {Duplicates}, masquées {Hidden}",
+                source, search.Key, counters.Fetched, counters.Added, counters.Updated, counters.Duplicates, counters.Hidden);
+            totals.Add(counters);
+        }
+
+        var expired = await expiry.ExpireAsync(source, adapter, context, ct);
+        var purged = await expiry.PurgeAsync(ct);
+        log.LogInformation("Emploi : {Source} expirées {Expired}, purgées {Purged}", source, expired, purged);
+
+        db.ClearTracking();
+        config = await db.Sources.FirstAsync(s => s.Source == source, ct);
+        var allFailed = searches.Count > 0 && errors.Count == searches.Count;
+        if (allFailed)
+        {
+            config.Failed(string.Join(" | ", errors));
+        }
+        else
+        {
+            config.Completed(totals.Added, totals.Updated, totals.Duplicates, totals.Hidden, expired,
+                errors.Count > 0 ? string.Join(" | ", errors) : null, clock.GetUtcNow());
+        }
+
+        await db.SaveChangesAsync(ct);
+        return new ImportReport(source, totals.Fetched, totals.Added, totals.Updated, totals.Duplicates, totals.Hidden, expired, errors);
+    }
+}
+
+/// <summary>Configuration des sources : création au besoin, secrets, sources dues ou activées, fenêtre d'import.</summary>
+public sealed class JobSourceConfigs(IJobsDb db, ISecretProtector protector, JobsOptions options, TimeProvider clock)
+{
     /// <summary>Crée les configurations manquantes (désactivées) et la ligne de réglages.</summary>
     public async Task EnsureConfigAsync(CancellationToken ct)
     {
@@ -58,86 +141,22 @@ public sealed class JobImporter(
         return (await db.Sources.AsNoTracking().Where(s => s.IsEnabled).Select(s => s.Source).ToListAsync(ct)).Order().ToList();
     }
 
-    public async Task<ImportReport> RunAsync(JobSource source, CancellationToken ct)
+    /// <summary>Configuration suivie d'une source (créée au besoin).</summary>
+    public async Task<JobSourceConfig> ConfigAsync(JobSource source, CancellationToken ct)
     {
         await EnsureConfigAsync(ct);
-        var config = await db.Sources.FirstAsync(s => s.Source == source, ct);
-        var adapter = adapters.FirstOrDefault(a => a.Source == source)
-                      ?? throw new InvalidOperationException($"Aucun adaptateur pour {source}.");
-        var context = ContextFor(config);
-        if (JobSourceConfig.NeedsSecret(source) && context.Secret is null)
-        {
-            config.Failed("Secret manquant ou illisible : saisissez-le dans la console.");
-            config.Started(clock.GetUtcNow());
-            await db.SaveChangesAsync(ct);
-            return new ImportReport(source, 0, 0, 0, 0, 0, 0, [config.LastError!]);
-        }
-
-        config.Started(clock.GetUtcNow());
-        await db.SaveChangesAsync(ct);
-
-        var since = config.LastSuccessAt is null ? options.FirstImportDays : options.NextImportDays;
-        var searches = config.Searches.ToList();
-        var settings = await db.Settings.AsNoTracking().FirstAsync(ct);
-        var totals = new Counters();
-        var errors = new List<string>();
-
-        foreach (var search in searches)
-        {
-            var counters = new Counters();
-            try
-            {
-                var page = new List<ImportedOfferData>(PageSize);
-                await foreach (var item in adapter.FetchRecentAsync(context, search, since, ct))
-                {
-                    page.Add(item);
-                    if (page.Count == PageSize)
-                    {
-                        await SavePageAsync(source, search.Key, page, settings.AlertKeywords, counters, ct);
-                        page.Clear();
-                    }
-                }
-
-                if (page.Count > 0)
-                {
-                    await SavePageAsync(source, search.Key, page, settings.AlertKeywords, counters, ct);
-                }
-            }
-            catch (Exception ex) when (ex is not OperationCanceledException || !ct.IsCancellationRequested)
-            {
-                errors.Add($"{search.Key} : {ex.Message}");
-                log.LogWarning(ex, "Emploi : recherche {Source}/{Search} en échec", source, search.Key);
-            }
-
-            log.LogInformation(
-                "Emploi : {Source}/{Search} lues {Fetched}, ajoutées {Added}, mises à jour {Updated}, doublons {Duplicates}, masquées {Hidden}",
-                source, search.Key, counters.Fetched, counters.Added, counters.Updated, counters.Duplicates, counters.Hidden);
-            totals.Add(counters);
-        }
-
-        var expired = await ExpireAsync(source, adapter, context, ct);
-        var purged = await PurgeAsync(ct);
-        log.LogInformation("Emploi : {Source} expirées {Expired}, purgées {Purged}", source, expired, purged);
-
-        db.ClearTracking();
-        config = await db.Sources.FirstAsync(s => s.Source == source, ct);
-        var allFailed = searches.Count > 0 && errors.Count == searches.Count;
-        if (allFailed)
-        {
-            config.Failed(string.Join(" | ", errors));
-        }
-        else
-        {
-            config.Completed(totals.Added, totals.Updated, totals.Duplicates, totals.Hidden, expired,
-                errors.Count > 0 ? string.Join(" | ", errors) : null, clock.GetUtcNow());
-        }
-
-        await db.SaveChangesAsync(ct);
-        return new ImportReport(source, totals.Fetched, totals.Added, totals.Updated, totals.Duplicates, totals.Hidden, expired, errors);
+        return await db.Sources.FirstAsync(s => s.Source == source, ct);
     }
 
-    private async Task SavePageAsync(JobSource source, string searchKey, List<ImportedOfferData> page, IReadOnlyList<string> alerts,
-        Counters counters, CancellationToken ct)
+    /// <summary>Jours d'offres à lire : plus large au premier import.</summary>
+    public int SinceDays(JobSourceConfig config) => config.LastSuccessAt is null ? options.FirstImportDays : options.NextImportDays;
+}
+
+/// <summary>Enregistrement d'une page d'offres : mise à jour ou création, mots-clés d'alerte, doublons.</summary>
+public sealed class JobOfferPages(IJobsDb db, JobDuplicates duplicates, TimeProvider clock, ILogger<JobOfferPages> log)
+{
+    public async Task SaveAsync(JobSource source, string searchKey, List<ImportedOfferData> page, IReadOnlyList<string> alerts,
+        ImportCounters counters, CancellationToken ct)
     {
         var now = clock.GetUtcNow();
         var items = page.Where(i => !string.IsNullOrWhiteSpace(i.ExternalId)).DistinctBy(i => i.ExternalId).ToList();
@@ -174,13 +193,17 @@ public sealed class JobImporter(
             }
         }
 
-        counters.Duplicates += await LinkDuplicatesAsync(source, created, ct);
+        counters.Duplicates += await duplicates.LinkAsync(source, created, ct);
         await db.SaveChangesAsync(ct);
         db.ClearTracking();
     }
+}
 
+/// <summary>Doublons entre sources : liaison à l'import, libération quand l'offre principale expire.</summary>
+public sealed class JobDuplicates(IJobsDb db)
+{
     /// <summary>Même empreinte qu'une offre active d'une autre source : la moins prioritaire devient doublon.</summary>
-    private async Task<int> LinkDuplicatesAsync(JobSource source, List<JobOffer> created, CancellationToken ct)
+    public async Task<int> LinkAsync(JobSource source, List<JobOffer> created, CancellationToken ct)
     {
         var candidates = created.Where(o => o.Status == JobOfferStatus.Active).ToList();
         if (candidates.Count == 0)
@@ -218,8 +241,28 @@ public sealed class JobImporter(
         return duplicates;
     }
 
+    /// <summary>Les doublons d'une offre expirée redeviennent visibles.</summary>
+    public async Task ReleaseAsync(IReadOnlyCollection<Guid> expired, CancellationToken ct)
+    {
+        if (expired.Count == 0)
+        {
+            return;
+        }
+
+        foreach (var duplicate in await db.Offers.Where(o => o.DuplicateOfId != null && expired.Contains(o.DuplicateOfId.Value)).ToListAsync(ct))
+        {
+            duplicate.MarkDuplicateOf(null);
+        }
+
+        await db.SaveChangesAsync(ct);
+    }
+}
+
+/// <summary>Fin de vie des offres : expiration (date passée ou disparue de la source) et purge.</summary>
+public sealed class JobExpiry(IJobsDb db, JobDuplicates duplicates, JobsOptions options, TimeProvider clock, ILogger<JobExpiry> log)
+{
     /// <summary>Date de clôture passée, ou offre non revue vérifiée chez la source (nombre limité par passage).</summary>
-    private async Task<int> ExpireAsync(JobSource source, IJobOfferSource adapter, JobSourceContext context, CancellationToken ct)
+    public async Task<int> ExpireAsync(JobSource source, IJobOfferSource adapter, JobSourceContext context, CancellationToken ct)
     {
         var now = clock.GetUtcNow();
         var expired = new List<Guid>();
@@ -259,16 +302,7 @@ public sealed class JobImporter(
         }
 
         await db.SaveChangesAsync(ct);
-        if (expired.Count > 0)
-        {
-            // Les doublons d'une offre expirée redeviennent visibles
-            foreach (var duplicate in await db.Offers.Where(o => o.DuplicateOfId != null && expired.Contains(o.DuplicateOfId.Value)).ToListAsync(ct))
-            {
-                duplicate.MarkDuplicateOf(null);
-            }
-
-            await db.SaveChangesAsync(ct);
-        }
+        await duplicates.ReleaseAsync(expired, ct);
 
         return expired.Count;
     }
@@ -279,22 +313,23 @@ public sealed class JobImporter(
         var limit = clock.GetUtcNow().AddDays(-options.PurgeAfterDays);
         return await db.Offers.Where(o => o.Status == JobOfferStatus.Expired && o.ExpiredAt != null && o.ExpiredAt < limit).ExecuteDeleteAsync(ct);
     }
+}
 
-    private sealed class Counters
+/// <summary>Compteurs d'un import.</summary>
+public sealed class ImportCounters
+{
+    public int Fetched;
+    public int Added;
+    public int Updated;
+    public int Duplicates;
+    public int Hidden;
+
+    public void Add(ImportCounters c)
     {
-        public int Fetched;
-        public int Added;
-        public int Updated;
-        public int Duplicates;
-        public int Hidden;
-
-        public void Add(Counters c)
-        {
-            Fetched += c.Fetched;
-            Added += c.Added;
-            Updated += c.Updated;
-            Duplicates += c.Duplicates;
-            Hidden += c.Hidden;
-        }
+        Fetched += c.Fetched;
+        Added += c.Added;
+        Updated += c.Updated;
+        Duplicates += c.Duplicates;
+        Hidden += c.Hidden;
     }
 }

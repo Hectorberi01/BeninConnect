@@ -1,9 +1,11 @@
 using BeninConnect.Modules.Media.Application;
 using BeninConnect.Modules.Media.Contracts;
+using BeninConnect.Modules.Media.Domain;
+using BeninConnect.Shared.Application;
 
 namespace BeninConnect.Modules.Media.Infrastructure;
 
-public sealed class MediaModuleService(IMediaStorage storage, ImageUploads images, AttachmentStore attachments, MediaSettings settings) : IMediaModule
+public sealed class MediaModuleService(IMediaStorage storage, ImageUploads images, AttachmentStore attachments, MediaSettings settings, ShareSettings share) : IMediaModule
 {
     public async Task<MediaUsage> UsageAsync(CancellationToken ct)
     {
@@ -22,8 +24,15 @@ public sealed class MediaModuleService(IMediaStorage storage, ImageUploads image
 
     public Task<AttachmentContent?> OpenAttachmentAsync(string name, CancellationToken ct) => attachments.OpenAsync(name, ct);
 
-    public string? PublicUrl(string path) =>
-        settings.IsS3 && !string.IsNullOrWhiteSpace(settings.S3.PublicBaseUrl) && path.StartsWith("uploads/", StringComparison.Ordinal)
+    public string? ImageUrl(string? path)
+    {
+        if (path is null || !path.StartsWith(ImageFile.PathPrefix, StringComparison.Ordinal))
+        {
+            return null;
+        }
+
+        return settings.IsS3 && !string.IsNullOrWhiteSpace(settings.S3.PublicBaseUrl)
             ? $"{settings.S3.PublicBaseUrl.TrimEnd('/')}/{path}"
-            : null;
+            : $"{share.ApiUrl.TrimEnd('/')}/{path}";
+    }
 }

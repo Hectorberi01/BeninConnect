@@ -27,8 +27,8 @@ public sealed class OfficialPostNotificationTests(ApiFactory factory)
     private async Task<Guid> PublishAsync(string content)
     {
         using var scope = factory.Services.CreateScope();
-        var official = await scope.ServiceProvider.GetRequiredService<IIdentityModule>().GetOfficialAccountAsync(CancellationToken.None);
-        return await scope.ServiceProvider.GetRequiredService<IFeedModule>().PublishAsAsync(official, content, null, [], CancellationToken.None);
+        var official = await scope.ServiceProvider.GetRequiredService<IOfficialAccount>().GetOfficialAccountAsync(CancellationToken.None);
+        return await scope.ServiceProvider.GetRequiredService<IFeedPublishing>().PublishAsAsync(official, content, null, [], CancellationToken.None);
     }
 
     /// <summary>Vagues de 2 membres jusqu'à la fin des diffusions en attente.</summary>

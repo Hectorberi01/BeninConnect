@@ -86,7 +86,7 @@ public sealed class GetAppVersionsOverviewHandler(IAppVersionsDb db, AppVersionS
     }
 }
 
-public sealed class GetInstallationsHandler(IAppVersionsDb db, AppVersionSettings settings, IIdentityModule identity, AdminAppVersionSupport support, ReleaseCatalog releaseCatalog) : IRequestHandler<GetInstallationsQuery, PagedResult<AdminInstallationDto>>
+public sealed class GetInstallationsHandler(IAppVersionsDb db, AppVersionSettings settings, IMemberDirectory memberDirectory, AdminAppVersionSupport support, ReleaseCatalog releaseCatalog) : IRequestHandler<GetInstallationsQuery, PagedResult<AdminInstallationDto>>
 {
     public async Task<PagedResult<AdminInstallationDto>> Handle(GetInstallationsQuery q, CancellationToken ct)
     {
@@ -114,7 +114,7 @@ public sealed class GetInstallationsHandler(IAppVersionsDb db, AppVersionSetting
 
         var total = await query.CountAsync(ct);
         var page = await query.OrderByDescending(i => i.LastSeenAt).Skip(Math.Max(0, q.Skip)).Take(Math.Clamp(q.Take, 1, 100)).ToListAsync(ct);
-        var names = await identity.GetNamesAsync(page.Where(i => i.UserId != null).Select(i => i.UserId!.Value).Distinct(), ct);
+        var names = await memberDirectory.GetNamesAsync(page.Where(i => i.UserId != null).Select(i => i.UserId!.Value).Distinct(), ct);
         return new PagedResult<AdminInstallationDto>(page.Select(i => new AdminInstallationDto(
             i.Id, i.InstallationId, i.UserId, i.UserId is { } u ? names.GetValueOrDefault(u) : null, i.Platform, i.Version, i.BuildNumber, i.OsVersion,
             AdminAppVersionSupport.Status(releases, i.Platform, i.Version), i.FirstSeenAt, i.LastSeenAt)).ToList(), total, q.Skip);
@@ -156,14 +156,14 @@ public sealed class GetCampaignsHandler(IAppVersionsDb db, AppVersionSettings se
     }
 }
 
-public sealed class GetCampaignHandler(IAppVersionsDb db, IIdentityModule identity) : IRequestHandler<GetCampaignQuery, CampaignDetailDto>
+public sealed class GetCampaignHandler(IAppVersionsDb db, IMemberDirectory memberDirectory) : IRequestHandler<GetCampaignQuery, CampaignDetailDto>
 {
     public async Task<CampaignDetailDto> Handle(GetCampaignQuery q, CancellationToken ct)
     {
         var campaign = await db.Campaigns.AsNoTracking().FirstOrDefaultAsync(c => c.Id == q.Id, ct) ?? throw new NotFoundException("Relance");
         var recipients = await db.Recipients.AsNoTracking().Where(r => r.CampaignId == q.Id)
             .OrderByDescending(r => r.Required).ThenBy(r => r.Platform).Take(200).ToListAsync(ct);
-        var names = await identity.GetNamesAsync(recipients.Select(r => r.UserId), ct);
+        var names = await memberDirectory.GetNamesAsync(recipients.Select(r => r.UserId), ct);
         return new CampaignDetailDto(AdminAppVersionSupport.ToDto(campaign), recipients.Select(r => new RecipientDto(
             r.UserId, names.GetValueOrDefault(r.UserId) ?? "Membre supprimé", r.Platform, r.CurrentVersion, r.TargetVersion, r.Required, r.Status, r.NotifiedAt)).ToList());
     }

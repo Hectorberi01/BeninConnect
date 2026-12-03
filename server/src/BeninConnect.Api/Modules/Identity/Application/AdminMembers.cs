@@ -96,11 +96,11 @@ public sealed record MemberActivity(
 
 /// <summary>Lit l'activité d'un membre par les contrats des autres modules.</summary>
 public sealed class MemberActivityReader(
-    IFeedModule feed, IModerationModule moderation, ICommunitiesModule communities, IEventsModule events, IMessagingModule messaging, INotificationsModule notifications)
+    IFeedModeration feedModeration, IModerationModule moderation, ICommunityDirectory communityDirectory, IEventsModule events, IMessagingModule messaging, INotificationsModule notifications)
 {
     public async Task<MemberActivity> ReadAsync(Guid userId, CancellationToken ct) => new(
-        await communities.GetMembershipsAsync(userId, ct),
-        await feed.GetRecentPostsForAdminAsync(userId, 10, ct),
+        await communityDirectory.GetMembershipsAsync(userId, ct),
+        await feedModeration.GetRecentPostsForAdminAsync(userId, 10, ct),
         await events.GetMemberEventsAsync(userId, 20, ct),
         await messaging.GetMemberStatsAsync(userId, ct),
         await moderation.GetReportsAboutMemberAsync(userId, 20, ct),
@@ -133,13 +133,13 @@ public sealed class ReactivateMemberHandler(IIdentityDb db, IAdminSession admin,
 }
 
 /// <summary>Console : membres ; compteurs fournis par Feed et Moderation via leurs contrats. Outils communs à ses handlers.</summary>
-public sealed class AdminMemberSupport(IFeedModule feed, IModerationModule moderation)
+public sealed class AdminMemberSupport(IFeedStatistics feedStatistics, IModerationModule moderation)
 {
     public async Task<List<AdminMemberDto>> DescribeAsync(IReadOnlyList<User> users, CancellationToken ct)
     {
         var ids = users.Select(u => u.Id).ToList();
-        var posts = await feed.CountPostsByAuthorAsync(ids, ct);
-        var comments = await feed.CountCommentsByAuthorAsync(ids, ct);
+        var posts = await feedStatistics.CountPostsByAuthorAsync(ids, ct);
+        var comments = await feedStatistics.CountCommentsByAuthorAsync(ids, ct);
         var reports = await moderation.CountReportsAsync(ReportTarget.User, ids, ct);
         return users.Select(u => new AdminMemberDto(
             u.Id, u.FirstName, u.LastName, u.Email, u.Country, u.City, u.AvatarColor, u.AvatarImage, u.JoinedAt, u.IsEmailVerified,

@@ -1,8 +1,5 @@
 using System.Text.Encodings.Web;
-using BeninConnect.Modules.Communities.Contracts;
 using BeninConnect.Modules.Feed.Application;
-using BeninConnect.Modules.Identity.Contracts;
-using BeninConnect.Modules.Media.Contracts;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Routing;
@@ -20,53 +17,16 @@ public static class SharePage
 {
     public static void Map(IEndpointRouteBuilder app)
     {
-        app.MapGet("/post/{id:guid}", async (Guid id, ISender sender, IMediaModule media, ShareSettings share, CancellationToken ct) =>
+        app.MapGet("/post/{id:guid}", async (Guid id, ISender sender, ShareSettings share, CancellationToken ct) =>
             {
                 if (await sender.Send(new GetSharedPostQuery(id), ct) is not { } post)
                 {
                     return Results.Content(Render(share, null), "text/html; charset=utf-8", statusCode: StatusCodes.Status404NotFound);
                 }
 
-                // Photos envoyées seulement (uploads/…) : URL du bucket, sinon relayée par l'API
-                string? Image(string? path) => path is null || !path.StartsWith("uploads/", StringComparison.Ordinal)
-                    ? null
-                    : media.PublicUrl(path) ?? $"{share.ApiUrl.TrimEnd('/')}/{path}";
-                var view = new SharedPost(id, $"{post.AuthorFirstName} {post.AuthorLastName}", post.AuthorCity, post.Content, Image(post.ImagePath),
-                    Image(post.AuthorAvatar), post.HasVideo, post.Community, post.CreatedAt);
+                var view = new SharedPost(id, $"{post.AuthorFirstName} {post.AuthorLastName}", post.AuthorCity, post.Content, post.ImageUrl,
+                    post.AuthorAvatarUrl, post.HasVideo, post.Community, post.CreatedAt);
                 return Results.Content(Render(share, view), "text/html; charset=utf-8");
-            })
-            .AllowAnonymous()
-            .ExcludeFromDescription();
-
-        // Profil (QR code) : prénom, initiale du nom, ville et photo seulement
-        app.MapGet("/user/{id:guid}", async (Guid id, IIdentityModule identity, IMediaModule media, ShareSettings share, CancellationToken ct) =>
-            {
-                var user = (await identity.GetUsersForViewerAsync(null, [id], ct)).GetValueOrDefault(id);
-                var site = share.SiteUrl.TrimEnd('/');
-                if (user is null)
-                {
-                    return Results.Content(ShareLayout.Page(share, site, "Membre introuvable · BéninConnect", "Ce profil n'existe plus.", $"{site}/img/og.jpg",
-                        $"{share.AppScheme}://", """<div class="card empty"><h1>Membre introuvable</h1><p>Ce profil a été supprimé.</p></div>""", false),
-                        "text/html; charset=utf-8", statusCode: StatusCodes.Status404NotFound);
-                }
-
-                var e = HtmlEncoder.Default;
-                var name = $"{user.FirstName} {(user.LastName.Length > 0 ? user.LastName[0] + "." : "")}".Trim();
-                var avatar = user.AvatarImage is { } path && path.StartsWith("uploads/", StringComparison.Ordinal)
-                    ? media.PublicUrl(path) ?? $"{share.ApiUrl.TrimEnd('/')}/{path}"
-                    : null;
-                var initials = $"{user.FirstName.FirstOrDefault()}{user.LastName.FirstOrDefault()}";
-                var card = $"""
-                    <div class="card profile">
-                      {(avatar is null ? $"<span class=\"avatar big\" style=\"background:{e.Encode(user.AvatarColor)}\">{e.Encode(initials)}</span>" : $"<img class=\"avatar big\" src=\"{e.Encode(avatar)}\" alt=\"\">")}
-                      <h1>{e.Encode(name)}</h1>
-                      <p>{e.Encode(user.City)}{(user.Country.Length > 0 ? $", {e.Encode(user.Country)}" : "")}</p>
-                      <p class="muted">Membre de BéninConnect</p>
-                    </div>
-                    """;
-                return Results.Content(ShareLayout.Page(share, $"{site}/user/{id}", $"{name} sur BéninConnect",
-                    $"Retrouvez {user.FirstName} sur BéninConnect, la communauté de la diaspora béninoise.", avatar ?? $"{site}/img/og.jpg",
-                    $"{share.AppScheme}://user/{id}", card, false), "text/html; charset=utf-8");
             })
             .AllowAnonymous()
             .ExcludeFromDescription();

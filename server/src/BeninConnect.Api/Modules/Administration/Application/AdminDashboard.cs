@@ -21,8 +21,7 @@ public sealed record GetAdminStatsQuery : IQuery<AdminStatsDto>;
 
 /// <summary>Tableau de bord : agrège les statistiques publiées par chaque module.</summary>
 public sealed class AdminDashboardHandler(
-    IIdentityModule identity, IFeedModule feed, ICommunitiesModule communities, IEventsModule events,
-    IMessagingModule messaging, IModerationModule moderation, TimeProvider clock) : IRequestHandler<GetAdminStatsQuery, AdminStatsDto>
+    IMemberAdministration memberAdmin, IFeedStatistics feedStatistics, ICommunityAdministration communityAdmin, IEventsModule events, IMessagingModule messaging, IModerationModule moderation, TimeProvider clock) : IRequestHandler<GetAdminStatsQuery, AdminStatsDto>
 {
     private const int Days = 30;
 
@@ -30,9 +29,9 @@ public sealed class AdminDashboardHandler(
     {
         var now = clock.GetUtcNow();
         var since = now.AddDays(-Days);
-        var members = await identity.GetStatsAsync(since, ct);
-        var posts = await feed.GetStatsAsync(since, ct);
-        var groups = await communities.GetStatsAsync(ct);
+        var members = await memberAdmin.GetStatsAsync(since, ct);
+        var posts = await feedStatistics.GetStatsAsync(since, ct);
+        var groups = await communityAdmin.GetStatsAsync(ct);
         var agenda = await events.GetStatsAsync(now, ct);
 
         return new AdminStatsDto(
