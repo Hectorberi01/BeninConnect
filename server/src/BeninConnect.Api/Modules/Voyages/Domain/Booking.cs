@@ -16,6 +16,9 @@ public sealed class Booking
     public Guid TravelerId { get; private set; }
     public Guid SenderId { get; private set; }
     public decimal WeightKg { get; private set; }
+
+    public Weight Weight => Weight.Kilos(WeightKg);
+
     public ParcelCategory Category { get; private set; }
     public string Description { get; private set; } = string.Empty;
     public DateTimeOffset CertifiedAt { get; private set; }
@@ -72,7 +75,7 @@ public sealed class Booking
             TripId = trip.Id,
             TravelerId = trip.TravelerId,
             SenderId = senderId,
-            WeightKg = decimal.Round(kg, 1),
+            WeightKg = Weight.Kilos(kg).Kg,
             Category = category,
             Description = text,
             CertifiedAt = now,
@@ -129,7 +132,7 @@ public sealed class Booking
     {
         if (senderId != SenderId)
         {
-            throw new ForbiddenException("Seul l'expéditeur obtient le code de remise.");
+            throw new ActionNotAllowedException("Seul l'expéditeur obtient le code de remise.");
         }
 
         Require(BookingStatus.Accepted, "Le code est disponible une fois la réservation acceptée.");
@@ -143,7 +146,7 @@ public sealed class Booking
     {
         if (travelerId != TravelerId)
         {
-            throw new ForbiddenException("Seul le voyageur confirme la livraison.");
+            throw new ActionNotAllowedException("Seul le voyageur confirme la livraison.");
         }
 
         Require(BookingStatus.Accepted, "Cette réservation n'est pas en attente de livraison.");
@@ -174,7 +177,7 @@ public sealed class Booking
     {
         if (userId != SenderId && userId != TravelerId)
         {
-            throw new ForbiddenException("Seuls l'expéditeur et le voyageur peuvent ouvrir un litige.");
+            throw new ActionNotAllowedException("Seuls l'expéditeur et le voyageur peuvent ouvrir un litige.");
         }
 
         if (Status is not (BookingStatus.Accepted or BookingStatus.Delivered))

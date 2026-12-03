@@ -1,25 +1,18 @@
 using BeninConnect.Modules.Notifications.Application;
 using BeninConnect.Modules.Notifications.Domain;
-using BeninConnect.Shared.Application;
 using BeninConnect.Shared.Infrastructure;
 using Microsoft.EntityFrameworkCore;
 
 namespace BeninConnect.Modules.Notifications.Infrastructure.Persistence;
 
 public sealed class NotificationsDbContext(DbContextOptions<NotificationsDbContext> options)
-    : ModuleDbContext(options, NotificationsDbContext.SchemaName), INotificationsDb, IModuleStatistics
+    : ModuleDbContext(options, NotificationsDbContext.SchemaName), INotificationsDb
 {
     public const string SchemaName = "notifications";
 
     public DbSet<Notification> Notifications => Set<Notification>();
     public DbSet<PushDevice> PushDevices => Set<PushDevice>();
     public DbSet<Broadcast> Broadcasts => Set<Broadcast>();
-
-    public async Task<IReadOnlyList<LabelCount>> CountTablesAsync(CancellationToken ct) =>
-    [
-        new("Notifications", await Notifications.CountAsync(ct)),
-        new("Téléphones (push)", await PushDevices.CountAsync(ct))
-    ];
 
     protected override void OnModelCreating(ModelBuilder b)
     {

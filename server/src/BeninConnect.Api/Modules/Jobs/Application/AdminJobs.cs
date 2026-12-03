@@ -80,9 +80,15 @@ public sealed record ShowJobOfferCommand(Guid Id) : ICommand<AdminJobOfferDto>;
 
 public sealed record HideJobOfferCommand(Guid Id) : ICommand<AdminJobOfferDto>;
 
-public sealed class GetJobsAdminOverviewHandler(IJobsDb db, JobImporter importer, JobsOptions options, AdminJobSupport support) : IRequestHandler<GetJobsAdminOverviewQuery, JobsAdminOverviewDto>
+public sealed class GetJobsAdminOverviewHandler(JobsAdminOverview overview) : IRequestHandler<GetJobsAdminOverviewQuery, JobsAdminOverviewDto>
 {
-    public async Task<JobsAdminOverviewDto> Handle(GetJobsAdminOverviewQuery request, CancellationToken ct)
+    public Task<JobsAdminOverviewDto> Handle(GetJobsAdminOverviewQuery request, CancellationToken ct) => overview.ReadAsync(ct);
+}
+
+/// <summary>Vue d'ensemble de la console : sources, réglages, compteurs d'offres.</summary>
+public sealed class JobsAdminOverview(IJobsDb db, JobImporter importer, JobsOptions options, AdminJobSupport support)
+{
+    public async Task<JobsAdminOverviewDto> ReadAsync(CancellationToken ct)
     {
         await importer.EnsureConfigAsync(ct);
         // Ordre de priorité des sources (la colonne est du texte : tri en mémoire)
@@ -168,7 +174,7 @@ public sealed class RunJobImportHandler(IJobsDb db, JobImporter importer, IAdmin
     }
 }
 
-public sealed class UpdateJobSettingsHandler(IJobsDb db, JobImporter importer, IAdminSession admin, IRequestHandler<GetJobsAdminOverviewQuery, JobsAdminOverviewDto> getJobsAdminOverviewQueryHandler) : IRequestHandler<UpdateJobSettingsCommand, JobsAdminOverviewDto>
+public sealed class UpdateJobSettingsHandler(IJobsDb db, JobImporter importer, IAdminSession admin, JobsAdminOverview overview) : IRequestHandler<UpdateJobSettingsCommand, JobsAdminOverviewDto>
 {
     public async Task<JobsAdminOverviewDto> Handle(UpdateJobSettingsCommand request, CancellationToken ct)
     {
@@ -178,7 +184,7 @@ public sealed class UpdateJobSettingsHandler(IJobsDb db, JobImporter importer, I
         await db.SaveChangesAsync(ct);
         await admin.LogAsync("Réglages des offres d'emploi modifiés", "JobSettings", null,
             $"{settings.AlertKeywords.Count} mot(s)-clé(s) d'alerte, masquage à {settings.ReportThreshold} signalement(s)", ct);
-        return await getJobsAdminOverviewQueryHandler.Handle(new GetJobsAdminOverviewQuery(), ct);
+        return await overview.ReadAsync(ct);
     }
 }
 

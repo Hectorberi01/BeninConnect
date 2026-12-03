@@ -1,21 +1,21 @@
 using System.Buffers.Binary;
-using BeninConnect.Shared.Domain;
 
-namespace BeninConnect.Modules.Media.Domain;
+namespace BeninConnect.Modules.Media.Infrastructure;
 
 /// <summary>Retire les métadonnées (EXIF dont la localisation GPS, XMP, commentaires) sans réencoder l'image.</summary>
-public static class ImageMetadata
+internal static class ImageMetadataStripper
 {
-    public static byte[] Strip(byte[] data, string extension) => extension switch
+    /// <summary>null : image illisible ou endommagée.</summary>
+    public static byte[]? Strip(byte[] data, string extension) => extension switch
     {
         "jpg" => Jpeg(data),
         "png" => Png(data),
         "webp" => WebP(data),
-        _ => throw new DomainException("Format non pris en charge : utilisez une photo JPEG, PNG ou WebP.")
+        _ => throw new ArgumentOutOfRangeException(nameof(extension), extension, "Formats acceptés : jpg, png, webp.")
     };
 
     // Segments APPn (EXIF, XMP, IPTC…) et COM retirés ; APP0 (JFIF), APP2 (profil couleur) et APP14 (Adobe) gardés
-    private static byte[] Jpeg(byte[] d)
+    private static byte[]? Jpeg(byte[] d)
     {
         using var output = new MemoryStream(d.Length);
         output.Write(d, 0, 2);
@@ -24,7 +24,7 @@ public static class ImageMetadata
         {
             if (d[i] != 0xFF)
             {
-                throw Invalid();
+                return null;
             }
 
             var marker = d[i + 1];
@@ -37,7 +37,7 @@ public static class ImageMetadata
             var length = BinaryPrimitives.ReadUInt16BigEndian(d.AsSpan(i + 2));
             if (length < 2 || i + 2 + length > d.Length)
             {
-                throw Invalid();
+                return null;
             }
 
             var drop = (marker is >= 0xE1 and <= 0xEF && marker is not (0xE2 or 0xEE)) || marker == 0xFE;
@@ -49,11 +49,11 @@ public static class ImageMetadata
             i += 2 + length;
         }
 
-        throw Invalid();
+        return null;
     }
 
     // Blocs texte et EXIF retirés ; les blocs d'image et de couleur sont gardés
-    private static byte[] Png(byte[] d)
+    private static byte[]? Png(byte[] d)
     {
         string[] dropped = ["eXIf", "tEXt", "zTXt", "iTXt", "tIME"];
         using var output = new MemoryStream(d.Length);
@@ -64,7 +64,7 @@ public static class ImageMetadata
             var length = (int)BinaryPrimitives.ReadUInt32BigEndian(d.AsSpan(i));
             if (length < 0 || i + 12 + length > d.Length)
             {
-                throw Invalid();
+                return null;
             }
 
             var type = System.Text.Encoding.ASCII.GetString(d, i + 4, 4);
@@ -80,11 +80,11 @@ public static class ImageMetadata
             }
         }
 
-        throw Invalid();
+        return null;
     }
 
     // Blocs EXIF et XMP retirés, indicateurs de l'en-tête VP8X mis à jour
-    private static byte[] WebP(byte[] d)
+    private static byte[]? WebP(byte[] d)
     {
         using var output = new MemoryStream(d.Length);
         output.Write(d, 0, 12);
@@ -97,7 +97,7 @@ public static class ImageMetadata
             var total = 8 + size + (size & 1);
             if (size < 0 || i + 8 + size > d.Length)
             {
-                throw Invalid();
+                return null;
             }
 
             if (type is not ("EXIF" or "XMP "))
@@ -122,6 +122,4 @@ public static class ImageMetadata
         BinaryPrimitives.WriteUInt32LittleEndian(bytes.AsSpan(4), (uint)(bytes.Length - 8));
         return bytes;
     }
-
-    private static DomainException Invalid() => new("Image illisible ou endommagée.");
 }

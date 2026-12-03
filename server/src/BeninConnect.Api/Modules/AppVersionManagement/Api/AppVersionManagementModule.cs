@@ -26,6 +26,7 @@ public sealed class AppVersionManagementModule : IModule
         services.AddScoped<IAppVersionsDb>(sp => sp.GetRequiredService<AppVersionsDbContext>());
         services.AddModuleHandlers("BeninConnect.Modules.AppVersionManagement");
         services.AddScoped<AdminAppVersionSupport>();
+        services.AddScoped<ReleaseCatalog>();
         services.AddScoped<IMemberReferences, AppVersionsMemberReferences>();
 
         var settings = builder.Configuration.GetSection(AppVersionSettings.Section).Get<AppVersionSettings>() ?? new AppVersionSettings();

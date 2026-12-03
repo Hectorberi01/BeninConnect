@@ -42,10 +42,26 @@ membres absents d'Identity mais encore présents dans un module (`IMemberReferen
   pour les notifications), note chaque abonné réussi (`HandledBy`) et programme une reprise pour les autres.
 - Tâche `outbox.dispatch` (chaque minute) : reprise après 1, 2, 4… minutes (1 h au plus), 10 essais, un scope par message ;
   purge des messages traités depuis 7 jours.
-- **Écart restant avec la décision 1** : les appels existants publient *après* `SaveChangesAsync`, donc l'événement
+- **Écart avec la décision 1 (corrigé à l'étape 2)** : les appels existants publient *après* `SaveChangesAsync`, donc l'événement
   est écrit juste après l'agrégat, pas dans la même transaction. Un arrêt brutal entre les deux perd encore l'événement
   (fenêtre de quelques millisecondes au lieu de « toute erreur d'abonné »). Étape 2 : publier avant l'enregistrement
   et écrire l'outbox dans la transaction du module.
+
+## Mise en œuvre (étape 2, 03/12/2026)
+
+- **Lot par cas d'usage** (`IEventBatch`, implémenté par `OutboxBatch`) : ouvert par `ISender` pour la requête la plus externe,
+  par `JobRunner` pour une tâche planifiée et par la distribution pour chaque abonné.
+- **Lot ouvert** : `PublishAsync` met l'événement en attente. `OutboxInterceptor` (sur tous les DbContexts de module)
+  l'écrit dans `outbox.messages` juste avant le commit de la transaction du module, sur la même connexion.
+  Commit : l'événement est enregistré avec l'agrégat. Annulation : il repart en attente.
+- **Fin du lot** : succès → les événements restants (publiés après le dernier enregistrement ou sans enregistrement)
+  sont écrits par l'outbox, puis tout est distribué. Échec → les événements non enregistrés sont abandonnés ;
+  ceux déjà enregistrés sont distribués par `outbox.dispatch` (après 1 minute).
+- **Pas de lot** (appel direct hors requête) : écrit et distribué aussitôt, comme à l'étape 1.
+- **Module sur une autre base** (`ConnectionStrings:<module>`) : pas de transaction commune, l'événement est écrit à la fin du lot.
+- **Règle d'écriture** : publier AVANT `SaveChangesAsync`. 23 appels ont été déplacés (suppression de compte,
+  médias libérés, communautés supprimées, notifications de Services et Voyages…). Les appels encore placés après
+  l'enregistrement restent corrects mais non atomiques (même garantie qu'à l'étape 1) ; à déplacer au fil des évolutions.
 
 ## Conséquences
 

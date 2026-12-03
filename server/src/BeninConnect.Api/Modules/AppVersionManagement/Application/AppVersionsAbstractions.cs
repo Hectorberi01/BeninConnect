@@ -1,16 +1,16 @@
 using BeninConnect.Modules.AppVersionManagement.Domain;
 using Microsoft.EntityFrameworkCore;
+using BeninConnect.Shared.Application;
 
 namespace BeninConnect.Modules.AppVersionManagement.Application;
 
-public interface IAppVersionsDb
+public interface IAppVersionsDb : IModuleDb
 {
     DbSet<AppInstallation> Installations { get; }
     DbSet<AppRelease> Releases { get; }
     DbSet<UpdateCampaign> Campaigns { get; }
-    DbSet<CampaignRecipient> Recipients { get; }
-
-    Task<int> SaveChangesAsync(CancellationToken cancellationToken = default);
+    /// <summary>Lecture seule : un destinataire se modifie par sa campagne (UpdateCampaign).</summary>
+    IQueryable<CampaignRecipient> Recipients { get; }
 }
 
 /// <summary>Section « AppVersions ».</summary>
@@ -51,9 +51,10 @@ public sealed record ReleaseInfo(string Platform, string? LatestVersion, string?
     public string? Target => LatestVersion ?? MinimumSupportedVersion;
 }
 
-public static class AppVersionsData
+/// <summary>Versions publiées par plateforme, avec le plancher commun MobileApp:MinimumVersion.</summary>
+public sealed class ReleaseCatalog(IAppVersionsDb db, AppVersionSettings settings)
 {
-    public static async Task<IReadOnlyDictionary<string, ReleaseInfo>> ReleasesAsync(IAppVersionsDb db, AppVersionSettings settings, CancellationToken ct)
+    public async Task<IReadOnlyDictionary<string, ReleaseInfo>> GetAsync(CancellationToken ct)
     {
         var saved = await db.Releases.AsNoTracking().Where(r => r.AppCode == settings.AppCode).ToListAsync(ct);
         var legacy = VersionRules.IsVersion(settings.LegacyMinimumVersion?.Trim()) ? settings.LegacyMinimumVersion!.Trim() : null;
@@ -64,7 +65,11 @@ public static class AppVersionsData
 
     /// <summary>MobileApp:MinimumVersion reste un plancher commun aux deux plateformes.</summary>
     private static string? Highest(string? a, string? b) => a is null ? b : b is null ? a : VersionRules.Compare(a, b) >= 0 ? a : b;
+}
 
+/// <summary>Fonctions pures partagées par les cas d'usage.</summary>
+public static class AppVersionsData
+{
     /// <summary>« UP_TO_DATE », « UPDATE_AVAILABLE », « UPDATE_REQUIRED », « UNKNOWN » (réponse de l'application).</summary>
     public static string Code(UpdateStatus status) => status switch
     {

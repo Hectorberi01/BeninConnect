@@ -61,12 +61,12 @@ public sealed class Post
     public DateTimeOffset? EditedAt { get; private set; }
 
     /// <summary>Photos du carrousel, dans l'ordre (ImagePath = la première, pour l'aperçu).</summary>
-    public List<string> Images { get; private set; } = [];
+    public IReadOnlyList<string> Images { get; private set; } = new List<string>();
 
     /// <summary>Hashtags du texte, en minuscules.</summary>
-    public List<string> Tags { get; private set; } = [];
+    public IReadOnlyList<string> Tags { get; private set; } = new List<string>();
 
-    public List<Guid> MentionIds { get; private set; } = [];
+    public IReadOnlyList<Guid> MentionIds { get; private set; } = new List<Guid>();
 
     /// <summary>Épinglée en haut du profil de l'auteur.</summary>
     public DateTimeOffset? PinnedAt { get; private set; }
@@ -142,7 +142,7 @@ public sealed class Post
         if (videoPath is not null)
         {
             ImagePath = imagePath;
-            Images = [];
+            Images = new List<string>();
             return;
         }
 
@@ -255,7 +255,7 @@ public sealed class Comment
     /// <summary>Réponse à ce commentaire (un seul niveau : une réponse à une réponse vise le commentaire d'origine).</summary>
     public Guid? ParentId { get; private set; }
 
-    public List<Guid> MentionIds { get; private set; } = [];
+    public IReadOnlyList<Guid> MentionIds { get; private set; } = new List<Guid>();
 
     public IReadOnlyCollection<CommentReaction> Reactions => _reactions;
 

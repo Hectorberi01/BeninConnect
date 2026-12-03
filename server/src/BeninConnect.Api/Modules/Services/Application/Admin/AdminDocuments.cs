@@ -35,7 +35,7 @@ public sealed class GetDocumentFileHandler(IServicesDb db, IMediaModule media, I
 }
 
 /// <summary>Validation : identité → badge « Identité vérifiée » ; diplôme ou registre + SIRET / IFU → « Pro vérifié ».</summary>
-public sealed class DecideDocumentHandler(IServicesDb db, IEventBus bus, IAdminSession admin, TimeProvider clock, ServicesModeration moderation, AdminServicesReader reader) : IRequestHandler<DecideDocumentCommand, AdminDocumentDto>
+public sealed class DecideDocumentHandler(IServicesDb db, IAdminSession admin, TimeProvider clock, ServicesModeration moderation, AdminServicesReader reader, ServicesData servicesData) : IRequestHandler<DecideDocumentCommand, AdminDocumentDto>
 {
     public async Task<AdminDocumentDto> Handle(DecideDocumentCommand request, CancellationToken ct)
     {
@@ -70,7 +70,7 @@ public sealed class DecideDocumentHandler(IServicesDb db, IEventBus bus, IAdminS
         await db.SaveChangesAsync(ct);
         await admin.LogAsync(request.Approve ? "Justificatif validé" : "Justificatif refusé", "ProviderDocument", document.Id,
             $"{provider.DisplayName} — {document.Kind}{(request.Approve ? "" : $" — {document.ReviewNote}")}", ct);
-        await ServicesData.NotifyAsync(bus, provider.UserId, "Vérification de votre profil prestataire", message, null, ct);
+        await servicesData.NotifyAsync(provider.UserId, "Vérification de votre profil prestataire", message, null, ct);
         return (await reader.DocumentsAsync([document], ct))[0];
     }
 }

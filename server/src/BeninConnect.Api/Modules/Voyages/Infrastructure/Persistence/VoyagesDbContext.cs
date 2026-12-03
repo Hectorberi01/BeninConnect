@@ -12,6 +12,7 @@ public sealed class VoyagesDbContext(DbContextOptions<VoyagesDbContext> options)
     public DbSet<Trip> Trips => Set<Trip>();
 
     public DbSet<Booking> Bookings => Set<Booking>();
+    IQueryable<Booking> IVoyagesDb.Bookings => Bookings;
 
     public DbSet<TripReview> Reviews => Set<TripReview>();
 
@@ -40,6 +41,10 @@ public sealed class VoyagesDbContext(DbContextOptions<VoyagesDbContext> options)
             e.Property(x => x.ToCityKey).HasMaxLength(80);
             e.Property(x => x.CapacityKg).HasPrecision(5, 1);
             e.Property(x => x.PricePerKg).HasPrecision(10, 2);
+            e.Ignore(x => x.Price);
+            e.Ignore(x => x.Capacity);
+            e.Ignore(x => x.Reserved);
+            e.Ignore(x => x.Remaining);
             e.Property(x => x.Currency).HasMaxLength(3);
             e.PrimitiveCollection(x => x.AcceptedCategories).ElementType(t => t.HasConversion<string>());
             e.Property(x => x.DropOffZones).HasMaxLength(300);
@@ -58,6 +63,7 @@ public sealed class VoyagesDbContext(DbContextOptions<VoyagesDbContext> options)
         {
             e.ToTable("bookings");
             e.HasKey(x => x.Id);
+            e.Ignore(x => x.Weight);
             e.Property(x => x.Id).ValueGeneratedNever();
             e.Ignore(x => x.IsActive);
             e.Ignore(x => x.HoldsCapacity);

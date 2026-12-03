@@ -273,13 +273,10 @@ En parallèle : déplacer `ChatHub` dans `Messaging/Api`, déplacer le parsing d
 |---|---|---|
 | 0 | Fait | Médias libérés par la modération ; tâche `identity.orphan-member-data` (réconciliation des comptes supprimés, `IMemberReferences`) ; `InfrastructureException` → 503 ; `Trip.Bookings` en lecture seule |
 | 1 | Fait | Règles sur le code compilé avec listes d'écarts (`ArchitectureTests.Compiled.cs`) ; ADR 0001 et 0002 ; tests du domaine `User` ; **faille `verify-email` corrigée** |
-| 2 | Fait | Endpoints et contrats via Application ; verrou `xmin` sur les racines + 409 + compteurs atomiques ; outbox (`outbox.messages`, tâche `outbox.dispatch`) |
-| 3 | En partie | 36 classes de handlers découpées en 258 handlers (une classe par cas d'usage) ; plus d'`ISender` dans les handlers |
+| 2 | Fait | Endpoints et contrats via Application ; verrou `xmin` sur les racines + 409 + compteurs atomiques ; outbox (`outbox.messages`, tâche `outbox.dispatch`) écrite dans la transaction du module (ADR 0002, étape 2) |
+| 3 | Fait | 36 classes de handlers découpées en 258 handlers (une classe par cas d'usage) ; plus d'`ISender` dans les handlers ; `ServicesData`, `VoyagesData`, `AccountRemoval` injectés (T11) ; 13 collections du domaine en `IReadOnlyList` (T5, liste d'écarts vide) ; `IModuleStatistics` sorti du `NotificationsDbContext` (T12, règle `DbContexts_only_implement_their_database_port`) ; lecture des fichiers sortie du domaine : `IMediaFormats` (Media) et `IImageSizeReader` (Administration), règle `Domain_does_not_parse_binary_content` ; `NotFoundException` / `ForbiddenException` dans `Shared/Application`, le domaine lance `ActionNotAllowedException` (403), Domain ne voit plus `Shared.Application` (T8) ; `ChatHub` dans `Messaging/Api` (requête « en train d'écrire » par `ISender`) ; `IVoyagesDb.Bookings` et `IAppVersionsDb.Recipients` en `IQueryable` (T3) |
+| 4 | Lancée | Objets valeur `Money`, `Weight`, `EmailAddress`, `PhoneNumber` ; événements de domaine (pilote `EmailVerified` → `MemberVerified`) ; ADR 0003 |
 
 Reste à faire :
-- T11 : `ServicesData`, `VoyagesData`, `AccountRemoval` → services injectés.
-- T5 : 13 collections modifiables du domaine (liste dans `Domain_entities_do_not_expose_mutable_collections`).
-- T3 : `IVoyagesDb.Bookings`, `IAppVersionsDb.Recipients` → `IQueryable` en lecture, écritures par la racine.
-- ADR 0002, étape 2 : publier avant `SaveChangesAsync` pour écrire l'outbox dans la transaction du module.
-- À arbitrer : `ChatHub` (son notifieur d'Infrastructure en dépend) ; `NotFoundException` / `ForbiddenException` lancées par le domaine.
-- Phase 4 : value objects (`Money` avant le wallet), événements de domaine.
+- Publications encore placées après `SaveChangesAsync` (non atomiques) : à déplacer au fil des évolutions.
+- Phase 4, au fil des évolutions : autres agrégats en événements de domaine (`Trip`/`Booking`, `Post`), `Money` stocké en type complexe avec le wallet, repository et identifiants typés pour les nouveaux modules.

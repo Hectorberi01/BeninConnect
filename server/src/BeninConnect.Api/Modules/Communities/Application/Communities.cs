@@ -7,11 +7,9 @@ using Microsoft.EntityFrameworkCore;
 
 namespace BeninConnect.Modules.Communities.Application;
 
-public interface ICommunitiesDb
+public interface ICommunitiesDb : IModuleDb
 {
     DbSet<Community> Communities { get; }
-
-    Task<int> SaveChangesAsync(CancellationToken cancellationToken = default);
 }
 
 public sealed record CommunityDto(
@@ -174,12 +172,12 @@ public sealed class JoinCommunityHandler(ICommunitiesDb db, IEventBus bus, ICurr
         var community = await support.LoadAsync(request.CommunityId, ct);
         var before = community.StatusFor(me.Id);
         var status = community.Join(me.Id, clock.GetUtcNow());
-        await db.SaveChangesAsync(ct);
-
         if (status == MembershipStatus.Member && before == MembershipStatus.None)
         {
             await bus.PublishAsync(new CommunityJoined(community.Id, community.Name, me.Id), ct);
         }
+
+        await db.SaveChangesAsync(ct);
 
         return new MembershipDto(status);
     }

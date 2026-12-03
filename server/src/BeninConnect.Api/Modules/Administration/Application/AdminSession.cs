@@ -2,16 +2,15 @@ using BeninConnect.Modules.Administration.Contracts;
 using BeninConnect.Modules.Administration.Domain;
 using BeninConnect.Shared.Domain;
 using Microsoft.EntityFrameworkCore;
+using BeninConnect.Shared.Application;
 
 namespace BeninConnect.Modules.Administration.Application;
 
-public interface IAdministrationDb
+public interface IAdministrationDb : IModuleDb
 {
     DbSet<AdminUser> AdminUsers { get; }
     DbSet<AuditEntry> AuditEntries { get; }
     DbSet<HomeBanner> Banners { get; }
-
-    Task<int> SaveChangesAsync(CancellationToken cancellationToken = default);
 }
 
 /// <summary>Administrateur authentifié (jeton de la console, distinct de celui des membres).</summary>

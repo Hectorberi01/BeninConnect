@@ -2,9 +2,14 @@ using BeninConnect.Shared.Domain;
 
 namespace BeninConnect.Modules.Identity.Domain;
 
-public sealed class User
+/// <summary>Email confirmé par le code reçu (traduit en MemberVerified pour les autres modules).</summary>
+public sealed record EmailVerified(Guid UserId) : IDomainEvent;
+
+public sealed class User : IRaisesDomainEvents
 {
     public const int MaxInterests = 6;
+
+    private readonly DomainEventList _domainEvents = new();
 
     private User()
     {
@@ -20,7 +25,7 @@ public sealed class User
     public string City { get; private set; } = string.Empty;
     public string OriginCity { get; private set; } = string.Empty;
     public string Bio { get; private set; } = string.Empty;
-    public List<string> Interests { get; private set; } = [];
+    public IReadOnlyList<string> Interests { get; private set; } = new List<string>();
     public string AvatarColor { get; private set; } = "#087F5B";
     public string? CoverImage { get; private set; }
     public string? AvatarImage { get; private set; }
@@ -115,7 +120,7 @@ public sealed class User
             IsOfficial = true
         };
 
-    public static string NormalizeEmail(string email) => email.Trim().ToLowerInvariant();
+    public static string NormalizeEmail(string email) => EmailAddress.Normalize(email);
 
     /// <summary>Compte déjà vérifié : refusé comme un mauvais code (sinon le endpoint délivrerait un jeton sans mot de passe).</summary>
     public void VerifyEmail(string code)
@@ -127,7 +132,12 @@ public sealed class User
 
         IsEmailVerified = true;
         VerificationCode = null;
+        _domainEvents.Raise(new EmailVerified(Id));
     }
+
+    public bool HasDomainEvents() => _domainEvents.Any();
+
+    public IReadOnlyList<IDomainEvent> PullDomainEvents() => _domainEvents.Pull();
 
     public void RenewVerificationCode(string code)
     {

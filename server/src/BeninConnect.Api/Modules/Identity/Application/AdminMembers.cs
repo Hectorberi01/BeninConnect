@@ -64,31 +64,48 @@ public sealed class GetAdminMembersHandler(IIdentityDb db, AdminMemberSupport su
     }
 }
 
-public sealed class GetAdminMemberHandler(IIdentityDb db, IFeedModule feed, IModerationModule moderation, ICommunitiesModule communities, IEventsModule events, IMessagingModule messaging, INotificationsModule notifications, AdminMemberSupport support) : IRequestHandler<GetAdminMemberQuery, AdminMemberDetailDto>
+public sealed class GetAdminMemberHandler(IIdentityDb db, MemberActivityReader activityReader, AdminMemberSupport support) : IRequestHandler<GetAdminMemberQuery, AdminMemberDetailDto>
 {
     public async Task<AdminMemberDetailDto> Handle(GetAdminMemberQuery request, CancellationToken ct)
     {
         var user = await db.Users.AsNoTracking().FirstOrDefaultAsync(u => u.Id == request.Id, ct) ?? throw new NotFoundException("Membre");
         var member = (await support.DescribeAsync([user], ct))[0];
-        var memberships = await communities.GetMembershipsAsync(user.Id, ct);
-        var posts = await feed.GetRecentPostsForAdminAsync(user.Id, 10, ct);
-        var reports = await moderation.GetReportsAboutMemberAsync(user.Id, 20, ct);
-        var reporterIds = reports.Select(r => r.ReporterId).Distinct().ToList();
+        var activity = await activityReader.ReadAsync(user.Id, ct);
+        var reporterIds = activity.ReportsAbout.Select(r => r.ReporterId).Distinct().ToList();
         var reporters = await db.Users.AsNoTracking().Where(u => reporterIds.Contains(u.Id))
             .ToDictionaryAsync(u => u.Id, u => u.FirstName + " " + u.LastName, ct);
 
         return new AdminMemberDetailDto(
-            member, user.Profession, user.Bio, memberships.Select(m => m.Name).ToList(), posts,
+            member, user.Profession, user.Bio, activity.Memberships.Select(m => m.Name).ToList(), activity.RecentPosts,
             user.OriginCity, user.Interests.ToList(), user.CoverImage, user.SuspendedAt,
-            memberships,
-            await events.GetMemberEventsAsync(user.Id, 20, ct),
-            await messaging.GetMemberStatsAsync(user.Id, ct),
-            reports.Select(r => new AdminMemberReportDto(r.Id, reporters.GetValueOrDefault(r.ReporterId, "Compte supprimé"), r.Reason, r.Status, r.Details, r.CreatedAt)).ToList(),
-            await moderation.CountReportsFiledByAsync(user.Id, ct),
+            activity.Memberships,
+            activity.Events,
+            activity.Messaging,
+            activity.ReportsAbout.Select(r => new AdminMemberReportDto(r.Id, reporters.GetValueOrDefault(r.ReporterId, "Compte supprimé"), r.Reason, r.Status, r.Details, r.CreatedAt)).ToList(),
+            activity.ReportsFiled,
             await db.Blocks.CountAsync(b => b.BlockerId == user.Id, ct),
             await db.Blocks.CountAsync(b => b.BlockedId == user.Id, ct),
-            await notifications.GetDevicesAsync(user.Id, ct));
+            activity.Devices);
     }
+}
+
+/// <summary>Activité d'un membre dans les autres modules (fiche admin).</summary>
+public sealed record MemberActivity(
+    IReadOnlyList<MemberCommunity> Memberships, IReadOnlyList<AdminPostDto> RecentPosts, IReadOnlyList<MemberEvent> Events,
+    MemberMessagingStats Messaging, IReadOnlyList<MemberReport> ReportsAbout, int ReportsFiled, IReadOnlyList<MemberDevice> Devices);
+
+/// <summary>Lit l'activité d'un membre par les contrats des autres modules.</summary>
+public sealed class MemberActivityReader(
+    IFeedModule feed, IModerationModule moderation, ICommunitiesModule communities, IEventsModule events, IMessagingModule messaging, INotificationsModule notifications)
+{
+    public async Task<MemberActivity> ReadAsync(Guid userId, CancellationToken ct) => new(
+        await communities.GetMembershipsAsync(userId, ct),
+        await feed.GetRecentPostsForAdminAsync(userId, 10, ct),
+        await events.GetMemberEventsAsync(userId, 20, ct),
+        await messaging.GetMemberStatsAsync(userId, ct),
+        await moderation.GetReportsAboutMemberAsync(userId, 20, ct),
+        await moderation.CountReportsFiledByAsync(userId, ct),
+        await notifications.GetDevicesAsync(userId, ct));
 }
 
 public sealed class SuspendMemberHandler(IIdentityDb db, IAdminSession admin, TimeProvider clock, AdminMemberSupport support) : IRequestHandler<SuspendMemberCommand, AdminMemberDto>

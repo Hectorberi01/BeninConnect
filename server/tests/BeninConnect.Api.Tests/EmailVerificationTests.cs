@@ -1,4 +1,5 @@
 using System.Net;
+using System.Net.Http.Headers;
 using System.Net.Http.Json;
 
 namespace BeninConnect.Api.Tests;
@@ -28,4 +29,25 @@ public sealed class EmailVerificationTests(ApiFactory factory)
         Assert.Equal(HttpStatusCode.BadRequest, (await http.PostAsJsonAsync("api/auth/verify-email", new { email, code = "123456" })).StatusCode);
         Assert.Equal(HttpStatusCode.OK, (await http.PostAsJsonAsync("api/auth/login", new { email, password = "Motdepasse1" })).StatusCode);
     }
+
+    /// <summary>Événement de domaine EmailVerified → MemberVerified (même transaction) → notification de bienvenue.</summary>
+    [Fact]
+    public async Task Verifying_the_email_sends_the_welcome_notification()
+    {
+        var http = factory.CreateClient();
+        var email = $"bienvenue.{Guid.NewGuid():N}@exemple.test";
+        (await http.PostAsJsonAsync("api/auth/register",
+            new { firstName = "Test", lastName = "Bienvenue", email, country = "Bénin", city = "Cotonou", password = "Motdepasse1" })).EnsureSuccessStatusCode();
+
+        var verified = await http.PostAsJsonAsync("api/auth/verify-email", new { email, code = "123456" });
+        verified.EnsureSuccessStatusCode();
+        http.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", (await verified.Content.ReadFromJsonAsync<TokenView>())!.Token);
+
+        var notifications = (await http.GetFromJsonAsync<List<NotificationView>>("api/notifications"))!;
+        Assert.Single(notifications, n => n.Title == "Bienvenue sur BéninConnect");
+    }
+
+    private sealed record TokenView(string Token);
+
+    private sealed record NotificationView(string Title);
 }

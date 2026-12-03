@@ -27,6 +27,8 @@ public sealed class IdentityModule : IModule
         services.AddModuleDbContext<IdentityDbContext>(config, Name, IdentityDbContext.SchemaName);
         services.AddScoped<IIdentityDb>(sp => sp.GetRequiredService<IdentityDbContext>());
         services.AddModuleHandlers("BeninConnect.Modules.Identity");
+        services.AddScoped<AccountRemoval>();
+        services.AddScoped<MemberActivityReader>();
         services.AddScoped<AdminMemberSupport>();
         services.AddScoped<IdentityModuleService>();
         services.AddScoped<IIdentityModule>(sp => sp.GetRequiredService<IdentityModuleService>());

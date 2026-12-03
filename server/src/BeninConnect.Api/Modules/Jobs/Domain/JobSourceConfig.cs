@@ -21,7 +21,7 @@ public sealed partial class JobSourceConfig
 
     public string? EncryptedSecret { get; private set; }
     public DateTimeOffset? SecretUpdatedAt { get; private set; }
-    public List<JobSearchDefinition> Searches { get; private set; } = [];
+    public IReadOnlyList<JobSearchDefinition> Searches { get; private set; } = new List<JobSearchDefinition>();
 
     public DateTimeOffset? LastRunAt { get; private set; }
     public DateTimeOffset? LastSuccessAt { get; private set; }
@@ -41,7 +41,7 @@ public sealed partial class JobSourceConfig
     {
         Source = source,
         ImportIntervalMinutes = JobSources.DefaultIntervalMinutes(source),
-        Searches = source switch
+        Searches = new List<JobSearchDefinition>(source switch
         {
             JobSource.FranceTravail =>
             [
@@ -51,7 +51,7 @@ public sealed partial class JobSourceConfig
             JobSource.ReliefWeb => [new("benin", Country: "Benin"), new("togo", Country: "Togo")],
             JobSource.Adzuna => [new("dev-paris", Keywords: "développeur", Location: "Paris")],
             _ => [new("software-dev", Category: "software-dev")]
-        }
+        })
     };
 
     public void Configure(bool enabled, int intervalMinutes, string? clientId, IReadOnlyList<JobSearchDefinition> searches)
@@ -148,18 +148,18 @@ public sealed class JobSettings
     }
 
     public int Id { get; private set; }
-    public List<string> AlertKeywords { get; private set; } = [];
+    public IReadOnlyList<string> AlertKeywords { get; private set; } = new List<string>();
     public int ReportThreshold { get; private set; }
 
     public static JobSettings CreateDefault() => new()
     {
         Id = SingletonId,
         ReportThreshold = 3,
-        AlertKeywords =
-        [
+        AlertKeywords = new List<string>
+        {
             "frais de dossier", "frais d'inscription", "visa garanti", "western union", "moneygram", "paiement avant embauche",
             "envoyez de l'argent", "mandat cash"
-        ]
+        }
     };
 
     public void Update(IEnumerable<string> keywords, int threshold)

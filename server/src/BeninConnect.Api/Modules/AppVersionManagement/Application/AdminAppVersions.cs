@@ -51,11 +51,11 @@ public sealed record ApproveCampaignCommand(Guid Id, bool SendPush, bool SendEma
 
 public sealed record RejectCampaignCommand(Guid Id, string? Reason) : ICommand<CampaignDto>;
 
-public sealed class GetAppVersionsOverviewHandler(IAppVersionsDb db, AppVersionSettings settings, AdminAppVersionSupport support) : IRequestHandler<GetAppVersionsOverviewQuery, AppVersionsOverviewDto>
+public sealed class GetAppVersionsOverviewHandler(IAppVersionsDb db, AppVersionSettings settings, AdminAppVersionSupport support, ReleaseCatalog releaseCatalog) : IRequestHandler<GetAppVersionsOverviewQuery, AppVersionsOverviewDto>
 {
     public async Task<AppVersionsOverviewDto> Handle(GetAppVersionsOverviewQuery q, CancellationToken ct)
     {
-        var releases = await AppVersionsData.ReleasesAsync(db, settings, ct);
+        var releases = await releaseCatalog.GetAsync(ct);
         var since = support.ActiveSince;
         var active = db.Installations.AsNoTracking().Where(i => i.AppCode == settings.AppCode && i.LastSeenAt >= since);
 
@@ -86,11 +86,11 @@ public sealed class GetAppVersionsOverviewHandler(IAppVersionsDb db, AppVersionS
     }
 }
 
-public sealed class GetInstallationsHandler(IAppVersionsDb db, AppVersionSettings settings, IIdentityModule identity, AdminAppVersionSupport support) : IRequestHandler<GetInstallationsQuery, PagedResult<AdminInstallationDto>>
+public sealed class GetInstallationsHandler(IAppVersionsDb db, AppVersionSettings settings, IIdentityModule identity, AdminAppVersionSupport support, ReleaseCatalog releaseCatalog) : IRequestHandler<GetInstallationsQuery, PagedResult<AdminInstallationDto>>
 {
     public async Task<PagedResult<AdminInstallationDto>> Handle(GetInstallationsQuery q, CancellationToken ct)
     {
-        var releases = await AppVersionsData.ReleasesAsync(db, settings, ct);
+        var releases = await releaseCatalog.GetAsync(ct);
         var since = support.ActiveSince;
         var query = db.Installations.AsNoTracking().Where(i => i.AppCode == settings.AppCode && i.LastSeenAt >= since);
         if (q.Platform is { Length: > 0 })

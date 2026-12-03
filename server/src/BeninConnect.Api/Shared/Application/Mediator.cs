@@ -28,7 +28,7 @@ public interface ISender
     Task<TResult> Send<TResult>(IRequest<TResult> request, CancellationToken cancellationToken = default);
 }
 
-/// <summary>Dispatcher minimal (sans dépendance externe) : validation puis handler résolu par DI.</summary>
+/// <summary>Dispatcher minimal (sans dépendance externe) : validation, handler résolu par DI, lot d'événements.</summary>
 public sealed class Sender(IServiceProvider services) : ISender
 {
     private static readonly ConcurrentDictionary<(Type, Type), (Type HandlerType, MethodInfo Handle)> Cache = new();
@@ -54,13 +54,31 @@ public sealed class Sender(IServiceProvider services) : ISender
         });
 
         var handler = services.GetRequiredService(handlerType);
+        var batch = services.GetService<IEventBatch>();
+        var owner = batch?.Open() == true;
         try
         {
-            return await (Task<TResult>)handle.Invoke(handler, [request, cancellationToken])!;
+            var result = await (Task<TResult>)handle.Invoke(handler, [request, cancellationToken])!;
+            if (owner)
+            {
+                await batch!.CompleteAsync(cancellationToken);
+            }
+
+            return result;
         }
         catch (TargetInvocationException ex) when (ex.InnerException is not null)
         {
+            if (owner)
+            {
+                batch!.Abandon();
+            }
+
             System.Runtime.ExceptionServices.ExceptionDispatchInfo.Throw(ex.InnerException);
+            throw;
+        }
+        catch when (owner)
+        {
+            batch!.Abandon();
             throw;
         }
     }

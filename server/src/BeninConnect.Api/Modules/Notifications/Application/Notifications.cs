@@ -5,13 +5,11 @@ using Microsoft.EntityFrameworkCore;
 
 namespace BeninConnect.Modules.Notifications.Application;
 
-public interface INotificationsDb
+public interface INotificationsDb : IModuleDb
 {
     DbSet<Notification> Notifications { get; }
     DbSet<PushDevice> PushDevices { get; }
     DbSet<Broadcast> Broadcasts { get; }
-
-    Task<int> SaveChangesAsync(CancellationToken cancellationToken = default);
 }
 
 public sealed record NotificationDto(

@@ -6,11 +6,9 @@ using Microsoft.EntityFrameworkCore;
 
 namespace BeninConnect.Modules.Events.Application;
 
-public interface IEventsDb
+public interface IEventsDb : IModuleDb
 {
     DbSet<CommunityEvent> Events { get; }
-
-    Task<int> SaveChangesAsync(CancellationToken cancellationToken = default);
 }
 
 public sealed record EventDto(

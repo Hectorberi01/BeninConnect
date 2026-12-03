@@ -29,6 +29,7 @@ public sealed class JobsModule : IModule
         services.AddScoped<IJobsDb>(sp => sp.GetRequiredService<JobsDbContext>());
         services.AddModuleHandlers("BeninConnect.Modules.Jobs");
         services.AddScoped<AdminJobSupport>();
+        services.AddScoped<JobsAdminOverview>();
         services.AddScoped<MemberJobSupport>();
         services.AddScoped<IMemberReferences, JobsMemberReferences>();
 

@@ -55,6 +55,8 @@ public sealed class VoyagesModule : IModule
         services.AddModuleDbContext<VoyagesDbContext>(builder.Configuration, Name, VoyagesDbContext.SchemaName);
         services.AddScoped<IVoyagesDb>(sp => sp.GetRequiredService<VoyagesDbContext>());
         services.AddModuleHandlers("BeninConnect.Modules.Voyages");
+        services.AddScoped<VoyagesData>();
+        services.AddScoped<BookingViews>();
         services.AddScoped<AdminVoyageSupport>();
         services.AddScoped<BookingSupport>();
         services.AddScoped<TripSupport>();

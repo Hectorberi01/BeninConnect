@@ -44,7 +44,7 @@ public sealed class ContentCandidate
     public Guid? TargetCommunityId { get; private set; }
 
     /// <summary>Visuels envoyés depuis la console (droits détenus par BéninConnect).</summary>
-    public List<string> Images { get; private set; } = [];
+    public IReadOnlyList<string> Images { get; private set; } = new List<string>();
 
     public CandidateStatus Status { get; private set; }
     public DateTimeOffset? ScheduledAt { get; private set; }

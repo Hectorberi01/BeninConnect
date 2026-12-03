@@ -4,16 +4,15 @@ using System.Text;
 using System.Text.RegularExpressions;
 using BeninConnect.Modules.Editorial.Domain;
 using Microsoft.EntityFrameworkCore;
+using BeninConnect.Shared.Application;
 
 namespace BeninConnect.Modules.Editorial.Application;
 
-public interface IEditorialDb
+public interface IEditorialDb : IModuleDb
 {
     DbSet<ContentCandidate> Candidates { get; }
 
     DbSet<EditorialSource> Sources { get; }
-
-    Task<int> SaveChangesAsync(CancellationToken cancellationToken = default);
 }
 
 /// <summary>Article d'un flux RSS / Atom (lien absolu).</summary>

@@ -43,8 +43,8 @@ public sealed class DeleteCommunityHandler(ICommunitiesDb db, IAdminSession admi
     {
         var community = await db.Communities.FirstOrDefaultAsync(c => c.Id == request.Id, ct) ?? throw new NotFoundException("Communauté");
         db.Communities.Remove(community);
-        await db.SaveChangesAsync(ct);
         await bus.PublishAsync(new CommunityDeleted(community.Id), ct);
+        await db.SaveChangesAsync(ct);
         await admin.LogAsync("Communauté supprimée", "Community", community.Id, community.Name, ct);
         return true;
     }

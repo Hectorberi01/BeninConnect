@@ -58,7 +58,7 @@ public sealed class AdministrationDbContext(DbContextOptions<AdministrationDbCon
             e.Property(x => x.Actions).HasColumnType("jsonb").HasConversion(
                 v => JsonSerializer.Serialize(v, JsonOptions),
                 v => JsonSerializer.Deserialize<List<BannerAction>>(v, JsonOptions) ?? new List<BannerAction>(),
-                new ValueComparer<List<BannerAction>>((a, b) => a!.SequenceEqual(b!), v => v.Aggregate(0, (h, x) => HashCode.Combine(h, x)), v => v.ToList()));
+                new ValueComparer<IReadOnlyList<BannerAction>>((a, b) => a!.SequenceEqual(b!), v => v.Aggregate(0, (h, x) => HashCode.Combine(h, x)), v => v.ToList()));
             e.HasIndex(x => x.Position);
         });
     }

@@ -32,11 +32,11 @@ public sealed class GetMyProviderHandler(IServicesDb db, ICurrentUser me, Provid
     }
 }
 
-public sealed class SaveMyProviderHandler(IServicesDb db, IEventBus bus, ICurrentUser me, TimeProvider clock, ProviderSelfSupport support) : IRequestHandler<SaveMyProviderCommand, MyProviderDto>
+public sealed class SaveMyProviderHandler(IServicesDb db, IEventBus bus, ICurrentUser me, TimeProvider clock, ProviderSelfSupport support, ServicesData servicesData) : IRequestHandler<SaveMyProviderCommand, MyProviderDto>
 {
     public async Task<MyProviderDto> Handle(SaveMyProviderCommand request, CancellationToken ct)
     {
-        await ServicesData.EnsureCatalogAsync(db, ct);
+        await servicesData.EnsureCatalogAsync(ct);
         var now = clock.GetUtcNow();
         var profile = await db.Providers.FirstOrDefaultAsync(p => p.UserId == me.Id, ct);
         var oldPhoto = profile?.PhotoPath;
@@ -56,18 +56,19 @@ public sealed class SaveMyProviderHandler(IServicesDb db, IEventBus bus, ICurren
         }
 
         // Profil publié : la présentation passe le filtre de mots-clés
-        var settings = await ServicesData.SettingsAsync(db, ct);
+        var settings = await servicesData.SettingsAsync(ct);
         if (profile.Status == ProviderStatus.Active && profile.HiddenReason == HiddenReason.None &&
             ServiceRules.FindAlert(settings.AlertKeywords, profile.DisplayName, profile.Bio) is { } keyword)
         {
             profile.FlagAlert(keyword);
         }
 
-        await db.SaveChangesAsync(ct);
         if (oldPhoto is not null && oldPhoto != profile.PhotoPath)
         {
             await bus.PublishAsync(new ImagesReleased([oldPhoto]), ct);
         }
+
+        await db.SaveChangesAsync(ct);
 
         return await support.DescribeAsync(profile, ct);
     }
@@ -87,7 +88,7 @@ public sealed class SubmitMyProviderHandler(IServicesDb db, TimeProvider clock, 
     }
 }
 
-public sealed class SaveOfferingHandler(IServicesDb db, IEventBus bus, TimeProvider clock, ProviderSelfSupport support) : IRequestHandler<SaveOfferingCommand, OfferingDto>
+public sealed class SaveOfferingHandler(IServicesDb db, IEventBus bus, TimeProvider clock, ProviderSelfSupport support, ServicesData servicesData) : IRequestHandler<SaveOfferingCommand, OfferingDto>
 {
     public async Task<OfferingDto> Handle(SaveOfferingCommand request, CancellationToken ct)
     {
@@ -134,17 +135,18 @@ public sealed class SaveOfferingHandler(IServicesDb db, IEventBus bus, TimeProvi
         }
 
         // Publiée directement, sauf mot-clé d'alerte : masquée et placée dans la file de la console
-        var settings = await ServicesData.SettingsAsync(db, ct);
+        var settings = await servicesData.SettingsAsync(ct);
         if (!offering.IsHidden && ServiceRules.FindAlert(settings.AlertKeywords, offering.Title, offering.Description) is { } keyword)
         {
             offering.FlagAlert(keyword);
         }
 
-        await db.SaveChangesAsync(ct);
         if (released.Count > 0)
         {
             await bus.PublishAsync(new ImagesReleased(released), ct);
         }
+
+        await db.SaveChangesAsync(ct);
 
         return offering.ToDto(new Dictionary<Guid, ServiceCategory> { [category.Id] = category });
     }
@@ -163,11 +165,12 @@ public sealed class DeleteOfferingHandler(IServicesDb db, IEventBus bus, Provide
         }
 
         db.Offerings.Remove(offering);
-        await db.SaveChangesAsync(ct);
         if (offering.Images.Count > 0)
         {
             await bus.PublishAsync(new ImagesReleased(offering.Images), ct);
         }
+
+        await db.SaveChangesAsync(ct);
 
         return new CountDto(1);
     }
@@ -218,8 +221,8 @@ public sealed class DeleteDocumentHandler(IServicesDb db, IEventBus bus, Provide
         }
 
         db.Documents.Remove(document);
-        await db.SaveChangesAsync(ct);
         await bus.PublishAsync(new AttachmentsReleased([document.FileName]), ct);
+        await db.SaveChangesAsync(ct);
         return new CountDto(1);
     }
 }

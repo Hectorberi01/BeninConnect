@@ -1,45 +1,23 @@
 using BeninConnect.Shared.Application;
-using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.Logging;
 
 namespace BeninConnect.Shared.Infrastructure.Outbox;
 
 /// <summary>
-/// Événement enregistré dans l'outbox puis distribué aussitôt dans la requête. Un abonné en échec ne bloque pas l'émetteur :
-/// la tâche outbox.dispatch le relance plus tard (les abonnés déjà passés ne sont pas rejoués).
+/// Lot ouvert (requête ISender) : l'événement attend le prochain commit d'un module (même transaction) ou la fin de la requête.
+/// Sinon : enregistré et distribué aussitôt. Un abonné en échec est relancé par outbox.dispatch.
 /// </summary>
-public sealed class OutboxEventBus(OutboxDbContext outbox, IServiceProvider services, TimeProvider clock, ILogger<OutboxEventBus> log) : IEventBus
+public sealed class OutboxEventBus(OutboxBatch batch, TimeProvider clock) : IEventBus
 {
-    public async Task PublishAsync<TEvent>(TEvent integrationEvent, CancellationToken ct)
+    public Task PublishAsync<TEvent>(TEvent integrationEvent, CancellationToken ct)
         where TEvent : IIntegrationEvent
     {
         var message = OutboxMessage.Create(integrationEvent.GetType(), OutboxDispatch.Serialize(integrationEvent), clock.GetUtcNow());
-        var stored = await TrySaveAsync(() => outbox.Messages.Add(message), ct);
-        if (!stored)
+        if (batch.IsOpen)
         {
-            outbox.Entry(message).State = EntityState.Detached;
-            log.LogError("Outbox indisponible : {Event} distribué sans reprise possible", typeof(TEvent).Name);
+            batch.Add(message, integrationEvent);
+            return Task.CompletedTask;
         }
 
-        var errors = await OutboxDispatch.DeliverAsync(message, integrationEvent, services, log, ct);
-        if (stored)
-        {
-            await TrySaveAsync(() => message.Complete(errors, clock.GetUtcNow()), ct);
-        }
-    }
-
-    private async Task<bool> TrySaveAsync(Action change, CancellationToken ct)
-    {
-        try
-        {
-            change();
-            await outbox.SaveChangesAsync(ct);
-            return true;
-        }
-        catch (Exception e) when (e is not OperationCanceledException)
-        {
-            log.LogError(e, "Écriture dans l'outbox impossible");
-            return false;
-        }
+        return batch.StoreAndDeliverAsync([(message, integrationEvent)], ct);
     }
 }

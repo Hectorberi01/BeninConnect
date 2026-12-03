@@ -7,7 +7,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace BeninConnect.Modules.Services.Application;
 
-public interface IServicesDb
+public interface IServicesDb : IModuleDb
 {
     DbSet<ServiceCategory> Categories { get; }
 
@@ -26,8 +26,6 @@ public interface IServicesDb
     DbSet<ProviderFavorite> Favorites { get; }
 
     DbSet<ServicesSettings> Settings { get; }
-
-    Task<int> SaveChangesAsync(CancellationToken cancellationToken = default);
 }
 
 /// <summary>Section « Services » : réglages techniques (catégories, mots-clés et seuils se règlent dans la console).</summary>
@@ -41,10 +39,10 @@ public sealed class ServicesOptions
     public int SearchCandidates { get; set; } = 1000;
 }
 
-/// <summary>Accès communs : catalogue créé au besoin, réglages, notifications.</summary>
-public static class ServicesData
+/// <summary>Accès communs (service injecté) : catalogue créé au besoin, réglages, notifications, recalculs.</summary>
+public sealed class ServicesData(IServicesDb db, IEventBus bus)
 {
-    public static async Task EnsureCatalogAsync(IServicesDb db, CancellationToken ct)
+    public async Task EnsureCatalogAsync(CancellationToken ct)
     {
         var changed = false;
         if (!await db.Categories.AnyAsync(ct))
@@ -71,29 +69,26 @@ public static class ServicesData
         catch (DbUpdateException)
         {
             // Créés en même temps par une autre requête
-            foreach (var entry in ((DbContext)db).ChangeTracker.Entries().ToList())
-            {
-                entry.State = EntityState.Detached;
-            }
+            db.DiscardChanges();
         }
     }
 
-    public static async Task<ServicesSettings> SettingsAsync(IServicesDb db, CancellationToken ct)
+    public async Task<ServicesSettings> SettingsAsync(CancellationToken ct)
     {
-        await EnsureCatalogAsync(db, ct);
+        await EnsureCatalogAsync(ct);
         return await db.Settings.AsNoTracking().FirstAsync(ct);
     }
 
     /// <summary>Catégorie et ses sous-catégories.</summary>
-    public static async Task<List<Guid>> WithChildrenAsync(IServicesDb db, Guid categoryId, CancellationToken ct) =>
+    public async Task<List<Guid>> WithChildrenAsync(Guid categoryId, CancellationToken ct) =>
         await db.Categories.Where(c => c.Id == categoryId || c.ParentId == categoryId).Select(c => c.Id).ToListAsync(ct);
 
-    public static Task NotifyAsync(IEventBus bus, Guid userId, string title, string body, Guid? conversationId, CancellationToken ct) =>
+    public Task NotifyAsync(Guid userId, string title, string body, Guid? conversationId, CancellationToken ct) =>
         bus.PublishAsync(new NotificationRequested(userId, "System", title, Text.Excerpt(body, 160),
             conversationId is null ? "None" : "Conversation", conversationId), ct);
 
     /// <summary>Efface le prestataire et tout ce qui s'y rattache. Renvoie les images et justificatifs à libérer.</summary>
-    public static async Task<(List<string> Images, List<string> Files)> DeleteProviderAsync(IServicesDb db, ProviderProfile profile, CancellationToken ct)
+    public async Task<(List<string> Images, List<string> Files)> DeleteProviderAsync(ProviderProfile profile, CancellationToken ct)
     {
         var offerings = await db.Offerings.Where(o => o.ProviderId == profile.Id).Select(o => new { o.Id, o.Images }).ToListAsync(ct);
         var images = offerings.SelectMany(o => o.Images).ToList();
@@ -120,7 +115,7 @@ public static class ServicesData
     public static string EscapeLike(string q) => $"%{q.Replace("\\", "\\\\").Replace("%", "\\%").Replace("_", "\\_")}%";
 
     /// <summary>Taux de réponse et délai médian, recalculés à chaque réponse du prestataire.</summary>
-    public static async Task RefreshResponseStatsAsync(IServicesDb db, ProviderProfile provider, CancellationToken ct)
+    public async Task RefreshResponseStatsAsync(ProviderProfile provider, CancellationToken ct)
     {
         var requests = await db.Requests.AsNoTracking().Where(r => r.ProviderId == provider.Id)
             .Where(r => r.RespondedAt != null || r.Status != RequestStatus.Cancelled)
@@ -131,7 +126,7 @@ public static class ServicesData
     }
 
     /// <summary>Moyenne et nombre d'avis publiés.</summary>
-    public static async Task RefreshRatingAsync(IServicesDb db, Guid providerId, CancellationToken ct)
+    public async Task RefreshRatingAsync(Guid providerId, CancellationToken ct)
     {
         var provider = await db.Providers.FirstOrDefaultAsync(p => p.Id == providerId, ct);
         if (provider is null)

@@ -1,11 +1,31 @@
+using BeninConnect.Shared.Application;
 using Microsoft.EntityFrameworkCore;
 
 namespace BeninConnect.Shared.Infrastructure;
 
 /// <summary>DbContext d'un module : schéma PostgreSQL dédié, aucune clé étrangère vers un autre module.</summary>
-public abstract class ModuleDbContext(DbContextOptions options, string schema) : DbContext(options)
+public abstract class ModuleDbContext(DbContextOptions options, string schema) : DbContext(options), IModuleDb
 {
     public string Schema { get; } = schema;
+
+    public void DiscardChanges()
+    {
+        foreach (var entry in ChangeTracker.Entries().ToList())
+        {
+            switch (entry.State)
+            {
+                case EntityState.Added:
+                    entry.State = EntityState.Detached;
+                    break;
+                case EntityState.Modified or EntityState.Deleted:
+                    entry.CurrentValues.SetValues(entry.OriginalValues);
+                    entry.State = EntityState.Unchanged;
+                    break;
+            }
+        }
+    }
+
+    public void ClearTracking() => ChangeTracker.Clear();
 
     protected override void ConfigureConventions(ModelConfigurationBuilder builder)
     {

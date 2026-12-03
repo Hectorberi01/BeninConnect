@@ -17,7 +17,7 @@ public sealed class PushDevice
     public string Platform { get; private set; } = string.Empty;
 
     /// <summary>Catégories coupées par le membre dans les réglages de l'app.</summary>
-    public List<string> MutedCategories { get; private set; } = [];
+    public IReadOnlyList<string> MutedCategories { get; private set; } = new List<string>();
 
     public DateTimeOffset RegisteredAt { get; private set; }
     public DateTimeOffset LastSeenAt { get; private set; }

@@ -30,11 +30,11 @@ public sealed record SetProviderFavoriteCommand(Guid ProviderId, bool Favorite) 
 
 public sealed record GetServicesInfoQuery : IQuery<ServicesInfoDto>;
 
-public sealed class SearchServicesHandler(IServicesDb db, IIdentityModule identity, ServicesOptions options, ICurrentUser me, ServiceCatalogQueries support) : IRequestHandler<SearchServicesQuery, ProviderPageDto>
+public sealed class SearchServicesHandler(IServicesDb db, IIdentityModule identity, ServicesOptions options, ICurrentUser me, ServiceCatalogQueries support, ServicesData servicesData) : IRequestHandler<SearchServicesQuery, ProviderPageDto>
 {
     public async Task<ProviderPageDto> Handle(SearchServicesQuery r, CancellationToken ct)
     {
-        await ServicesData.EnsureCatalogAsync(db, ct);
+        await servicesData.EnsureCatalogAsync(ct);
         var take = Math.Clamp(r.Take, 1, 50);
         var hasPoint = r.Lat is { } la && r.Lng is { } ln && la is >= -90 and <= 90 && ln is >= -180 and <= 180;
         var radius = Math.Clamp(r.RadiusKm ?? ServiceCatalogQueries.DefaultRadiusKm, 1, 500);
@@ -43,7 +43,7 @@ public sealed class SearchServicesHandler(IServicesDb db, IIdentityModule identi
         var offerings = db.Offerings.AsNoTracking().Where(o => o.IsActive && o.HiddenReason == HiddenReason.None);
         if (r.CategoryId is { } categoryId)
         {
-            var ids = await ServicesData.WithChildrenAsync(db, categoryId, ct);
+            var ids = await servicesData.WithChildrenAsync(categoryId, ct);
             offerings = offerings.Where(o => ids.Contains(o.CategoryId));
         }
 
@@ -117,13 +117,13 @@ public sealed class SearchServicesHandler(IServicesDb db, IIdentityModule identi
     }
 }
 
-public sealed class GetServiceCategoriesHandler(IServicesDb db) : IRequestHandler<GetServiceCategoriesQuery, IReadOnlyList<CategoryDto>>
+public sealed class GetServiceCategoriesHandler(IServicesDb db, ServicesData servicesData, CategoryCounts categoryCounts) : IRequestHandler<GetServiceCategoriesQuery, IReadOnlyList<CategoryDto>>
 {
     public async Task<IReadOnlyList<CategoryDto>> Handle(GetServiceCategoriesQuery request, CancellationToken ct)
     {
-        await ServicesData.EnsureCatalogAsync(db, ct);
+        await servicesData.EnsureCatalogAsync(ct);
         var categories = await db.Categories.AsNoTracking().Where(c => c.IsActive).OrderBy(c => c.SortOrder).ThenBy(c => c.Name).ToListAsync(ct);
-        var counts = await ServiceCatalogQueries.ActiveProvidersByCategoryAsync(db, ct);
+        var counts = await categoryCounts.ActiveProvidersByCategoryAsync(ct);
         return ServiceCatalogQueries.Tree(categories, counts);
     }
 }
@@ -205,13 +205,11 @@ public sealed class GetServicesInfoHandler() : IRequestHandler<GetServicesInfoQu
             ServicesLegal.TaxLinks.Select(l => new InfoLinkDto(l.Label, l.Url)).ToList()));
 }
 
-/// <summary>Recherche et fiches publiques. Coordonnées exactes jamais renvoyées : distance arrondie et ville seulement. Lectures communes (cartes, avis, catégories).</summary>
-public sealed class ServiceCatalogQueries(IServicesDb db, IIdentityModule identity, ICurrentUser me, TimeProvider clock)
+/// <summary>Comptages du catalogue (lecture seule).</summary>
+public sealed class CategoryCounts(IServicesDb db)
 {
-    public const double DefaultRadiusKm = 25;
-
     /// <summary>Prestataires actifs par catégorie (une catégorie parente compte ceux de ses sous-catégories).</summary>
-    public static async Task<Dictionary<Guid, int>> ActiveProvidersByCategoryAsync(IServicesDb db, CancellationToken ct)
+    public async Task<Dictionary<Guid, int>> ActiveProvidersByCategoryAsync(CancellationToken ct)
     {
         var pairs = await db.Offerings.AsNoTracking()
             .Where(o => o.IsActive && o.HiddenReason == HiddenReason.None)
@@ -222,6 +220,12 @@ public sealed class ServiceCatalogQueries(IServicesDb db, IIdentityModule identi
         return pairs.SelectMany(x => parents.TryGetValue(x.CategoryId, out var parent) ? [(x.CategoryId, x.Id), (parent, x.Id)] : new[] { (x.CategoryId, x.Id) })
             .Distinct().GroupBy(x => x.Item1).ToDictionary(g => g.Key, g => g.Count());
     }
+}
+
+/// <summary>Recherche et fiches publiques. Coordonnées exactes jamais renvoyées : distance arrondie et ville seulement. Lectures communes (cartes, avis, catégories).</summary>
+public sealed class ServiceCatalogQueries(IServicesDb db, IIdentityModule identity, ICurrentUser me, TimeProvider clock)
+{
+    public const double DefaultRadiusKm = 25;
 
     public static List<CategoryDto> Tree(IReadOnlyList<ServiceCategory> categories, IReadOnlyDictionary<Guid, int> counts)
     {

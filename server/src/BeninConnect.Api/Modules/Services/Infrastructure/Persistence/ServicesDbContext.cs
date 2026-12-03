@@ -94,6 +94,7 @@ public sealed class ServicesDbContext(DbContextOptions<ServicesDbContext> option
             e.Property(x => x.Title).HasMaxLength(100);
             e.Property(x => x.Description).HasMaxLength(3000);
             e.Property(x => x.PriceAmount).HasPrecision(14, 2);
+            e.Ignore(x => x.Price);
             e.Property(x => x.Currency).HasMaxLength(3);
             e.Property(x => x.AlertKeyword).HasMaxLength(100);
             e.Property(x => x.ModerationNote).HasMaxLength(500);

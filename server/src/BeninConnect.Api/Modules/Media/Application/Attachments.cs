@@ -6,7 +6,7 @@ using BeninConnect.Shared.Domain;
 namespace BeninConnect.Modules.Media.Application;
 
 /// <summary>Stockage privé des pièces jointes (disque media/private ou préfixe S3 private/) : jamais servi directement.</summary>
-public sealed class AttachmentStore(IMediaStorage storage)
+public sealed class AttachmentStore(IMediaStorage storage, IMediaFormats formats)
 {
     public async Task<StoredAttachment> SaveAsync(Stream content, long length, CancellationToken ct)
     {
@@ -24,7 +24,7 @@ public sealed class AttachmentStore(IMediaStorage storage)
         await content.ReadAtLeastAsync(header, header.Length, throwOnEndOfStream: false, ct);
         content.Position = 0;
 
-        var (type, extension) = AttachmentFile.Detect(header)
+        var (type, extension) = formats.DetectAttachment(header)
                                 ?? throw new DomainException("Format non pris en charge : envoyez une photo, un PDF ou un fichier audio.");
         var name = ImageFile.NewName(extension);
         var contentType = AttachmentFile.ContentType(name);

@@ -3,6 +3,7 @@ using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using System.Text.Json;
 using BeninConnect.Modules.Administration.Domain;
+using BeninConnect.Modules.Administration.Infrastructure;
 
 namespace BeninConnect.Api.Tests;
 
@@ -156,11 +157,12 @@ public sealed class BannersTests(ApiFactory factory)
     [Fact]
     public void Image_size_is_read_from_jpeg_png_and_webp_headers()
     {
-        Assert.Equal((1600, 900), ImageSize.Read(Png(1600, 900)));
+        var sizes = new ImageSizeReader();
+        Assert.Equal((1600, 900), sizes.Read(Png(1600, 900)));
 
         // JPEG : SOI, APP0 (16 octets), SOF0 avec hauteur puis largeur
         byte[] jpeg = [0xFF, 0xD8, 0xFF, 0xE0, 0x00, 0x10, .. new byte[14], 0xFF, 0xC0, 0x00, 0x11, 0x08, 0x03, 0x84, 0x06, 0x40, 0x03, 0, 0, 0, 0, 0, 0, 0, 0, 0];
-        Assert.Equal((1600, 900), ImageSize.Read(jpeg));
+        Assert.Equal((1600, 900), sizes.Read(jpeg));
 
         // WebP étendu (VP8X) : largeur - 1 et hauteur - 1 sur 3 octets
         var webp = new byte[30];
@@ -169,9 +171,9 @@ public sealed class BannersTests(ApiFactory factory)
         "VP8X"u8.CopyTo(webp.AsSpan(12));
         (webp[24], webp[25], webp[26]) = (0x3F, 0x06, 0x00); // 1599
         (webp[27], webp[28], webp[29]) = (0x83, 0x03, 0x00); // 899
-        Assert.Equal((1600, 900), ImageSize.Read(webp));
+        Assert.Equal((1600, 900), sizes.Read(webp));
 
-        Assert.Null(ImageSize.Read([1, 2, 3]));
+        Assert.Null(sizes.Read([1, 2, 3]));
         BannerRules.ValidateImageSize(1080, 608);
         Assert.Throws<Shared.Domain.DomainException>(() => BannerRules.ValidateImageSize(1200, 1200));
     }

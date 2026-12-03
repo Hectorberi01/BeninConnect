@@ -1,15 +1,14 @@
 using BeninConnect.Modules.Identity.Contracts;
 using BeninConnect.Modules.Identity.Domain;
 using Microsoft.EntityFrameworkCore;
+using BeninConnect.Shared.Application;
 
 namespace BeninConnect.Modules.Identity.Application;
 
-public interface IIdentityDb
+public interface IIdentityDb : IModuleDb
 {
     DbSet<User> Users { get; }
     DbSet<UserBlock> Blocks { get; }
-
-    Task<int> SaveChangesAsync(CancellationToken cancellationToken = default);
 }
 
 public interface IMemberTokenService

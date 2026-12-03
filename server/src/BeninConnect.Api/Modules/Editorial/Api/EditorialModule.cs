@@ -49,7 +49,9 @@ public sealed class EditorialModule : IModule
         services.AddHttpClient(ClaudeLlmClient.ClientName, c => c.Timeout = TimeSpan.FromSeconds(60));
         services.AddScoped<IFeedReader, XmlFeedReader>();
         services.AddScoped<ILlmClient, ClaudeLlmClient>();
-        services.AddScoped<EditorialPipeline>();
+        services.AddScoped<EditorialCollector>();
+        services.AddScoped<EditorialDrafter>();
+        services.AddScoped<EditorialPublisher>();
         services.AddKeyedScoped<IScheduledTask, EditorialPublishTask>(EditorialTasks.Publish);
         services.AddKeyedScoped<IScheduledTask, EditorialCollectTask>(EditorialTasks.Collect);
         services.AddKeyedScoped<IScheduledTask, EditorialDraftTask>(EditorialTasks.Draft);

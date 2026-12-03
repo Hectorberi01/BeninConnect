@@ -39,13 +39,26 @@ public static class OutboxDispatch
                 continue;
             }
 
+            // Lot propre à l'abonné : ses propres événements partent avec ses enregistrements
+            var batch = services.GetService<IEventBatch>();
+            var owner = batch?.Open() == true;
             try
             {
                 await handler.Handle(integrationEvent, ct);
+                if (owner)
+                {
+                    await batch!.CompleteAsync(ct);
+                }
+
                 message.Handled(name);
             }
             catch (Exception e) when (e is not OperationCanceledException)
             {
+                if (owner)
+                {
+                    batch!.Abandon();
+                }
+
                 log.LogError(e, "Échec de {Handler} pour {Event}", handler.GetType().Name, typeof(TEvent).Name);
                 errors.Add($"{handler.GetType().Name} : {e.Message}");
             }

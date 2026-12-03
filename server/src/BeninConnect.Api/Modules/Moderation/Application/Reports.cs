@@ -9,11 +9,9 @@ using Microsoft.EntityFrameworkCore;
 
 namespace BeninConnect.Modules.Moderation.Application;
 
-public interface IModerationDb
+public interface IModerationDb : IModuleDb
 {
     DbSet<Report> Reports { get; }
-
-    Task<int> SaveChangesAsync(CancellationToken cancellationToken = default);
 }
 
 public sealed record ReportCreatedDto(Guid Id);

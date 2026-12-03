@@ -156,7 +156,7 @@ public sealed class GetAdminTripHandler(AdminVoyageSupport support) : IRequestHa
     public async Task<AdminTripDetailDto> Handle(GetAdminTripQuery q, CancellationToken ct) => await support.DetailAsync(q.Id, ct);
 }
 
-public sealed class HideTripHandler(IVoyagesDb db, IEventBus bus, IAdminSession admin, TimeProvider clock, AdminVoyageSupport support) : IRequestHandler<HideTripCommand, AdminTripDetailDto>
+public sealed class HideTripHandler(IVoyagesDb db, IAdminSession admin, TimeProvider clock, AdminVoyageSupport support, VoyagesData voyagesData) : IRequestHandler<HideTripCommand, AdminTripDetailDto>
 {
     public async Task<AdminTripDetailDto> Handle(HideTripCommand c, CancellationToken ct)
     {
@@ -166,7 +166,7 @@ public sealed class HideTripHandler(IVoyagesDb db, IEventBus bus, IAdminSession 
         await support.CloseReportsAsync(VoyageReportTarget.Trip, trip.Id, $"Trajet masqué : {reason}", ct);
         await db.SaveChangesAsync(ct);
         await admin.LogAsync("Trajet masqué", "Trip", trip.Id, reason, ct);
-        await VoyagesData.NotifyAsync(bus, trip.TravelerId, "Votre trajet est masqué", reason, null, ct);
+        await voyagesData.NotifyAsync(trip.TravelerId, "Votre trajet est masqué", reason, null, ct);
         return await support.DetailAsync(trip.Id, ct);
     }
 }
@@ -198,14 +198,14 @@ public sealed class GetDisputesHandler(IVoyagesDb db, AdminVoyageSupport support
     }
 }
 
-public sealed class ResolveDisputeHandler(IVoyagesDb db, IEventBus bus, IAdminSession admin, TimeProvider clock, AdminVoyageSupport support) : IRequestHandler<ResolveDisputeCommand, AdminBookingDto>
+public sealed class ResolveDisputeHandler(IVoyagesDb db, IAdminSession admin, TimeProvider clock, AdminVoyageSupport support, VoyagesData voyagesData) : IRequestHandler<ResolveDisputeCommand, AdminBookingDto>
 {
     public async Task<AdminBookingDto> Handle(ResolveDisputeCommand c, CancellationToken ct)
     {
         var tripId = await db.Bookings.Where(b => b.Id == c.BookingId).Select(b => (Guid?)b.TripId).FirstOrDefaultAsync(ct)
                      ?? throw new NotFoundException("Réservation");
         var trip = await db.Trips.Include(t => t.Bookings).FirstAsync(t => t.Id == tripId, ct);
-        var booking = trip.Find(c.BookingId);
+        var booking = trip.Find(c.BookingId) ?? throw new NotFoundException("Réservation");
         booking.Resolve(c.Outcome, c.Note, clock.GetUtcNow());
         await support.CloseReportsAsync(VoyageReportTarget.Booking, booking.Id, $"Litige tranché : {booking.ResolutionNote}", ct);
         await db.SaveChangesAsync(ct);
@@ -213,7 +213,7 @@ public sealed class ResolveDisputeHandler(IVoyagesDb db, IEventBus bus, IAdminSe
         await admin.LogAsync($"Litige tranché ({label})", "Booking", booking.Id, booking.ResolutionNote ?? "", ct);
         foreach (var user in new[] { booking.SenderId, booking.TravelerId })
         {
-            await VoyagesData.NotifyAsync(bus, user, "Litige tranché", $"Décision : {label}. {booking.ResolutionNote}", booking.ConversationId, ct);
+            await voyagesData.NotifyAsync(user, "Litige tranché", $"Décision : {label}. {booking.ResolutionNote}", booking.ConversationId, ct);
         }
 
         return (await support.BookingsAsync([booking], ct))[0];

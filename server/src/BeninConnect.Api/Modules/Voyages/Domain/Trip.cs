@@ -29,7 +29,7 @@ public sealed class Trip
     public decimal? PricePerKg { get; private set; }
 
     public string Currency { get; private set; } = "EUR";
-    public List<ParcelCategory> AcceptedCategories { get; private set; } = [];
+    public IReadOnlyList<ParcelCategory> AcceptedCategories { get; private set; } = new List<ParcelCategory>();
     public string? DropOffZones { get; private set; }
     public string? Notes { get; private set; }
     public TripStatus Status { get; private set; }
@@ -49,9 +49,18 @@ public sealed class Trip
     /// <summary>Lecture seule : une réservation passe par RequestBooking (contrôle de capacité).</summary>
     public IReadOnlyList<Booking> Bookings => _bookings;
 
-    public decimal ReservedKg => Bookings.Where(b => b.HoldsCapacity).Sum(b => b.WeightKg);
+    public Weight Capacity => Weight.Kilos(CapacityKg);
 
-    public decimal RemainingKg => Math.Max(0, CapacityKg - ReservedKg);
+    public Weight Reserved => Bookings.Where(b => b.HoldsCapacity).Aggregate(Weight.Zero, (total, b) => total + b.Weight);
+
+    public Weight Remaining => Capacity - Reserved;
+
+    public decimal ReservedKg => Reserved.Kg;
+
+    public decimal RemainingKg => Remaining.Kg;
+
+    /// <summary>Prix indicatif au kilo ; null : à convenir.</summary>
+    public Money? Price => PricePerKg is { } price ? Money.Of(price, Currency) : null;
 
     public bool IsVisible => HiddenReason == TripHiddenReason.None;
 
@@ -139,13 +148,13 @@ public sealed class Trip
     public Booking Accept(Guid bookingId, Guid travelerId, DateTimeOffset now)
     {
         Own(travelerId);
-        var booking = Find(bookingId);
+        var booking = Get(bookingId);
         if (Status is not (TripStatus.Open or TripStatus.Full) || DepartureDate < Today(now))
         {
             throw new DomainException("Ce trajet n'accepte plus de réservations.");
         }
 
-        if (ReservedKg + booking.WeightKg > CapacityKg)
+        if (Reserved + booking.Weight > Capacity)
         {
             throw new DomainException($"Plus assez de kilos disponibles : il reste {RemainingKg:0.#} kg.");
         }
@@ -163,7 +172,7 @@ public sealed class Trip
     public Booking Decline(Guid bookingId, Guid travelerId, string? reason, DateTimeOffset now)
     {
         Own(travelerId);
-        var booking = Find(bookingId);
+        var booking = Get(bookingId);
         booking.Decline(VoyageRules.OptionalText(reason, 300, "Motif"), now);
         Touch(now);
         return booking;
@@ -172,10 +181,10 @@ public sealed class Trip
     /// <summary>Annulation par l'expéditeur ou le voyageur ; un trajet complet redevient ouvert avant le départ.</summary>
     public Booking CancelBooking(Guid bookingId, Guid userId, DateTimeOffset now)
     {
-        var booking = Find(bookingId);
+        var booking = Get(bookingId);
         if (userId != booking.SenderId && userId != TravelerId)
         {
-            throw new ForbiddenException("Seuls l'expéditeur et le voyageur peuvent annuler cette réservation.");
+            throw new ActionNotAllowedException("Seuls l'expéditeur et le voyageur peuvent annuler cette réservation.");
         }
 
         booking.Cancel(userId, now);
@@ -234,7 +243,10 @@ public sealed class Trip
         Touch(now);
     }
 
-    public Booking Find(Guid bookingId) => Bookings.FirstOrDefault(b => b.Id == bookingId) ?? throw new NotFoundException("Réservation");
+    /// <summary>null : réservation absente de ce trajet.</summary>
+    public Booking? Find(Guid bookingId) => Bookings.FirstOrDefault(b => b.Id == bookingId);
+
+    private Booking Get(Guid bookingId) => Find(bookingId) ?? throw new DomainException("Cette réservation n'appartient pas à ce trajet.");
 
     public static DateOnly Today(DateTimeOffset now) => DateOnly.FromDateTime(now.UtcDateTime);
 
@@ -242,7 +254,7 @@ public sealed class Trip
     {
         if (travelerId != TravelerId)
         {
-            throw new ForbiddenException("Seul le voyageur peut gérer ce trajet.");
+            throw new ActionNotAllowedException("Seul le voyageur peut gérer ce trajet.");
         }
     }
 
@@ -295,8 +307,8 @@ public sealed class Trip
         }
 
         DepartureDate = d.DepartureDate;
-        CapacityKg = decimal.Round(d.CapacityKg, 1);
-        PricePerKg = d.PricePerKg is { } p ? decimal.Round(p, 2) : null;
+        CapacityKg = Weight.Kilos(d.CapacityKg).Kg;
+        PricePerKg = d.PricePerKg is { } p ? Money.Of(p, currency).Amount : null;
         Currency = currency;
         AcceptedCategories = categories;
         DropOffZones = VoyageRules.OptionalText(d.DropOffZones, 300, "Zones de remise");

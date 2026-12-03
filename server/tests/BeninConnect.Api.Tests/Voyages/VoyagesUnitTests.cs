@@ -47,9 +47,9 @@ public sealed class VoyagesUnitTests
         var sender = Guid.NewGuid();
         var booking = trip.RequestBooking(sender, 2, ParcelCategory.Documents, "Dossier administratif", true, Now);
         trip.Accept(booking.Id, Traveler, Now);
-        Assert.Throws<ForbiddenException>(() => booking.SetDeliveryCode(Traveler, "h:123456", Now));
+        Assert.Throws<ActionNotAllowedException>(() => booking.SetDeliveryCode(Traveler, "h:123456", Now));
         booking.SetDeliveryCode(sender, "h:123456", Now);
-        Assert.Throws<ForbiddenException>(() => booking.TryDeliver(sender, "123456", Verify, Now));
+        Assert.Throws<ActionNotAllowedException>(() => booking.TryDeliver(sender, "123456", Verify, Now));
 
         for (var i = 0; i < VoyageRules.DeliveryCodeAttempts; i++)
         {
@@ -107,7 +107,7 @@ public sealed class VoyagesUnitTests
         var review = TripReview.Create(booking, sender, 5, "Parfait", Now);
         Assert.True(review.AboutTraveler);
         Assert.Equal(Traveler, review.TargetId);
-        Assert.Throws<ForbiddenException>(() => TripReview.Create(booking, Guid.NewGuid(), 5, null, Now));
+        Assert.Throws<ActionNotAllowedException>(() => TripReview.Create(booking, Guid.NewGuid(), 5, null, Now));
     }
 
     [Fact]

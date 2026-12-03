@@ -38,6 +38,8 @@ public sealed class UserDomainTests
 
         Assert.True(user.IsEmailVerified);
         Assert.Null(user.VerificationCode);
+        Assert.Equal(new IDomainEvent[] { new EmailVerified(user.Id) }, user.PullDomainEvents());
+        Assert.False(user.HasDomainEvents()); // retirés une fois lus
     }
 
     [Fact]

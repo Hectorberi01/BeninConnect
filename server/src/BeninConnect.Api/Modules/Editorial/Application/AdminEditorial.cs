@@ -75,14 +75,14 @@ public sealed record UpdateSourceCommand(Guid Id, string Name, string Url, bool 
 
 public sealed record DeleteSourceCommand(Guid Id) : ICommand<CountDto>;
 
-public sealed class GetEditorialOverviewHandler(IEditorialDb db, EditorialPipeline pipeline, ILlmClient llm, EditorialSettings settings) : IRequestHandler<GetEditorialOverviewQuery, EditorialOverviewDto>
+public sealed class GetEditorialOverviewHandler(IEditorialDb db, EditorialPublisher publisher, ILlmClient llm, EditorialSettings settings) : IRequestHandler<GetEditorialOverviewQuery, EditorialOverviewDto>
 {
     public async Task<EditorialOverviewDto> Handle(GetEditorialOverviewQuery request, CancellationToken ct)
     {
         var counts = await db.Candidates.GroupBy(c => c.Status).Select(g => new { g.Key, Count = g.Count() }).ToListAsync(ct);
         var sources = await db.Sources.AsNoTracking().OrderBy(s => s.Name).ToListAsync(ct);
         return new EditorialOverviewDto(
-            settings.Enabled, llm.IsConfigured, llm.Model, await pipeline.OfficialAccountAsync(ct), settings.OfficialName, FeedLimits.PostMaxLength,
+            settings.Enabled, llm.IsConfigured, llm.Model, await publisher.OfficialAccountAsync(ct), settings.OfficialName, FeedLimits.PostMaxLength,
             Enum.GetValues<CandidateStatus>().Select(s => new LabelCount(s.ToString(), counts.FirstOrDefault(c => c.Key == s)?.Count ?? 0)).ToList(),
             sources.Select(AdminEditorialSupport.ToDto).ToList());
     }
@@ -176,13 +176,13 @@ public sealed class RetryCandidateHandler(TimeProvider clock, AdminEditorialSupp
         support.UpdateAsync(request.Id, c => c.Retry(clock.GetUtcNow()), _ => "Nouvelle tentative de publication", ct);
 }
 
-public sealed class RunEditorialStepHandler(EditorialPipeline pipeline, IAdminSession admin, AdminEditorialSupport support) : IRequestHandler<RunEditorialStepCommand, PipelineReport>
+public sealed class RunEditorialStepHandler(EditorialCollector collector, IAdminSession admin, AdminEditorialSupport support) : IRequestHandler<RunEditorialStepCommand, PipelineReport>
 {
     public async Task<PipelineReport> Handle(RunEditorialStepCommand request, CancellationToken ct)
     {
         var report = request.Step switch
         {
-            "collect" => new PipelineReport(await pipeline.CollectAsync(ct), 0, 0, 0, 0),
+            "collect" => new PipelineReport(await collector.CollectAsync(ct), 0, 0, 0, 0),
             "draft" => await support.DraftAsync(ct),
             "publish" => await support.PublishAsync(ct),
             _ => throw new DomainException("Étape inconnue (collect, draft ou publish).")
@@ -235,7 +235,7 @@ public sealed class DeleteSourceHandler(IEditorialDb db, IAdminSession admin) : 
 }
 
 /// <summary>Console : file éditoriale du compte officiel et sources. Chaque validation est tracée (responsable éditorial). Outils communs à ses handlers.</summary>
-public sealed class AdminEditorialSupport(IEditorialDb db, EditorialPipeline pipeline, ILlmClient llm, ICommunitiesModule communities, IAdminSession admin)
+public sealed class AdminEditorialSupport(IEditorialDb db, EditorialDrafter drafter, EditorialPublisher publisher, ILlmClient llm, ICommunitiesModule communities, IAdminSession admin)
 {
     public async Task<PipelineReport> DraftAsync(CancellationToken ct)
     {
@@ -244,13 +244,13 @@ public sealed class AdminEditorialSupport(IEditorialDb db, EditorialPipeline pip
             throw new DomainException("Rédaction automatique non configurée (Editorial__Llm__ApiKey) : rédigez les brouillons dans la console.");
         }
 
-        var (drafted, skipped) = await pipeline.DraftAsync(ct);
+        var (drafted, skipped) = await drafter.DraftAsync(ct);
         return new PipelineReport(0, drafted, skipped, 0, 0);
     }
 
     public async Task<PipelineReport> PublishAsync(CancellationToken ct)
     {
-        var (published, failed) = await pipeline.PublishDueAsync(ct);
+        var (published, failed) = await publisher.PublishDueAsync(ct);
         return new PipelineReport(0, 0, 0, published, failed);
     }
 

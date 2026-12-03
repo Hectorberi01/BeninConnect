@@ -22,11 +22,12 @@ public sealed class DeleteMyPostHandler(IFeedDb db, IEventBus bus, ICurrentUser 
         }
 
         db.Posts.Remove(post);
-        await db.SaveChangesAsync(ct);
         if (post.Files() is { Count: > 0 } files)
         {
             await bus.PublishAsync(new ImagesReleased(files), ct);
         }
+
+        await db.SaveChangesAsync(ct);
 
         return true;
     }
@@ -67,7 +68,6 @@ public sealed class UpdatePostHandler(IFeedDb db, IEventBus bus, IIdentityModule
 
         post.Edit(request.Content, string.IsNullOrWhiteSpace(request.ImagePath) ? null : request.ImagePath, request.Visibility, clock.GetUtcNow(),
             string.IsNullOrWhiteSpace(request.VideoPath) ? null : request.VideoPath, request.Images, mentions);
-        await db.SaveChangesAsync(ct);
         if (previous.Except(post.Files()).ToList() is { Count: > 0 } replaced)
         {
             await bus.PublishAsync(new ImagesReleased(replaced), ct);
@@ -77,6 +77,8 @@ public sealed class UpdatePostHandler(IFeedDb db, IEventBus bus, IIdentityModule
         {
             await bus.PublishAsync(new MembersMentioned(post.Id, me.Id, added, Text.Excerpt(post.Content), false), ct);
         }
+
+        await db.SaveChangesAsync(ct);
 
         return post.ToDto();
     }

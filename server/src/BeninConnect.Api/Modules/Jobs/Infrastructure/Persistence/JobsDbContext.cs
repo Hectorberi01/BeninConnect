@@ -90,7 +90,7 @@ public sealed class JobsDbContext(DbContextOptions<JobsDbContext> options) : Mod
             e.Property(x => x.Searches).HasColumnType("jsonb").HasConversion(
                 v => JsonSerializer.Serialize(v, json),
                 v => JsonSerializer.Deserialize<List<JobSearchDefinition>>(v, json) ?? new List<JobSearchDefinition>(),
-                new ValueComparer<List<JobSearchDefinition>>(
+                new ValueComparer<IReadOnlyList<JobSearchDefinition>>(
                     (a, c) => JsonSerializer.Serialize(a, json) == JsonSerializer.Serialize(c, json),
                     v => JsonSerializer.Serialize(v, json).GetHashCode(),
                     v => v.ToList()));

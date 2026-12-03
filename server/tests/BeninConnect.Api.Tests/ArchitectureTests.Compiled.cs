@@ -116,7 +116,7 @@ public sealed partial class ArchitectureTests
         }
 
         var found = ApiTypes.Where(t => IsHub(t) && LayerOf(t) != "Api").Select(NameOf);
-        AssertBaseline(found, ["Messaging.Infrastructure.Realtime.ChatHub"], "Hub hors de Api");
+        AssertBaseline(found, [], "Hub hors de Api");
     }
 
     /// <summary>Une entité n'expose pas de collection modifiable : champ privé + IReadOnlyList / IReadOnlyCollection.</summary>
@@ -133,22 +133,7 @@ public sealed partial class ArchitectureTests
                                            && (LayerOf(t) == "Domain" || t.Namespace == "BeninConnect.Shared.Domain"));
         var found = entities.SelectMany(t => t.GetProperties(BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly)
             .Where(p => IsMutable(p.PropertyType)).Select(p => $"{NameOf(t)}.{p.Name}"));
-        AssertBaseline(found,
-        [
-            "Administration.Domain.HomeBanner.Actions",
-            "Editorial.Domain.ContentCandidate.Images",
-            "Feed.Domain.Comment.MentionIds",
-            "Feed.Domain.Post.Images",
-            "Feed.Domain.Post.MentionIds",
-            "Feed.Domain.Post.Tags",
-            "Identity.Domain.User.Interests",
-            "Jobs.Domain.JobSettings.AlertKeywords",
-            "Jobs.Domain.JobSourceConfig.Searches",
-            "Notifications.Domain.PushDevice.MutedCategories",
-            "Services.Domain.ServiceOffering.Images",
-            "Services.Domain.ServicesSettings.AlertKeywords",
-            "Voyages.Domain.Trip.AcceptedCategories",
-        ], "Collection modifiable exposée par le domaine");
+        AssertBaseline(found, [], "Collection modifiable exposée par le domaine");
     }
 
     /// <summary>
@@ -174,11 +159,7 @@ public sealed partial class ArchitectureTests
             found.AddRange(sets.Where(s => children.Contains(s.Key)).Select(s => $"{NameOf(port)}.{s.Value}"));
         }
 
-        AssertBaseline(found,
-        [
-            "AppVersionManagement.Application.IAppVersionsDb.Recipients",
-            "Voyages.Application.IVoyagesDb.Bookings",
-        ], "Entité enfant exposée par un port IXxxDb");
+        AssertBaseline(found, [], "Entité enfant exposée par un port IXxxDb");
     }
 
     /// <summary>L'implémentation d'un contrat placée dans Infrastructure ne fait pas de cas d'usage : ni bus d'événements, ni médiateur.</summary>
@@ -191,6 +172,68 @@ public sealed partial class ArchitectureTests
             .Where(t => t.GetConstructors().SelectMany(c => c.GetParameters()).Any(p => p.ParameterType == typeof(IEventBus) || p.ParameterType == typeof(ISender)))
             .Select(NameOf);
         AssertBaseline(found, [], "Cas d'usage dans une implémentation de contrat (Infrastructure)");
+    }
+
+    /// <summary>Un DbContext n'implémente que son port IXxxDb : les autres contrats passent par un service du module.</summary>
+    [Fact]
+    public void DbContexts_only_implement_their_database_port()
+    {
+        var found = ApiTypes.Where(t => t.IsClass && typeof(DbContext).IsAssignableFrom(t))
+            .SelectMany(t => t.GetInterfaces()
+                .Where(i => i.Namespace?.StartsWith("BeninConnect", StringComparison.Ordinal) == true)
+                .Where(i => !(i.Name.EndsWith("Db", StringComparison.Ordinal) && i.Namespace.EndsWith(".Application", StringComparison.Ordinal)))
+                .Select(i => $"{NameOf(t)} : {i.Name}"));
+        AssertBaseline(found, [], "Contrat implémenté par un DbContext");
+    }
+
+    /// <summary>Le domaine ne lit pas de contenu binaire : signatures, en-têtes et métadonnées de fichiers vont dans Infrastructure.</summary>
+    [Fact]
+    public void Domain_does_not_parse_binary_content()
+    {
+        Type[] binary = [typeof(byte[]), typeof(ReadOnlySpan<byte>), typeof(Span<byte>), typeof(Stream)];
+        var found = ApiTypes.Where(t => LayerOf(t) == "Domain")
+            .Where(t => t.GetMethods(Declared).SelectMany(m => m.GetParameters()).Any(p => binary.Contains(p.ParameterType)))
+            .Select(t => NameOf(Owner(t)));
+        AssertBaseline(found, [], "Lecture de contenu binaire dans le domaine");
+    }
+
+    /// <summary>Accès base et bus par injection : aucune méthode statique ne reçoit un port IXxxDb ou IEventBus.</summary>
+    [Fact]
+    public void Static_methods_do_not_receive_database_or_bus()
+    {
+        static bool IsPort(Type t) =>
+            t == typeof(IEventBus) || (t.IsInterface && t.Name.StartsWith('I') && t.Name.EndsWith("Db", StringComparison.Ordinal) && t.Namespace?.EndsWith(".Application", StringComparison.Ordinal) == true);
+
+        var found = ApiTypes.Where(t => LayerOf(t) is not null)
+            .SelectMany(t => t.GetMethods(Declared).Where(m => m.IsStatic && !m.Name.Contains('<') && m.GetParameters().Any(p => IsPort(p.ParameterType)))
+                .Select(m => $"{NameOf(Owner(t))}.{m.Name}"));
+        AssertBaseline(found, [], "Méthode statique avec accès base ou bus");
+    }
+
+    /// <summary>Un cas d'usage n'appelle pas un autre handler : la logique commune va dans un service injecté.</summary>
+    [Fact]
+    public void Classes_do_not_depend_on_request_handlers()
+    {
+        var found = ApiTypes.Where(t => t.IsClass && LayerOf(t) is not null)
+            .Where(t => t.GetConstructors().SelectMany(c => c.GetParameters())
+                .Any(p => p.ParameterType.IsGenericType && p.ParameterType.GetGenericTypeDefinition() == typeof(IRequestHandler<,>)))
+            .Select(NameOf);
+        AssertBaseline(found, [], "Dépendance à un autre handler");
+    }
+
+    /// <summary>SRP : 7 dépendances au plus par classe d'un module (au-delà, la classe fait plusieurs choses).</summary>
+    [Fact]
+    public void Module_classes_have_at_most_seven_dependencies()
+    {
+        const int Max = 7;
+        static int Services(ConstructorInfo c) => c.GetParameters().Count(p => !p.ParameterType.IsValueType && p.ParameterType != typeof(string));
+        static bool IsRecord(Type t) => t.GetMethod("<Clone>$") is not null;
+
+        var found = ApiTypes
+            .Where(t => t is { IsClass: true, IsAbstract: false } && LayerOf(t) is "Application" or "Infrastructure" or "Api" && !IsGenerated(t) && !IsRecord(t))
+            .Where(t => t.GetConstructors().Any(c => Services(c) > Max))
+            .Select(t => $"{NameOf(t)} ({t.GetConstructors().Max(Services)})");
+        AssertBaseline(found, [], "Classe avec plus de 7 dépendances");
     }
 
     /// <summary>Une classe = un cas d'usage : chaque classe de handler n'implémente qu'un IRequestHandler.</summary>

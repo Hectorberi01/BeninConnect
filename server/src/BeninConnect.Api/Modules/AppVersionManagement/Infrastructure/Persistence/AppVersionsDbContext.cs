@@ -13,6 +13,7 @@ public sealed class AppVersionsDbContext(DbContextOptions<AppVersionsDbContext> 
     public DbSet<AppRelease> Releases => Set<AppRelease>();
     public DbSet<UpdateCampaign> Campaigns => Set<UpdateCampaign>();
     public DbSet<CampaignRecipient> Recipients => Set<CampaignRecipient>();
+    IQueryable<CampaignRecipient> IAppVersionsDb.Recipients => Recipients;
 
     protected override void OnModelCreating(ModelBuilder b)
     {

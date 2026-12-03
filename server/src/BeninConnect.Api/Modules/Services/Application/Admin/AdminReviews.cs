@@ -29,7 +29,7 @@ public sealed class GetAdminReviewsHandler(IServicesDb db, AdminServicesReader r
 }
 
 /// <summary>Masquage d'un avis : motif obligatoire, conservé avec l'avis (jamais de suppression).</summary>
-public sealed class SetReviewVisibilityHandler(IServicesDb db, IAdminSession admin, ServicesModeration moderation, AdminServicesReader reader) : IRequestHandler<SetReviewVisibilityCommand, AdminReviewDto>
+public sealed class SetReviewVisibilityHandler(IServicesDb db, IAdminSession admin, ServicesModeration moderation, AdminServicesReader reader, ServicesData servicesData) : IRequestHandler<SetReviewVisibilityCommand, AdminReviewDto>
 {
     public async Task<AdminReviewDto> Handle(SetReviewVisibilityCommand request, CancellationToken ct)
     {
@@ -45,7 +45,7 @@ public sealed class SetReviewVisibilityHandler(IServicesDb db, IAdminSession adm
 
         await moderation.CloseReportsAsync(ReportTarget.Review, review.Id, request.Visible ? "Avis maintenu" : "Avis masqué", ct);
         await db.SaveChangesAsync(ct);
-        await ServicesData.RefreshRatingAsync(db, review.ProviderId, ct);
+        await servicesData.RefreshRatingAsync(review.ProviderId, ct);
         await db.SaveChangesAsync(ct);
         await admin.LogAsync(request.Visible ? "Avis de service réaffiché" : "Avis de service masqué", "ServiceReview", review.Id,
             $"{review.Rating}/5{(request.Visible ? "" : $" — {review.ModerationNote}")}", ct);

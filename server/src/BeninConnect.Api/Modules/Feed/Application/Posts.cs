@@ -8,7 +8,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace BeninConnect.Modules.Feed.Application;
 
-public interface IFeedDb
+public interface IFeedDb : IModuleDb
 {
     DbSet<Post> Posts { get; }
     DbSet<Comment> Comments { get; }
@@ -16,8 +16,6 @@ public interface IFeedDb
 
     /// <summary>Compteurs de commentaires et de partages : mise à jour atomique en base (jamais par SaveChanges).</summary>
     Task AdjustCountersAsync(Guid postId, int comments, int shares, CancellationToken ct);
-
-    Task<int> SaveChangesAsync(CancellationToken cancellationToken = default);
 }
 
 /// <summary>Images : carrousel (ImagePath = la première). MentionIds : membres mentionnés (@Prénom Nom dans le texte).</summary>
@@ -314,12 +312,12 @@ public sealed class ToggleLikeHandler(IFeedDb db, PostAccess access, IEventBus b
     {
         var post = await access.GetVisibleAsync(request.PostId, ct);
         var liked = post.ToggleLike(me.Id, clock.GetUtcNow());
-        await db.SaveChangesAsync(ct);
-
         if (liked && post.AuthorId != me.Id)
         {
             await bus.PublishAsync(new PostLiked(post.Id, post.AuthorId, me.Id, Text.Excerpt(post.Content)), ct);
         }
+
+        await db.SaveChangesAsync(ct);
 
         return post.ToDto();
     }
@@ -386,12 +384,12 @@ public sealed class ReactToCommentHandler(IFeedDb db, PostAccess access, IEventB
                       ?? throw new NotFoundException("Commentaire");
 
         var reacted = comment.React(me.Id, request.Emoji, clock.GetUtcNow());
-        await db.SaveChangesAsync(ct);
-
         if (reacted && comment.AuthorId != me.Id)
         {
             await bus.PublishAsync(new CommentReacted(request.PostId, comment.AuthorId, me.Id, request.Emoji.Trim(), Text.Excerpt(comment.Content)), ct);
         }
+
+        await db.SaveChangesAsync(ct);
 
         return comment.ToDto();
     }

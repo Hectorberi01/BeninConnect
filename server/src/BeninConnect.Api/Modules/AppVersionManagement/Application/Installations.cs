@@ -20,7 +20,7 @@ public sealed record ReportInstallationCommand(
 /// <summary>Ancienne route (applications d'avant le suivi des installations) : version minimale seulement.</summary>
 public sealed record GetMinimumVersionQuery(string? Platform) : IQuery<string?>;
 
-public sealed class ReportInstallationHandler(IAppVersionsDb db, AppVersionSettings settings, ICurrentUser me, TimeProvider clock) : IRequestHandler<ReportInstallationCommand, AppVersionStatusDto>
+public sealed class ReportInstallationHandler(IAppVersionsDb db, AppVersionSettings settings, ICurrentUser me, TimeProvider clock, ReleaseCatalog releaseCatalog) : IRequestHandler<ReportInstallationCommand, AppVersionStatusDto>
 {
     public async Task<AppVersionStatusDto> Handle(ReportInstallationCommand c, CancellationToken ct)
     {
@@ -56,22 +56,22 @@ public sealed class ReportInstallationHandler(IAppVersionsDb db, AppVersionSetti
             catch (DbUpdateException) when (attempt == 0)
             {
                 // Deux premiers appels simultanés : l'autre a créé la ligne, on la met à jour
-                db.Installations.Entry(installation).State = EntityState.Detached;
+                db.DiscardChanges();
             }
         }
 
-        var release = (await AppVersionsData.ReleasesAsync(db, settings, ct))[platform];
+        var release = (await releaseCatalog.GetAsync(ct))[platform];
         var status = release.StatusOf(version);
         return new AppVersionStatusDto(version, release.LatestVersion, release.MinimumSupportedVersion, AppVersionsData.Code(status),
             status == UpdateStatus.UpdateRequired, release.StoreUrl);
     }
 }
 
-public sealed class GetMinimumVersionHandler(IAppVersionsDb db, AppVersionSettings settings) : IRequestHandler<GetMinimumVersionQuery, string?>
+public sealed class GetMinimumVersionHandler(ReleaseCatalog releaseCatalog) : IRequestHandler<GetMinimumVersionQuery, string?>
 {
     public async Task<string?> Handle(GetMinimumVersionQuery q, CancellationToken ct)
     {
-        var releases = await AppVersionsData.ReleasesAsync(db, settings, ct);
+        var releases = await releaseCatalog.GetAsync(ct);
         if (q.Platform?.Trim().ToLowerInvariant() is { } p && releases.TryGetValue(p, out var one))
         {
             return one.MinimumSupportedVersion;

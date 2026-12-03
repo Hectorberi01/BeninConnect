@@ -124,7 +124,7 @@ public sealed class UpdateTripHandler(ICurrentUser me, TimeProvider clock, TripS
     }
 }
 
-public sealed class CancelTripHandler(IEventBus bus, ICurrentUser me, TimeProvider clock, TripSupport support) : IRequestHandler<CancelTripCommand, TripDetailDto>
+public sealed class CancelTripHandler(ICurrentUser me, TimeProvider clock, TripSupport support, VoyagesData voyagesData) : IRequestHandler<CancelTripCommand, TripDetailDto>
 {
     public async Task<TripDetailDto> Handle(CancelTripCommand c, CancellationToken ct)
     {
@@ -133,7 +133,7 @@ public sealed class CancelTripHandler(IEventBus bus, ICurrentUser me, TimeProvid
         await support.SaveAsync(ct);
         foreach (var booking in affected)
         {
-            await VoyagesData.NotifyAsync(bus, booking.SenderId, "Trajet annulé",
+            await voyagesData.NotifyAsync(booking.SenderId, "Trajet annulé",
                 $"Le voyage {VoyagesData.Route(trip)} du {VoyagesData.Day(trip.DepartureDate)} est annulé : votre réservation aussi.", booking.ConversationId, ct);
         }
 
@@ -141,14 +141,14 @@ public sealed class CancelTripHandler(IEventBus bus, ICurrentUser me, TimeProvid
     }
 }
 
-public sealed class GetMyTripsHandler(IVoyagesDb db, IIdentityModule identity, ICurrentUser me, TripSupport support) : IRequestHandler<GetMyTripsQuery, IReadOnlyList<MyTripDto>>
+public sealed class GetMyTripsHandler(IVoyagesDb db, ICurrentUser me, TripSupport support, BookingViews bookingViews) : IRequestHandler<GetMyTripsQuery, IReadOnlyList<MyTripDto>>
 {
     public async Task<IReadOnlyList<MyTripDto>> Handle(GetMyTripsQuery q, CancellationToken ct)
     {
         var trips = await db.Trips.AsNoTracking().Include(t => t.Bookings).Where(t => t.TravelerId == me.Id)
             .OrderByDescending(t => t.DepartureDate).Take(100).ToListAsync(ct);
         var bookings = trips.SelectMany(t => t.Bookings).ToList();
-        var described = await BookingViews.DescribeAsync(db, identity, me.Id, bookings, trips, ct);
+        var described = await bookingViews.DescribeAsync(me.Id, bookings, trips, ct);
         var result = new List<MyTripDto>();
         foreach (var trip in trips)
         {
@@ -168,7 +168,7 @@ public sealed class GetVoyagesInfoHandler() : IRequestHandler<GetVoyagesInfoQuer
             VoyageRules.MinBookingKg, VoyageRules.MaxBookingKg, VoyageRules.MaxCapacityKg, VoyageRules.MaxAlertsPerMember));
 }
 
-public sealed class GetVoyageStatsHandler(IVoyagesDb db, IIdentityModule identity, ICurrentUser me, TimeProvider clock, TripSupport support) : IRequestHandler<GetVoyageStatsQuery, VoyageStatsDto>
+public sealed class GetVoyageStatsHandler(IVoyagesDb db, IIdentityModule identity, ICurrentUser me, TimeProvider clock, TripSupport support, VoyagesData voyagesData) : IRequestHandler<GetVoyageStatsQuery, VoyageStatsDto>
 {
     public async Task<VoyageStatsDto> Handle(GetVoyageStatsQuery q, CancellationToken ct)
     {
@@ -177,7 +177,7 @@ public sealed class GetVoyageStatsHandler(IVoyagesDb db, IIdentityModule identit
             throw new NotFoundException("Membre");
         }
 
-        var score = (await VoyagesData.ScoresAsync(db, [q.UserId], ct))[q.UserId];
+        var score = (await voyagesData.ScoresAsync([q.UserId], ct))[q.UserId];
         var shipments = await db.Bookings.CountAsync(b => b.SenderId == q.UserId && b.Status == BookingStatus.Delivered, ct);
         var today = Trip.Today(clock.GetUtcNow());
         var upcoming = await db.Trips.AsNoTracking().Include(t => t.Bookings)
@@ -208,7 +208,7 @@ public sealed class GetVoyageReviewsHandler(IVoyagesDb db, IIdentityModule ident
 }
 
 /// <summary>Trajets : recherche, publication par le voyageur, fiche et statistiques du profil. Outils communs à ses handlers.</summary>
-public sealed class TripSupport(IVoyagesDb db, IIdentityModule identity, IEventBus bus, ICurrentUser me, TimeProvider clock)
+public sealed class TripSupport(IVoyagesDb db, IIdentityModule identity, ICurrentUser me, TimeProvider clock, VoyagesData voyagesData, BookingViews bookingViews)
 {
     /// <summary>Alertes correspondantes : une notification par membre (hors voyageur et membres bloqués).</summary>
     public async Task NotifyAlertsAsync(Trip trip, CancellationToken ct)
@@ -229,7 +229,7 @@ public sealed class TripSupport(IVoyagesDb db, IIdentityModule identity, IEventB
             alert.MarkNotified(now);
             if (notified.Add(alert.UserId))
             {
-                await VoyagesData.NotifyProfileAsync(bus, alert.UserId, "Un membre part bientôt",
+                await voyagesData.NotifyProfileAsync(alert.UserId, "Un membre part bientôt",
                     $"{VoyagesData.Route(trip)} le {VoyagesData.Day(trip.DepartureDate)} : {trip.CapacityKg:0.#} kg disponibles.", trip.TravelerId, ct);
             }
         }
@@ -271,7 +271,7 @@ public sealed class TripSupport(IVoyagesDb db, IIdentityModule identity, IEventB
     public async Task<List<TripCardDto>> CardsAsync(IReadOnlyList<Trip> trips, CancellationToken ct)
     {
         var people = await VoyagesData.PeopleAsync(identity, trips.Select(t => t.TravelerId), ct);
-        var scores = await VoyagesData.ScoresAsync(db, trips.Select(t => t.TravelerId), ct);
+        var scores = await voyagesData.ScoresAsync(trips.Select(t => t.TravelerId), ct);
         return trips.Select(t => Card(t, VoyagesData.Person(people, t.TravelerId), scores[t.TravelerId])).ToList();
     }
 
@@ -282,9 +282,9 @@ public sealed class TripSupport(IVoyagesDb db, IIdentityModule identity, IEventB
     public async Task<TripDetailDto> DetailAsync(Trip trip, CancellationToken ct)
     {
         var card = (await CardsAsync([trip], ct))[0];
-        var score = (await VoyagesData.ScoresAsync(db, [trip.TravelerId], ct))[trip.TravelerId];
+        var score = (await voyagesData.ScoresAsync([trip.TravelerId], ct))[trip.TravelerId];
         var mine = trip.Bookings.Where(b => b.SenderId == me.Id).OrderByDescending(b => b.CreatedAt).FirstOrDefault();
-        var myBooking = mine is null ? null : (await BookingViews.DescribeAsync(db, identity, me.Id, [mine], [trip], ct))[0];
+        var myBooking = mine is null ? null : (await bookingViews.DescribeAsync(me.Id, [mine], [trip], ct))[0];
         var canBook = trip.TravelerId != me.Id && trip.IsBookable(Trip.Today(clock.GetUtcNow())) && trip.RemainingKg >= VoyageRules.MinBookingKg
                       && mine is not { IsActive: true };
         return new TripDetailDto(card, trip.DropOffZones, trip.Notes, score.Deliveries, myBooking, canBook,

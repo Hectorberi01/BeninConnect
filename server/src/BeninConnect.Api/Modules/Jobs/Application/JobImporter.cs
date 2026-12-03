@@ -31,7 +31,7 @@ public sealed class JobImporter(
         catch (DbUpdateException)
         {
             // Créées en même temps par une autre requête
-            db.ChangeTracker.Clear();
+            db.ClearTracking();
         }
     }
 
@@ -119,7 +119,7 @@ public sealed class JobImporter(
         var purged = await PurgeAsync(ct);
         log.LogInformation("Emploi : {Source} expirées {Expired}, purgées {Purged}", source, expired, purged);
 
-        db.ChangeTracker.Clear();
+        db.ClearTracking();
         config = await db.Sources.FirstAsync(s => s.Source == source, ct);
         var allFailed = searches.Count > 0 && errors.Count == searches.Count;
         if (allFailed)
@@ -176,7 +176,7 @@ public sealed class JobImporter(
 
         counters.Duplicates += await LinkDuplicatesAsync(source, created, ct);
         await db.SaveChangesAsync(ct);
-        db.ChangeTracker.Clear();
+        db.ClearTracking();
     }
 
     /// <summary>Même empreinte qu'une offre active d'une autre source : la moins prioritaire devient doublon.</summary>

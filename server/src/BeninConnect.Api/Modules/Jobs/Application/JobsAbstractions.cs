@@ -1,10 +1,10 @@
 using BeninConnect.Modules.Jobs.Domain;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.EntityFrameworkCore.ChangeTracking;
+using BeninConnect.Shared.Application;
 
 namespace BeninConnect.Modules.Jobs.Application;
 
-public interface IJobsDb
+public interface IJobsDb : IModuleDb
 {
     DbSet<JobOffer> Offers { get; }
 
@@ -15,10 +15,6 @@ public interface IJobsDb
     DbSet<JobSourceConfig> Sources { get; }
 
     DbSet<JobSettings> Settings { get; }
-
-    ChangeTracker ChangeTracker { get; }
-
-    Task<int> SaveChangesAsync(CancellationToken cancellationToken = default);
 }
 
 /// <summary>Identifiants de la source pour un import (jamais de donnée personnelle de membre).</summary>

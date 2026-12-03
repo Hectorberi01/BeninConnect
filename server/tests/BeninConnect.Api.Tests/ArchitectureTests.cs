@@ -7,7 +7,7 @@ namespace BeninConnect.Api.Tests;
 /// <summary>
 /// Frontières du monolithe modulaire (vérifiées sur le code source) : un module ne voit des autres que leurs Contracts,
 /// et chaque module respecte la Clean Architecture (Domain ← Application ← Infrastructure / Api).
-/// Shared.Domain et Shared.Application sont utilisables partout ; Shared.Infrastructure et Shared.Api seulement dans les couches du même nom.
+/// Shared.Domain est utilisable partout, Shared.Application partout sauf dans Domain ; Shared.Infrastructure et Shared.Api seulement dans les couches du même nom.
 /// </summary>
 public sealed partial class ArchitectureTests
 {
@@ -39,6 +39,20 @@ public sealed partial class ArchitectureTests
     [GeneratedRegex(@"BeninConnect\.Modules\.\w+\.\w+|BeninConnect\.Shared\.\w+|Microsoft\.EntityFrameworkCore|Microsoft\.AspNetCore")]
     private static partial Regex ReferenceRegex();
 
+    [GeneratedRegex(@"\b(DbContext|ChangeTracker|EntityEntry|EntityState)\b")]
+    private static partial Regex EfTrackingRegex();
+
+    /// <summary>Application ne connaît que ses ports : ni DbContext ni suivi EF (IModuleDb.DiscardChanges / ClearTracking).</summary>
+    [Fact]
+    public void Application_does_not_use_ef_change_tracking()
+    {
+        var violations = Modules
+            .SelectMany(module => Directory.EnumerateFiles(Path.Combine(ApiRoot, "Modules", module, "Application"), "*.cs", SearchOption.AllDirectories))
+            .Where(f => EfTrackingRegex().IsMatch(File.ReadAllText(f)))
+            .Select(f => Path.GetRelativePath(ApiRoot, f));
+        Assert.Empty(violations);
+    }
+
     [Fact]
     public void Every_module_has_the_five_layers()
     {
@@ -65,7 +79,7 @@ public sealed partial class ArchitectureTests
     public void Layers_depend_inwards_only(string layer, string[] forbidden)
     {
         var violations = Modules.SelectMany(module => References(Path.Combine(ApiRoot, "Modules", module, layer))
-            .Where(r => forbidden.Any(f => r.Reference == $"BeninConnect.Modules.{module}.{f}" || (f is "Infrastructure" or "Api" && r.Reference == $"BeninConnect.Shared.{f}")))
+            .Where(r => forbidden.Any(f => r.Reference == $"BeninConnect.Modules.{module}.{f}" || ((f is "Infrastructure" or "Api" || (f == "Application" && layer == "Domain")) && r.Reference == $"BeninConnect.Shared.{f}")))
             .Select(r => $"{r.File} → {r.Reference}"));
         Assert.Empty(violations.Distinct());
     }

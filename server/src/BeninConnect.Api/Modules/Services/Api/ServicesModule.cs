@@ -40,6 +40,8 @@ public sealed class ServicesModule : IModule
         services.AddModuleDbContext<ServicesDbContext>(builder.Configuration, Name, ServicesDbContext.SchemaName);
         services.AddScoped<IServicesDb>(sp => sp.GetRequiredService<ServicesDbContext>());
         services.AddModuleHandlers("BeninConnect.Modules.Services");
+        services.AddScoped<ServicesData>();
+        services.AddScoped<CategoryCounts>();
         services.AddScoped<IMemberReferences, ServicesMemberReferences>();
         services.AddScoped<AdminServicesReader>();
         services.AddScoped<ServicesModeration>();

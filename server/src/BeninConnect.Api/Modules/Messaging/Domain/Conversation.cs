@@ -37,7 +37,7 @@ public sealed class Conversation
     public void ClearFor(Guid userId, DateTimeOffset now)
     {
         var participant = _participants.FirstOrDefault(p => p.UserId == userId)
-                          ?? throw new ForbiddenException("Vous ne participez pas à cette conversation.");
+                          ?? throw new ActionNotAllowedException("Vous ne participez pas à cette conversation.");
         participant.Clear(now);
     }
 
@@ -47,7 +47,7 @@ public sealed class Conversation
     {
         if (!Includes(senderId))
         {
-            throw new ForbiddenException("Vous ne participez pas à cette conversation.");
+            throw new ActionNotAllowedException("Vous ne participez pas à cette conversation.");
         }
 
         if (replyTo is not null && (replyTo.ConversationId != Id || replyTo.IsDeleted))
@@ -209,7 +209,7 @@ public sealed class Message
 
         if (SenderId != userId)
         {
-            throw new ForbiddenException($"Vous ne pouvez {action} que vos propres messages.");
+            throw new ActionNotAllowedException($"Vous ne pouvez {action} que vos propres messages.");
         }
     }
 

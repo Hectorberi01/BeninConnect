@@ -24,11 +24,12 @@ public sealed class DeleteMemberCommunities(ICommunitiesDb db, IEventBus bus) : 
             community.CancelJoinRequest(id);
         }
 
-        await db.SaveChangesAsync(ct);
         foreach (var community in owned)
         {
             await bus.PublishAsync(new CommunityDeleted(community.Id), ct);
         }
+
+        await db.SaveChangesAsync(ct);
 
         var covers = owned.Select(c => c.CoverImage).OfType<string>().ToList();
         if (covers.Count > 0)

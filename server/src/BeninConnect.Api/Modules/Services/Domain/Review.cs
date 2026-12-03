@@ -5,10 +5,6 @@ namespace BeninConnect.Modules.Services.Domain;
 /// <summary>Avis vérifié : seulement après une demande terminée, un par demande.</summary>
 public sealed class Review
 {
-    private Review()
-    {
-    }
-
     public Guid Id { get; private set; }
     public Guid RequestId { get; private set; }
     public Guid ProviderId { get; private set; }
@@ -24,16 +20,20 @@ public sealed class Review
 
     /// <summary>Motif documenté de masquage (obligatoire : un avis négatif n'est jamais retiré sans motif).</summary>
     public string? ModerationNote { get; private set; }
-
     public int ReportCount { get; private set; }
-
     public bool NeedsReview => HiddenReason == HiddenReason.Reports;
 
-    public static Review Create(ServiceRequest request, Guid authorId, int rating, string? comment, DateTimeOffset now)
+    private Review() { }
+    public static Review Create(
+        ServiceRequest request, 
+        Guid authorId, 
+        int rating, 
+        string? comment, 
+        DateTimeOffset now)
     {
         if (authorId != request.ClientId)
         {
-            throw new ForbiddenException(authorId == request.ProviderUserId
+            throw new ActionNotAllowedException(authorId == request.ProviderUserId
                 ? "Vous ne pouvez pas noter vos propres services."
                 : "Seul le client de cette demande peut laisser un avis.");
         }
@@ -45,7 +45,11 @@ public sealed class Review
 
         var review = new Review
         {
-            Id = Guid.CreateVersion7(now), RequestId = request.Id, ProviderId = request.ProviderId, AuthorId = authorId, CreatedAt = now,
+            Id = Guid.CreateVersion7(now), 
+            RequestId = request.Id, 
+            ProviderId = request.ProviderId, 
+            AuthorId = authorId, 
+            CreatedAt = now,
             Status = ReviewStatus.Published
         };
         review.SetContent(rating, comment);
@@ -57,7 +61,7 @@ public sealed class Review
     {
         if (authorId != AuthorId)
         {
-            throw new ForbiddenException("Seul l'auteur peut modifier cet avis.");
+            throw new ActionNotAllowedException("Seul l'auteur peut modifier cet avis.");
         }
 
         if (now > CreatedAt.AddDays(ServiceRules.ReviewEditDays))
@@ -127,10 +131,6 @@ public sealed class Review
 /// <summary>Signalement d'un profil, d'une offre ou d'un avis (un par membre et par cible).</summary>
 public sealed class ServiceReport
 {
-    private ServiceReport()
-    {
-    }
-
     public Guid Id { get; private set; }
     public ReportTarget TargetType { get; private set; }
     public Guid TargetId { get; private set; }
@@ -139,8 +139,14 @@ public sealed class ServiceReport
     public DateTimeOffset CreatedAt { get; private set; }
     public bool Handled { get; private set; }
     public string? Decision { get; private set; }
+    private ServiceReport() { }
 
-    public static ServiceReport Create(ReportTarget target, Guid targetId, Guid authorId, string reason, DateTimeOffset now)
+    public static ServiceReport Create(
+        ReportTarget target, 
+        Guid targetId, 
+        Guid authorId, 
+        string reason, 
+        DateTimeOffset now)
     {
         var text = (reason ?? string.Empty).Trim();
         if (text.Length is < 3 or > 500)
@@ -156,41 +162,54 @@ public sealed class ServiceReport
 
 public sealed class ProviderFavorite
 {
-    private ProviderFavorite()
-    {
-    }
-
     public Guid UserId { get; private set; }
     public Guid ProviderId { get; private set; }
     public DateTimeOffset CreatedAt { get; private set; }
-
-    public static ProviderFavorite Create(Guid userId, Guid providerId, DateTimeOffset now) => new() { UserId = userId, ProviderId = providerId, CreatedAt = now };
+    private ProviderFavorite() { }
+    public static ProviderFavorite Create(
+        Guid userId, Guid providerId, DateTimeOffset now) => new()
+    {
+        UserId = userId, 
+        ProviderId = providerId, 
+        CreatedAt = now
+    };
 }
 
 /// <summary>Réglages de modération (ligne unique).</summary>
 public sealed class ServicesSettings
 {
     public const int SingletonId = 1;
-
-    private ServicesSettings()
-    {
-    }
-
     public int Id { get; private set; }
-    public List<string> AlertKeywords { get; private set; } = [];
+    public IReadOnlyList<string> AlertKeywords { get; private set; } = new List<string>();
     public int ReportThreshold { get; private set; }
     public int DailyRequestLimit { get; private set; }
+    private ServicesSettings() { }
 
     public static ServicesSettings CreateDefault() => new()
     {
         Id = SingletonId,
         ReportThreshold = 3,
         DailyRequestLimit = 10,
-        AlertKeywords =
-        [
-            "western union", "moneygram", "paiement d'avance", "paiement avant", "mandat cash", "escort", "massage erotique", "massage sensuel",
-            "contenu adulte", "arme", "armes", "munitions", "viagra", "medicaments sans ordonnance", "ordonnance", "cannabis", "drogue"
-        ]
+        AlertKeywords = new List<string>
+        {
+            "western union", 
+            "moneygram", 
+            "paiement d'avance", 
+            "paiement avant", 
+            "mandat cash", 
+            "escort", 
+            "massage erotique", 
+            "massage sensuel",
+            "contenu adulte", 
+            "arme", 
+            "armes", 
+            "munitions", 
+            "viagra", 
+            "medicaments sans ordonnance", 
+            "ordonnance", 
+            "cannabis", 
+            "drogue"
+        }
     };
 
     public void Update(IEnumerable<string> keywords, int reportThreshold, int dailyRequestLimit)

@@ -10,14 +10,14 @@ namespace BeninConnect.Modules.AppVersionManagement.Application;
 /// Détection quotidienne : membres dont l'installation la plus récente (par plateforme) n'est pas à jour.
 /// Prépare une relance en attente de validation (la précédente non validée est remplacée) ; rien n'est envoyé ici.
 /// </summary>
-public sealed class OutdatedDetector(IAppVersionsDb db, AppVersionSettings settings, TimeProvider clock)
+public sealed class OutdatedDetector(IAppVersionsDb db, AppVersionSettings settings, TimeProvider clock, ReleaseCatalog releaseCatalog)
 {
     public async Task<(UpdateCampaign? Campaign, int Forgotten)> RunAsync(CancellationToken ct)
     {
         var now = clock.GetUtcNow();
         var forgotten = await db.Installations.Where(i => i.LastSeenAt < now.AddDays(-Math.Max(30, settings.ForgetAfterDays))).ExecuteDeleteAsync(ct);
 
-        var releases = await AppVersionsData.ReleasesAsync(db, settings, ct);
+        var releases = await releaseCatalog.GetAsync(ct);
         var rows = await db.Installations.AsNoTracking()
             .Where(i => i.AppCode == settings.AppCode && i.UserId != null && i.LastSeenAt >= now.AddDays(-settings.ActiveDays))
             .Select(i => new { UserId = i.UserId!.Value, i.Platform, i.Version, i.LastSeenAt })
@@ -62,7 +62,7 @@ public sealed class OutdatedDetector(IAppVersionsDb db, AppVersionSettings setti
 /// Envoi des relances validées, par lots : notification (in-app + push) et/ou email. Un membre passé à jour
 /// entre la détection et l'envoi n'est pas relancé.
 /// </summary>
-public sealed class CampaignSender(IAppVersionsDb db, AppVersionSettings settings, IEventBus bus, IIdentityModule identity, TimeProvider clock)
+public sealed class CampaignSender(IAppVersionsDb db, AppVersionSettings settings, IEventBus bus, IIdentityModule identity, TimeProvider clock, ReleaseCatalog releaseCatalog)
 {
     public async Task<(int Sent, int Skipped, int Failed, bool Finished)?> SendNextBatchAsync(CancellationToken ct)
     {
@@ -74,7 +74,7 @@ public sealed class CampaignSender(IAppVersionsDb db, AppVersionSettings setting
 
         var batch = await db.Recipients.Where(r => r.CampaignId == campaign.Id && r.Status == RecipientStatus.Pending)
             .OrderBy(r => r.Id).Take(Math.Max(1, settings.SendBatchSize)).ToListAsync(ct);
-        var releases = await AppVersionsData.ReleasesAsync(db, settings, ct);
+        var releases = await releaseCatalog.GetAsync(ct);
         var users = batch.Select(r => r.UserId).ToList();
         var rows = await db.Installations.AsNoTracking()
             .Where(i => i.AppCode == campaign.AppCode && i.UserId != null && users.Contains(i.UserId!.Value))

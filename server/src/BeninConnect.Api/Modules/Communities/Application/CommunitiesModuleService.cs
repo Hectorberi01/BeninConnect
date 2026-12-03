@@ -39,8 +39,8 @@ public sealed class CommunitiesModuleService(ICommunitiesDb db, IEventBus bus) :
     {
         var community = await db.Communities.FirstOrDefaultAsync(c => c.Id == communityId, ct) ?? throw new NotFoundException("Communauté");
         db.Communities.Remove(community);
-        await db.SaveChangesAsync(ct);
         await bus.PublishAsync(new CommunityDeleted(communityId), ct);
+        await db.SaveChangesAsync(ct);
         return community.Name;
     }
 

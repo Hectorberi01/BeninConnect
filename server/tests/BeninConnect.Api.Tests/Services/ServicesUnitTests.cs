@@ -1,4 +1,4 @@
-using BeninConnect.Modules.Media.Domain;
+using BeninConnect.Modules.Media.Infrastructure;
 using BeninConnect.Modules.Services.Domain;
 using BeninConnect.Shared.Domain;
 
@@ -41,7 +41,7 @@ public sealed class ServicesUnitTests
     {
         var (request, provider, client) = NewRequest();
         Assert.Throws<DomainException>(() => request.Complete(client, Now)); // pas encore acceptée
-        Assert.Throws<ForbiddenException>(() => request.Accept(client, Now)); // seul le prestataire accepte
+        Assert.Throws<ActionNotAllowedException>(() => request.Accept(client, Now)); // seul le prestataire accepte
         request.MarkViewed(Now);
         Assert.Equal(RequestStatus.Viewed, request.Status);
         request.Accept(provider.UserId, Now);
@@ -53,7 +53,7 @@ public sealed class ServicesUnitTests
         var (declined, p2, c2) = NewRequest();
         declined.Decline(p2.UserId, "Complet ce mois-ci", Now);
         Assert.Throws<DomainException>(() => declined.Accept(p2.UserId, Now));
-        Assert.Throws<ForbiddenException>(() => declined.Cancel(p2.UserId, Now));
+        Assert.Throws<ActionNotAllowedException>(() => declined.Cancel(p2.UserId, Now));
         Assert.Equal("Complet ce mois-ci", declined.DeclineReason);
         _ = c2;
     }
@@ -73,7 +73,7 @@ public sealed class ServicesUnitTests
         Assert.Throws<DomainException>(() => Review.Create(request, client, 5, "Top", Now));
         request.Accept(provider.UserId, Now);
         request.Complete(provider.UserId, Now);
-        Assert.Throws<ForbiddenException>(() => Review.Create(request, provider.UserId, 5, "Moi", Now));
+        Assert.Throws<ActionNotAllowedException>(() => Review.Create(request, provider.UserId, 5, "Moi", Now));
         var review = Review.Create(request, client, 4, "Très bien", Now);
         review.Edit(client, 5, "Parfait", Now.AddDays(6));
         Assert.Equal(5, review.Rating);
@@ -135,7 +135,7 @@ public sealed class ServicesUnitTests
             0xFF, 0xE1, 0x00, 0x0E, (byte)'E', (byte)'x', (byte)'i', (byte)'f', 0, 0, (byte)'G', (byte)'P', (byte)'S', 1, 2, 3,
             0xFF, 0xDA, 0x00, 0x04, 1, 2, 0x55, 0x66, 0xFF, 0xD9
         ];
-        var clean = ImageMetadata.Strip(jpeg, "jpg");
+        var clean = new MediaFormats().StripMetadata(jpeg, "jpg")!;
         Assert.DoesNotContain("Exif", System.Text.Encoding.ASCII.GetString(clean));
         Assert.Contains("JFIF", System.Text.Encoding.ASCII.GetString(clean));
         Assert.Equal(new byte[] { 0xFF, 0xD9 }, clean[^2..]);

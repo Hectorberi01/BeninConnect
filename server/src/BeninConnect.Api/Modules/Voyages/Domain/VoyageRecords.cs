@@ -29,7 +29,7 @@ public sealed class TripReview
     {
         if (authorId != booking.SenderId && authorId != booking.TravelerId)
         {
-            throw new ForbiddenException("Seuls l'expéditeur et le voyageur notent cette livraison.");
+            throw new ActionNotAllowedException("Seuls l'expéditeur et le voyageur notent cette livraison.");
         }
 
         if (booking.Status != BookingStatus.Delivered)

@@ -36,7 +36,7 @@ public sealed record ReplyReviewCommand(Guid Id, string Reply) : ICommand<Review
 
 public sealed record ReportServiceCommand(ReportTarget TargetType, Guid TargetId, string Reason) : ICommand<CountDto>;
 
-public sealed class CreateServiceRequestHandler(IServicesDb db, IMessagingModule messaging, IEventBus bus, ICurrentUser me, TimeProvider clock, ServiceRequestSupport support) : IRequestHandler<CreateServiceRequestCommand, RequestDto>
+public sealed class CreateServiceRequestHandler(IServicesDb db, IMessagingModule messaging, ICurrentUser me, TimeProvider clock, ServiceRequestSupport support, ServicesData servicesData) : IRequestHandler<CreateServiceRequestCommand, RequestDto>
 {
     public async Task<RequestDto> Handle(CreateServiceRequestCommand r, CancellationToken ct)
     {
@@ -52,7 +52,7 @@ public sealed class CreateServiceRequestHandler(IServicesDb db, IMessagingModule
             throw new ConflictException("Vous avez déjà une demande en cours pour cette offre : poursuivez la conversation.");
         }
 
-        var settings = await ServicesData.SettingsAsync(db, ct);
+        var settings = await servicesData.SettingsAsync(ct);
         if (await db.Requests.CountAsync(x => x.ClientId == me.Id && x.CreatedAt > now.AddDays(-1), ct) >= settings.DailyRequestLimit)
         {
             throw new DomainException($"Limite atteinte : {settings.DailyRequestLimit} demandes par jour. Réessayez demain.");
@@ -66,7 +66,7 @@ public sealed class CreateServiceRequestHandler(IServicesDb db, IMessagingModule
         await db.SaveChangesAsync(ct);
 
         var client = await support.NameAsync(me.Id, ct);
-        await ServicesData.NotifyAsync(bus, provider.UserId, $"Nouvelle demande de {client}", $"{offering.Title} : {request.Message}", request.ConversationId, ct);
+        await servicesData.NotifyAsync(provider.UserId, $"Nouvelle demande de {client}", $"{offering.Title} : {request.Message}", request.ConversationId, ct);
         return (await support.DescribeAsync([request], ct))[0];
     }
 }
@@ -96,43 +96,43 @@ public sealed class GetServiceRequestHandler(IServicesDb db, ICurrentUser me, Ti
     }
 }
 
-public sealed class AcceptServiceRequestHandler(IEventBus bus, ICurrentUser me, TimeProvider clock, ServiceRequestSupport support) : IRequestHandler<AcceptServiceRequestCommand, RequestDto>
+public sealed class AcceptServiceRequestHandler(ICurrentUser me, TimeProvider clock, ServiceRequestSupport support, ServicesData servicesData) : IRequestHandler<AcceptServiceRequestCommand, RequestDto>
 {
     public Task<RequestDto> Handle(AcceptServiceRequestCommand r, CancellationToken ct) =>
         support.ChangeAsync(r.Id, x => x.Accept(me.Id, clock.GetUtcNow()), respond: true,
-            async x => await ServicesData.NotifyAsync(bus, x.ClientId, "Demande acceptée",
+            async x => await servicesData.NotifyAsync(x.ClientId, "Demande acceptée",
                 $"{await support.ProviderNameAsync(x.ProviderId, ct)} a accepté votre demande. Convenez des détails dans la conversation.", x.ConversationId, ct), ct);
 }
 
-public sealed class DeclineServiceRequestHandler(IEventBus bus, ICurrentUser me, TimeProvider clock, ServiceRequestSupport support) : IRequestHandler<DeclineServiceRequestCommand, RequestDto>
+public sealed class DeclineServiceRequestHandler(ICurrentUser me, TimeProvider clock, ServiceRequestSupport support, ServicesData servicesData) : IRequestHandler<DeclineServiceRequestCommand, RequestDto>
 {
     public Task<RequestDto> Handle(DeclineServiceRequestCommand r, CancellationToken ct) =>
         support.ChangeAsync(r.Id, x => x.Decline(me.Id, r.Reason, clock.GetUtcNow()), respond: true,
-            async x => await ServicesData.NotifyAsync(bus, x.ClientId, "Demande refusée",
+            async x => await servicesData.NotifyAsync(x.ClientId, "Demande refusée",
                 $"{await support.ProviderNameAsync(x.ProviderId, ct)} n'est pas disponible pour cette demande." +
                 (x.DeclineReason is null ? "" : $" Motif : {x.DeclineReason}"), x.ConversationId, ct), ct);
 }
 
-public sealed class CompleteServiceRequestHandler(IEventBus bus, ICurrentUser me, TimeProvider clock, ServiceRequestSupport support) : IRequestHandler<CompleteServiceRequestCommand, RequestDto>
+public sealed class CompleteServiceRequestHandler(ICurrentUser me, TimeProvider clock, ServiceRequestSupport support, ServicesData servicesData) : IRequestHandler<CompleteServiceRequestCommand, RequestDto>
 {
     public Task<RequestDto> Handle(CompleteServiceRequestCommand r, CancellationToken ct) =>
         support.ChangeAsync(r.Id, x => x.Complete(me.Id, clock.GetUtcNow()), respond: false, async x =>
         {
             var other = x.ClientId == me.Id ? x.ProviderUserId : x.ClientId;
             var body = other == x.ClientId ? "Prestation marquée comme terminée : vous pouvez laisser un avis." : "Le client a marqué la prestation comme terminée.";
-            await ServicesData.NotifyAsync(bus, other, "Prestation terminée", body, x.ConversationId, ct);
+            await servicesData.NotifyAsync(other, "Prestation terminée", body, x.ConversationId, ct);
         }, ct);
 }
 
-public sealed class CancelServiceRequestHandler(IEventBus bus, ICurrentUser me, TimeProvider clock, ServiceRequestSupport support) : IRequestHandler<CancelServiceRequestCommand, RequestDto>
+public sealed class CancelServiceRequestHandler(ICurrentUser me, TimeProvider clock, ServiceRequestSupport support, ServicesData servicesData) : IRequestHandler<CancelServiceRequestCommand, RequestDto>
 {
     public Task<RequestDto> Handle(CancelServiceRequestCommand r, CancellationToken ct) =>
         support.ChangeAsync(r.Id, x => x.Cancel(me.Id, clock.GetUtcNow()), respond: false,
-            async x => await ServicesData.NotifyAsync(bus, x.ProviderUserId, "Demande annulée", $"{await support.NameAsync(x.ClientId, ct)} a annulé sa demande.",
+            async x => await servicesData.NotifyAsync(x.ProviderUserId, "Demande annulée", $"{await support.NameAsync(x.ClientId, ct)} a annulé sa demande.",
                 x.ConversationId, ct), ct);
 }
 
-public sealed class CreateReviewHandler(IServicesDb db, IEventBus bus, ICurrentUser me, TimeProvider clock, ServiceRequestSupport support) : IRequestHandler<CreateReviewCommand, ReviewDto>
+public sealed class CreateReviewHandler(IServicesDb db, ICurrentUser me, TimeProvider clock, ServiceRequestSupport support, ServicesData servicesData) : IRequestHandler<CreateReviewCommand, ReviewDto>
 {
     public async Task<ReviewDto> Handle(CreateReviewCommand r, CancellationToken ct)
     {
@@ -146,22 +146,22 @@ public sealed class CreateReviewHandler(IServicesDb db, IEventBus bus, ICurrentU
         var review = Review.Create(request, me.Id, r.Rating, r.Comment, clock.GetUtcNow());
         db.Reviews.Add(review);
         await db.SaveChangesAsync(ct);
-        await ServicesData.RefreshRatingAsync(db, review.ProviderId, ct);
-        await db.SaveChangesAsync(ct);
-        await ServicesData.NotifyAsync(bus, request.ProviderUserId, $"Nouvel avis : {review.Rating}/5", review.Comment ?? "Un client a noté votre prestation.",
+        await servicesData.RefreshRatingAsync(review.ProviderId, ct);
+        await servicesData.NotifyAsync(request.ProviderUserId, $"Nouvel avis : {review.Rating}/5", review.Comment ?? "Un client a noté votre prestation.",
             null, ct);
+        await db.SaveChangesAsync(ct);
         return await support.ReviewDtoAsync(review, ct);
     }
 }
 
-public sealed class EditReviewHandler(IServicesDb db, ICurrentUser me, TimeProvider clock, ServiceRequestSupport support) : IRequestHandler<EditReviewCommand, ReviewDto>
+public sealed class EditReviewHandler(IServicesDb db, ICurrentUser me, TimeProvider clock, ServiceRequestSupport support, ServicesData servicesData) : IRequestHandler<EditReviewCommand, ReviewDto>
 {
     public async Task<ReviewDto> Handle(EditReviewCommand r, CancellationToken ct)
     {
         var review = await db.Reviews.FirstOrDefaultAsync(x => x.Id == r.Id, ct) ?? throw new NotFoundException("Avis");
         review.Edit(me.Id, r.Rating, r.Comment, clock.GetUtcNow());
         await db.SaveChangesAsync(ct);
-        await ServicesData.RefreshRatingAsync(db, review.ProviderId, ct);
+        await servicesData.RefreshRatingAsync(review.ProviderId, ct);
         await db.SaveChangesAsync(ct);
         return await support.ReviewDtoAsync(review, ct);
     }
@@ -184,7 +184,7 @@ public sealed class ReplyReviewHandler(IServicesDb db, ICurrentUser me, TimeProv
 }
 
 /// <summary>Un signalement par membre et par cible ; au seuil, la cible est masquée en attendant la revue.</summary>
-public sealed class ReportServiceHandler(IServicesDb db, ICurrentUser me, TimeProvider clock, ServiceRequestSupport support) : IRequestHandler<ReportServiceCommand, CountDto>
+public sealed class ReportServiceHandler(IServicesDb db, ICurrentUser me, TimeProvider clock, ServiceRequestSupport support, ServicesData servicesData) : IRequestHandler<ReportServiceCommand, CountDto>
 {
     public async Task<CountDto> Handle(ReportServiceCommand r, CancellationToken ct)
     {
@@ -194,7 +194,7 @@ public sealed class ReportServiceHandler(IServicesDb db, ICurrentUser me, TimePr
         }
 
         var report = ServiceReport.Create(r.TargetType, r.TargetId, me.Id, r.Reason, clock.GetUtcNow());
-        var threshold = (await ServicesData.SettingsAsync(db, ct)).ReportThreshold;
+        var threshold = (await servicesData.SettingsAsync(ct)).ReportThreshold;
         int count;
         switch (r.TargetType)
         {
@@ -220,7 +220,7 @@ public sealed class ReportServiceHandler(IServicesDb db, ICurrentUser me, TimePr
                 await db.SaveChangesAsync(ct);
                 if (hidden)
                 {
-                    await ServicesData.RefreshRatingAsync(db, review.ProviderId, ct);
+                    await servicesData.RefreshRatingAsync(review.ProviderId, ct);
                     await db.SaveChangesAsync(ct);
                 }
 
@@ -234,7 +234,7 @@ public sealed class ReportServiceHandler(IServicesDb db, ICurrentUser me, TimePr
 }
 
 /// <summary>Mise en relation : demande → conversation → acceptation → prestation terminée → avis vérifié. Aucun paiement. Outils communs aux handlers des demandes.</summary>
-public sealed class ServiceRequestSupport(IServicesDb db, IIdentityModule identity, ICurrentUser me, TimeProvider clock)
+public sealed class ServiceRequestSupport(IServicesDb db, IIdentityModule identity, ICurrentUser me, TimeProvider clock, ServicesData servicesData)
 {
     public void NotOwn(Guid ownerId)
     {
@@ -252,7 +252,7 @@ public sealed class ServiceRequestSupport(IServicesDb db, IIdentityModule identi
         if (respond)
         {
             var provider = await db.Providers.FirstAsync(p => p.Id == request.ProviderId, ct);
-            await ServicesData.RefreshResponseStatsAsync(db, provider, ct);
+            await servicesData.RefreshResponseStatsAsync(provider, ct);
             await db.SaveChangesAsync(ct);
         }
 

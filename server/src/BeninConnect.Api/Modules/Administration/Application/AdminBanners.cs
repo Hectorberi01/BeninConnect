@@ -137,7 +137,7 @@ public sealed class ReorderBannersHandler(IAdministrationDb db, IAdminSession ad
     }
 }
 
-public sealed class UploadBannerImageHandler(IAdminSession admin, IMediaModule media) : IRequestHandler<UploadBannerImageCommand, BannerImageDto>
+public sealed class UploadBannerImageHandler(IAdminSession admin, IMediaModule media, IImageSizeReader sizes) : IRequestHandler<UploadBannerImageCommand, BannerImageDto>
 {
     public async Task<BannerImageDto> Handle(UploadBannerImageCommand c, CancellationToken ct)
     {
@@ -150,7 +150,7 @@ public sealed class UploadBannerImageHandler(IAdminSession admin, IMediaModule m
         // Dimensions contrôlées avant l'enregistrement (format 16:9 attendu)
         using var buffer = new MemoryStream();
         await c.Content.CopyToAsync(buffer, ct);
-        var size = ImageSize.Read(buffer.GetBuffer().AsSpan(0, (int)buffer.Length))
+        var size = sizes.Read(buffer.GetBuffer().AsSpan(0, (int)buffer.Length))
                    ?? throw new DomainException("Format non pris en charge pour une bannière : utilisez une image JPEG, PNG ou WebP.");
         BannerRules.ValidateImageSize(size.Width, size.Height);
         buffer.Position = 0;

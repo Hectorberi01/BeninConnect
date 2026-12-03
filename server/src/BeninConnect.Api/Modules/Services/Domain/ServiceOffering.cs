@@ -21,8 +21,12 @@ public sealed class ServiceOffering
     public PriceType PriceType { get; private set; }
     public decimal? PriceAmount { get; private set; }
     public string Currency { get; private set; } = "EUR";
+
+    /// <summary>null : sur devis.</summary>
+    public Money? Price => PriceAmount is { } amount ? Money.Of(amount, Currency) : null;
+
     public int? DurationMinutes { get; private set; }
-    public List<string> Images { get; private set; } = [];
+    public IReadOnlyList<string> Images { get; private set; } = new List<string>();
     public bool IsActive { get; private set; }
     public HiddenReason HiddenReason { get; private set; }
     public string? AlertKeyword { get; private set; }
@@ -83,8 +87,9 @@ public sealed class ServiceOffering
         Title = title;
         Description = description;
         PriceType = d.PriceType;
-        PriceAmount = d.PriceType == PriceType.Quote ? null : decimal.Round(d.PriceAmount!.Value, 2);
-        Currency = currency;
+        var price = d.PriceType == PriceType.Quote ? (Money?)null : Money.Of(d.PriceAmount!.Value, currency);
+        PriceAmount = price?.Amount;
+        Currency = Money.NormalizeCurrency(currency);
         DurationMinutes = d.DurationMinutes;
         Images = images;
         IsActive = d.IsActive;
@@ -222,7 +227,7 @@ public sealed class ServiceRequest
     {
         if (!IsParticipant(userId))
         {
-            throw new ForbiddenException("Cette demande ne vous concerne pas.");
+            throw new ActionNotAllowedException("Cette demande ne vous concerne pas.");
         }
 
         Require(RequestStatus.Accepted);
@@ -234,7 +239,7 @@ public sealed class ServiceRequest
     {
         if (userId != ClientId)
         {
-            throw new ForbiddenException("Seul le client peut annuler sa demande.");
+            throw new ActionNotAllowedException("Seul le client peut annuler sa demande.");
         }
 
         Require(RequestStatus.Sent, RequestStatus.Viewed, RequestStatus.Accepted);
@@ -247,7 +252,7 @@ public sealed class ServiceRequest
     {
         if (userId != ProviderUserId)
         {
-            throw new ForbiddenException("Seul le prestataire peut répondre à cette demande.");
+            throw new ActionNotAllowedException("Seul le prestataire peut répondre à cette demande.");
         }
     }
 

@@ -46,7 +46,7 @@ public sealed class AdminUser
         };
     }
 
-    public static string NormalizeEmail(string email) => email.Trim().ToLowerInvariant();
+    public static string NormalizeEmail(string email) => EmailAddress.Normalize(email);
 
     public void RecordLogin(DateTimeOffset now) => LastLoginAt = now;
 

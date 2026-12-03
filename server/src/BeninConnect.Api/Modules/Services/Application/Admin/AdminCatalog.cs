@@ -10,21 +10,21 @@ namespace BeninConnect.Modules.Services.Application;
 
 // Console des services : catégories et réglages.
 
-public sealed class GetAdminCategoriesHandler(IServicesDb db) : IRequestHandler<GetAdminCategoriesQuery, IReadOnlyList<CategoryDto>>
+public sealed class GetAdminCategoriesHandler(IServicesDb db, ServicesData servicesData, CategoryCounts categoryCounts) : IRequestHandler<GetAdminCategoriesQuery, IReadOnlyList<CategoryDto>>
 {
     public async Task<IReadOnlyList<CategoryDto>> Handle(GetAdminCategoriesQuery request, CancellationToken ct)
     {
-        await ServicesData.EnsureCatalogAsync(db, ct);
+        await servicesData.EnsureCatalogAsync(ct);
         var categories = await db.Categories.AsNoTracking().OrderBy(c => c.SortOrder).ThenBy(c => c.Name).ToListAsync(ct);
-        return ServiceCatalogQueries.Tree(categories, await ServiceCatalogQueries.ActiveProvidersByCategoryAsync(db, ct));
+        return ServiceCatalogQueries.Tree(categories, await categoryCounts.ActiveProvidersByCategoryAsync(ct));
     }
 }
 
-public sealed class SaveCategoryHandler(IServicesDb db, IAdminSession admin) : IRequestHandler<SaveCategoryCommand, CategoryDto>
+public sealed class SaveCategoryHandler(IServicesDb db, IAdminSession admin, ServicesData servicesData, CategoryCounts categoryCounts) : IRequestHandler<SaveCategoryCommand, CategoryDto>
 {
     public async Task<CategoryDto> Handle(SaveCategoryCommand request, CancellationToken ct)
     {
-        await ServicesData.EnsureCatalogAsync(db, ct);
+        await servicesData.EnsureCatalogAsync(ct);
         ServiceCategory? parent = null;
         if (request.ParentId is { } parentId)
         {
@@ -66,17 +66,17 @@ public sealed class SaveCategoryHandler(IServicesDb db, IAdminSession admin) : I
         await db.SaveChangesAsync(ct);
         await admin.LogAsync(request.Id is null ? "Catégorie de service créée" : "Catégorie de service modifiée", "ServiceCategory", category.Id,
             $"{category.Name}{(category.IsActive ? "" : " (désactivée)")}{(category.RequiresQualification ? " — métier réglementé" : "")}", ct);
-        var counts = await ServiceCatalogQueries.ActiveProvidersByCategoryAsync(db, ct);
+        var counts = await categoryCounts.ActiveProvidersByCategoryAsync(ct);
         return new CategoryDto(category.Id, category.Slug, category.Name, category.Icon, category.ParentId, category.SortOrder, category.IsActive,
             category.RequiresQualification, counts.GetValueOrDefault(category.Id), []);
     }
 }
 
-public sealed class UpdateServicesSettingsHandler(IServicesDb db, IAdminSession admin) : IRequestHandler<UpdateServicesSettingsCommand, ServicesSettingsDto>
+public sealed class UpdateServicesSettingsHandler(IServicesDb db, IAdminSession admin, ServicesData servicesData) : IRequestHandler<UpdateServicesSettingsCommand, ServicesSettingsDto>
 {
     public async Task<ServicesSettingsDto> Handle(UpdateServicesSettingsCommand request, CancellationToken ct)
     {
-        await ServicesData.EnsureCatalogAsync(db, ct);
+        await servicesData.EnsureCatalogAsync(ct);
         var settings = await db.Settings.FirstAsync(ct);
         settings.Update(request.AlertKeywords ?? [], request.ReportThreshold, request.DailyRequestLimit);
         await db.SaveChangesAsync(ct);

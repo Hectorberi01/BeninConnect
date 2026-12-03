@@ -263,8 +263,8 @@ public sealed class EditorialTests(EditorialFactory factory) : IClassFixture<Edi
 
         Assert.Equal(SourceUrl.Hash("https://www.media.bj/a/?utm_source=x&id=2"), SourceUrl.Hash("https://media.bj/a?id=2"));
         Assert.NotEqual(SourceUrl.Hash("https://media.bj/a?id=1"), SourceUrl.Hash("https://media.bj/a?id=2"));
-        Assert.True(EditorialPipeline.IsSkip("Skip."));
-        Assert.False(EditorialPipeline.IsSkip("Skipper la file d'attente au festival ? Venez tôt, les places partent vite cette année ! #Bénin"));
-        Assert.True(EditorialPipeline.WithSource(new string('a', 3000), "Média", "https://media.bj/1").Length <= 2000);
+        Assert.True(EditorialDrafter.IsSkip("Skip."));
+        Assert.False(EditorialDrafter.IsSkip("Skipper la file d'attente au festival ? Venez tôt, les places partent vite cette année ! #Bénin"));
+        Assert.True(EditorialDrafter.WithSource(new string('a', 3000), "Média", "https://media.bj/1").Length <= 2000);
     }
 }

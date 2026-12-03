@@ -138,7 +138,7 @@ public sealed class Community
     {
         if (!CanManage(userId))
         {
-            throw new ForbiddenException("Seuls le créateur et les modérateurs peuvent changer la couverture.");
+            throw new ActionNotAllowedException("Seuls le créateur et les modérateurs peuvent changer la couverture.");
         }
 
         CoverImage = coverImage;

@@ -46,6 +46,7 @@ public sealed class AdministrationModule : IModule
         services.AddScoped<IAdministrationDb>(sp => sp.GetRequiredService<AdministrationDbContext>());
         services.AddModuleHandlers("BeninConnect.Modules.Administration");
         services.AddScoped<BannerSupport>();
+        services.AddSingleton<IImageSizeReader, ImageSizeReader>();
         services.AddScoped<AdminAccountSupport>();
         services.AddScoped<AdminExportSupport>();
         services.AddScoped<AdminSession>();

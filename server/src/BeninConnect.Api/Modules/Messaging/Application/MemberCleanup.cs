@@ -16,11 +16,12 @@ public sealed class DeleteMemberConversations(IMessagingDb db, IEventBus bus) : 
             .Select(m => m.Attachment!.Name).ToListAsync(ct);
         await db.Messages.Where(m => ids.Contains(m.ConversationId)).ExecuteDeleteAsync(ct);
         db.Conversations.RemoveRange(conversations);
-        await db.SaveChangesAsync(ct);
         if (files.Count > 0)
         {
             await bus.PublishAsync(new AttachmentsReleased(files), ct);
         }
+
+        await db.SaveChangesAsync(ct);
     }
 }
 

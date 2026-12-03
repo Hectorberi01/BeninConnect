@@ -5,9 +5,6 @@ namespace BeninConnect.Shared.Application;
 /// <summary>Règles de validation partagées (mêmes messages que l'application mobile).</summary>
 public static partial class Rules
 {
-    [GeneratedRegex(@"^[^@\s]+@[^@\s]+\.[^@\s]+$")]
-    private static partial Regex EmailRegex();
-
     /// <summary>Image embarquée dans l'app (Posts/…, Covers/…) ou fichier envoyé (uploads/…).</summary>
     public static IEnumerable<(string, string)> ImagePath(string field, string? value)
     {
@@ -58,7 +55,7 @@ public static partial class Rules
 
     public static IEnumerable<(string, string)> Email(string field, string? value)
     {
-        if (string.IsNullOrWhiteSpace(value) || !EmailRegex().IsMatch(value.Trim()))
+        if (!Shared.Domain.EmailAddress.IsValid(value))
         {
             yield return (field, "L'adresse email n'est pas valide.");
         }

@@ -22,6 +22,9 @@ public sealed class MediaModule : IModule, IModulePipeline
         var services = builder.Services;
         services.AddModuleHandlers("BeninConnect.Modules.Media");
         services.AddScoped<IMediaModule, MediaModuleService>();
+        var formats = new MediaFormats();
+        services.AddSingleton<IMediaFormats>(formats);
+        services.AddSingleton<ImageUploads>();
 
         var media = builder.Configuration.GetSection(MediaSettings.Section).Get<MediaSettings>() ?? new MediaSettings();
         services.AddSingleton(media);
@@ -30,7 +33,7 @@ public sealed class MediaModule : IModule, IModulePipeline
         if (media.IsS3)
         {
             services.AddSingleton<IMediaStorage>(S3MediaStorage.Create(media.S3));
-            services.AddSingleton(new AttachmentStore(S3MediaStorage.CreatePrivate(media.S3)));
+            services.AddSingleton(new AttachmentStore(S3MediaStorage.CreatePrivate(media.S3), formats));
             return;
         }
 
@@ -41,7 +44,7 @@ public sealed class MediaModule : IModule, IModulePipeline
         Directory.CreateDirectory(uploads);
         Directory.CreateDirectory(attachments);
         services.AddSingleton<IMediaStorage>(new LocalMediaStorage(uploads));
-        services.AddSingleton(new AttachmentStore(new LocalMediaStorage(attachments)));
+        services.AddSingleton(new AttachmentStore(new LocalMediaStorage(attachments), formats));
     }
 
     public void UsePipeline(WebApplication app)

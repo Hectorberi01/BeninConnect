@@ -18,7 +18,7 @@ public sealed class AccountCleanupSettings
 /// Comptes : codes de réinitialisation expirés effacés, comptes jamais vérifiés supprimés après UnverifiedAccountDays
 /// (même chemin que la suppression par le membre : MemberDeleted).
 /// </summary>
-public sealed class AccountsCleanupTask(IIdentityDb db, IEventBus bus, AccountCleanupSettings settings, TimeProvider clock) : IScheduledTask
+public sealed class AccountsCleanupTask(IIdentityDb db, AccountCleanupSettings settings, TimeProvider clock, AccountRemoval accountRemoval) : IScheduledTask
 {
     private const int Batch = 100;
 
@@ -40,7 +40,7 @@ public sealed class AccountsCleanupTask(IIdentityDb db, IEventBus bus, AccountCl
             var stale = await db.Users.Where(u => !u.IsEmailVerified && u.JoinedAt < limit).OrderBy(u => u.JoinedAt).Take(Batch).ToListAsync(ct);
             foreach (var user in stale)
             {
-                await AccountRemoval.RemoveAsync(db, bus, user, ct);
+                await accountRemoval.RemoveAsync(user, ct);
                 removed++;
             }
         }

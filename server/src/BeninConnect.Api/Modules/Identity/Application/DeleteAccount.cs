@@ -12,7 +12,7 @@ public sealed record DeleteAccountCommand(string Password) : ICommand<bool>, IVa
     public IEnumerable<(string, string)> Validate() => Rules.Required(nameof(Password), Password, "Le mot de passe");
 }
 
-public sealed class DeleteAccountHandler(IIdentityDb db, IPasswordHasher hasher, IEventBus bus, ICurrentUser me)
+public sealed class DeleteAccountHandler(IIdentityDb db, IPasswordHasher hasher, ICurrentUser me, AccountRemoval accountRemoval)
     : IRequestHandler<DeleteAccountCommand, bool>
 {
     public async Task<bool> Handle(DeleteAccountCommand request, CancellationToken ct)
@@ -23,26 +23,26 @@ public sealed class DeleteAccountHandler(IIdentityDb db, IPasswordHasher hasher,
             throw new DomainException("Mot de passe incorrect.");
         }
 
-        await AccountRemoval.RemoveAsync(db, bus, user, ct);
+        await accountRemoval.RemoveAsync(user, ct);
         return true;
     }
 }
 
 /// <summary>Suppression d'un compte et de ses données dans tous les modules (MemberDeleted).</summary>
-public static class AccountRemoval
+public sealed class AccountRemoval(IIdentityDb db, IEventBus bus)
 {
-    public static async Task RemoveAsync(IIdentityDb db, IEventBus bus, Domain.User user, CancellationToken ct)
+    public async Task RemoveAsync(Domain.User user, CancellationToken ct)
     {
         var images = new[] { user.AvatarImage, user.CoverImage }.OfType<string>().ToList();
         db.Users.Remove(user);
         db.Blocks.RemoveRange(await db.Blocks.Where(b => b.BlockerId == user.Id || b.BlockedId == user.Id).ToListAsync(ct));
-        await db.SaveChangesAsync(ct);
-
         // Les autres modules effacent publications, messages, adhésions, notifications...
         await bus.PublishAsync(new MemberDeleted(user.Id), ct);
         if (images.Count > 0)
         {
             await bus.PublishAsync(new ImagesReleased(images), ct);
         }
+
+        await db.SaveChangesAsync(ct);
     }
 }

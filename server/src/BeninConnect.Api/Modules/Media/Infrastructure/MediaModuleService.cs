@@ -3,7 +3,7 @@ using BeninConnect.Modules.Media.Contracts;
 
 namespace BeninConnect.Modules.Media.Infrastructure;
 
-public sealed class MediaModuleService(IMediaStorage storage, AttachmentStore attachments, MediaSettings settings) : IMediaModule
+public sealed class MediaModuleService(IMediaStorage storage, ImageUploads images, AttachmentStore attachments, MediaSettings settings) : IMediaModule
 {
     public async Task<MediaUsage> UsageAsync(CancellationToken ct)
     {
@@ -12,10 +12,10 @@ public sealed class MediaModuleService(IMediaStorage storage, AttachmentStore at
     }
 
     public Task<string> SaveCleanImageAsync(Stream content, long length, long maxBytes, CancellationToken ct) =>
-        CleanImageUpload.SaveAsync(storage, content, length, maxBytes, ct);
+        images.SaveCleanAsync(content, length, maxBytes, ct);
 
     public Task<string> SaveImageAsync(Stream content, long length, CancellationToken ct) =>
-        ImageUpload.SaveAsync(storage, content, length, ct);
+        images.SaveAsync(content, length, ct);
 
     public Task<StoredAttachment> SaveAttachmentAsync(Stream content, long length, CancellationToken ct) =>
         attachments.SaveAsync(content, length, ct);

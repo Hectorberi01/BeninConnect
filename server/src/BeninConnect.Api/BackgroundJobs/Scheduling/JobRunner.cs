@@ -117,7 +117,22 @@ public sealed class JobRunner(
                     return true;
                 }
 
-                summary = await task.RunAsync(new ScheduledTaskRun(manual), ct);
+                // Lot d'événements de la tâche : publiés avant SaveChangesAsync, ils partent avec ses enregistrements
+                var batch = scope.ServiceProvider.GetService<IEventBatch>();
+                var owner = batch?.Open() == true;
+                try
+                {
+                    summary = await task.RunAsync(new ScheduledTaskRun(manual), ct);
+                    if (owner)
+                    {
+                        await batch!.CompleteAsync(ct);
+                    }
+                }
+                catch when (owner)
+                {
+                    batch!.Abandon();
+                    throw;
+                }
                 status = JobRunStatus.Succeeded;
             }
             catch (OperationCanceledException) when (ct.IsCancellationRequested)

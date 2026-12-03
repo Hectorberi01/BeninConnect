@@ -6,11 +6,12 @@ using Microsoft.EntityFrameworkCore;
 
 namespace BeninConnect.Modules.Voyages.Application;
 
-public interface IVoyagesDb
+public interface IVoyagesDb : IModuleDb
 {
     DbSet<Trip> Trips { get; }
 
-    DbSet<Booking> Bookings { get; }
+    /// <summary>Lecture seule : une réservation se modifie par son trajet (Trip).</summary>
+    IQueryable<Booking> Bookings { get; }
 
     DbSet<TripReview> Reviews { get; }
 
@@ -19,23 +20,22 @@ public interface IVoyagesDb
     DbSet<TripReport> Reports { get; }
 
     DbSet<VoyagesSettings> Settings { get; }
-
-    Task<int> SaveChangesAsync(CancellationToken cancellationToken = default);
 }
 
-public static class VoyagesData
+/// <summary>Accès communs (service injecté) : activation du module, notifications, notes des voyageurs ; aides de présentation statiques.</summary>
+public sealed class VoyagesData(IVoyagesDb db, IEventBus bus)
 {
     /// <summary>Module activé par l'équipe (absent = désactivé).</summary>
-    public static async Task<bool> IsEnabledAsync(IVoyagesDb db, CancellationToken ct) =>
+    public async Task<bool> IsEnabledAsync(CancellationToken ct) =>
         await db.Settings.AsNoTracking().Where(s => s.Id == VoyagesSettings.SingletonId).Select(s => s.Enabled).FirstOrDefaultAsync(ct);
 
     /// <summary>Catégorie « System » : une catégorie « Voyages » désactivable demande une évolution du module Notifications (V2).</summary>
-    public static Task NotifyAsync(IEventBus bus, Guid userId, string title, string body, Guid? conversationId, CancellationToken ct) =>
+    public Task NotifyAsync(Guid userId, string title, string body, Guid? conversationId, CancellationToken ct) =>
         bus.PublishAsync(new NotificationRequested(userId, "System", title, Text.Excerpt(body, 160),
             conversationId is null ? "None" : "Conversation", conversationId), ct);
 
     /// <summary>Notification qui ouvre le profil du voyageur (ses trajets y sont listés).</summary>
-    public static Task NotifyProfileAsync(IEventBus bus, Guid userId, string title, string body, Guid profileId, CancellationToken ct) =>
+    public Task NotifyProfileAsync(Guid userId, string title, string body, Guid profileId, CancellationToken ct) =>
         bus.PublishAsync(new NotificationRequested(userId, "System", title, Text.Excerpt(body, 160), "Profile", profileId), ct);
 
     /// <summary>« Afi Kpodo » → « Afi K. » : le nom complet et les coordonnées ne sont jamais exposés.</summary>
@@ -64,7 +64,7 @@ public static class VoyagesData
     public static PersonDto Person(IReadOnlyDictionary<Guid, PersonDto> people, Guid id) => people.GetValueOrDefault(id) ?? new PersonDto(id, "Membre", "#2E7D5B", null);
 
     /// <summary>Note moyenne reçue comme voyageur et badge « Voyageur de confiance ».</summary>
-    public static async Task<IReadOnlyDictionary<Guid, TravelerScore>> ScoresAsync(IVoyagesDb db, IEnumerable<Guid> travelerIds, CancellationToken ct)
+    public async Task<IReadOnlyDictionary<Guid, TravelerScore>> ScoresAsync(IEnumerable<Guid> travelerIds, CancellationToken ct)
     {
         var ids = travelerIds.Distinct().ToList();
         var reviews = await db.Reviews.AsNoTracking().Where(r => ids.Contains(r.TargetId) && r.AboutTraveler && !r.IsHidden)

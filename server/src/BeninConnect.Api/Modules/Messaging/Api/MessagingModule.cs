@@ -5,6 +5,7 @@ using BeninConnect.Modules.Identity.Contracts;
 using BeninConnect.Modules.Messaging.Infrastructure;
 using System.Text.Json.Serialization;
 using BeninConnect.Modules.Messaging.Infrastructure.Persistence;
+using BeninConnect.Modules.Messaging.Api.Realtime;
 using BeninConnect.Modules.Messaging.Infrastructure.Realtime;
 using Microsoft.AspNetCore.SignalR;
 using BeninConnect.Shared.Api;
@@ -34,6 +35,9 @@ public sealed class MessagingModule : IModule
         services.AddModuleDbContext<MessagingDbContext>(builder.Configuration, Name, MessagingDbContext.SchemaName);
         services.AddScoped<IMessagingDb>(sp => sp.GetRequiredService<MessagingDbContext>());
         services.AddModuleHandlers("BeninConnect.Modules.Messaging");
+        services.AddScoped<MessageViews>();
+        services.AddScoped<OfficialConversations>();
+        services.AddScoped<SupportThreadReader>();
         services.AddScoped<ConversationSupport>();
         services.AddScoped<SupportInbox>();
         services.AddScoped<MessageEncryptionSupport>();

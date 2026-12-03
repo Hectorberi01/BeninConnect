@@ -18,8 +18,9 @@ public sealed class NotificationsModule : IModule
         var services = builder.Services;
         services.AddModuleDbContext<NotificationsDbContext>(builder.Configuration, Name, NotificationsDbContext.SchemaName);
         services.AddScoped<INotificationsDb>(sp => sp.GetRequiredService<NotificationsDbContext>());
-        services.AddScoped<IModuleStatistics>(sp => sp.GetRequiredService<NotificationsDbContext>());
-        services.AddScoped<INotificationsModule, NotificationsModuleService>();
+        services.AddScoped<NotificationsModuleService>();
+        services.AddScoped<INotificationsModule>(sp => sp.GetRequiredService<NotificationsModuleService>());
+        services.AddScoped<IModuleStatistics>(sp => sp.GetRequiredService<NotificationsModuleService>());
         services.AddModuleHandlers("BeninConnect.Modules.Notifications");
         services.AddScoped<IMemberReferences, NotificationsMemberReferences>();
         services.AddSingleton(builder.Configuration.GetSection(NotificationRetention.Section).Get<NotificationRetention>() ?? new NotificationRetention());

@@ -37,25 +37,31 @@ public sealed record StartSupportCommand(Guid UserId, string Content) : ICommand
     public IEnumerable<(string, string)> Validate() => Rules.Length(nameof(Content), Content, "Le message", 1, Message.MaxLength);
 }
 
-public sealed class OpenSupportConversationHandler(IMessagingDb db, IIdentityModule identity, ICurrentUser me, TimeProvider clock) : IRequestHandler<OpenSupportConversationCommand, ConversationDto>
+public sealed class OpenSupportConversationHandler(OfficialConversations official, ICurrentUser me) : IRequestHandler<OpenSupportConversationCommand, ConversationDto>
 {
-    public async Task<ConversationDto> Handle(OpenSupportConversationCommand request, CancellationToken ct)
+    public Task<ConversationDto> Handle(OpenSupportConversationCommand request, CancellationToken ct) => official.OpenAsync(me.Id, ct);
+}
+
+/// <summary>Discussion d'un membre avec le compte officiel (support), créée au besoin.</summary>
+public sealed class OfficialConversations(IMessagingDb db, IIdentityModule identity, TimeProvider clock)
+{
+    public async Task<ConversationDto> OpenAsync(Guid memberId, CancellationToken ct)
     {
         var official = await identity.GetOfficialAccountAsync(ct);
-        if (official == me.Id)
+        if (official == memberId)
         {
             throw new DomainException("Le compte officiel ne peut pas s'écrire à lui-même.");
         }
 
         var existing = await db.Conversations.AsNoTracking().Include(c => c.Participants)
-            .Where(c => c.Participants.Count == 2 && c.Participants.Any(p => p.UserId == me.Id) && c.Participants.Any(p => p.UserId == official))
+            .Where(c => c.Participants.Count == 2 && c.Participants.Any(p => p.UserId == memberId) && c.Participants.Any(p => p.UserId == official))
             .FirstOrDefaultAsync(ct);
         if (existing is not null)
         {
             return existing.ToDto();
         }
 
-        var conversation = Conversation.CreateDirect(Guid.NewGuid(), me.Id, official, clock.GetUtcNow());
+        var conversation = Conversation.CreateDirect(Guid.NewGuid(), memberId, official, clock.GetUtcNow());
         db.Conversations.Add(conversation);
         await db.SaveChangesAsync(ct);
         return conversation.ToDto();
@@ -95,16 +101,22 @@ public sealed class GetSupportConversationsHandler(IMessagingDb db, IIdentityMod
     }
 }
 
-public sealed class GetSupportThreadHandler(IMessagingDb db, IIdentityModule identity, SupportInbox support) : IRequestHandler<GetSupportThreadQuery, SupportThreadDto>
+public sealed class GetSupportThreadHandler(SupportThreadReader threads) : IRequestHandler<GetSupportThreadQuery, SupportThreadDto>
 {
-    public async Task<SupportThreadDto> Handle(GetSupportThreadQuery request, CancellationToken ct)
+    public Task<SupportThreadDto> Handle(GetSupportThreadQuery request, CancellationToken ct) => threads.ReadAsync(request.ConversationId, ct);
+}
+
+/// <summary>Fil de support complet : membre, compte officiel, messages.</summary>
+public sealed class SupportThreadReader(IMessagingDb db, IIdentityModule identity, SupportInbox support, MessageViews messageViews)
+{
+    public async Task<SupportThreadDto> ReadAsync(Guid conversationId, CancellationToken ct)
     {
-        var (conversation, official) = await support.LoadAsync(request.ConversationId, ct);
+        var (conversation, official) = await support.LoadAsync(conversationId, ct);
         var memberId = SupportInbox.Member(conversation, official);
         var member = (await identity.GetUsersAsync([memberId], ct)).GetValueOrDefault(memberId) ?? throw new NotFoundException("Membre");
         var messages = await db.Messages.AsNoTracking().Include(m => m.Reactions)
             .Where(m => m.ConversationId == conversation.Id).OrderBy(m => m.SentAt).ToListAsync(ct);
-        return new SupportThreadDto(conversation.Id, member, official, await db.ToDtosAsync(messages, ct));
+        return new SupportThreadDto(conversation.Id, member, official, await messageViews.ToDtosAsync(messages, ct));
     }
 }
 
@@ -127,7 +139,7 @@ public sealed class ReplySupportHandler(SupportInbox support) : IRequestHandler<
     }
 }
 
-public sealed class StartSupportHandler(IMessagingDb db, IIdentityModule identity, TimeProvider clock, IRequestHandler<GetSupportThreadQuery, SupportThreadDto> getSupportThreadQueryHandler, SupportInbox support) : IRequestHandler<StartSupportCommand, SupportThreadDto>
+public sealed class StartSupportHandler(IMessagingDb db, IIdentityModule identity, TimeProvider clock, SupportThreadReader threads, SupportInbox support) : IRequestHandler<StartSupportCommand, SupportThreadDto>
 {
     public async Task<SupportThreadDto> Handle(StartSupportCommand request, CancellationToken ct)
     {
@@ -147,7 +159,7 @@ public sealed class StartSupportHandler(IMessagingDb db, IIdentityModule identit
         }
 
         await support.PostAsOfficialAsync(conversation, official, request.Content, "Message du compte officiel", ct);
-        return await getSupportThreadQueryHandler.Handle(new GetSupportThreadQuery(conversation.Id), ct);
+        return await threads.ReadAsync(conversation.Id, ct);
     }
 }
 
@@ -168,7 +180,7 @@ public sealed class MarkSupportReadHandler(IMessagingDb db, IChatNotifier live, 
 }
 
 /// <summary>Outils communs aux handlers de ce cas d'usage.</summary>
-public sealed class SupportInbox(IMessagingDb db, IIdentityModule identity, IEventBus bus, IChatNotifier live, IAdminSession admin, TimeProvider clock)
+public sealed class SupportInbox(IMessagingDb db, IIdentityModule identity, IEventBus bus, IChatNotifier live, IAdminSession admin, TimeProvider clock, MessageViews messageViews)
 {
     /// <summary>Message du compte officiel : temps réel, notification et push pour le membre, journal d'audit.</summary>
     public async Task<MessageDto> PostAsOfficialAsync(Conversation conversation, Guid official, string content, string auditAction, CancellationToken ct)
@@ -179,7 +191,7 @@ public sealed class SupportInbox(IMessagingDb db, IIdentityModule identity, IEve
         await MarkReadAsync(conversation.Id, official, ct);
         await db.SaveChangesAsync(ct);
 
-        var dto = (await db.ToDtosAsync([message], ct))[0];
+        var dto = (await messageViews.ToDtosAsync([message], ct))[0];
         await live.MessageCreatedAsync([memberId, official], dto, ct);
         await bus.PublishAsync(new MessageSent(conversation.Id, official, [memberId], Text.Excerpt(message.Preview())), ct);
         await admin.LogAsync(auditAction, "Member", memberId, Text.Excerpt(content), ct);

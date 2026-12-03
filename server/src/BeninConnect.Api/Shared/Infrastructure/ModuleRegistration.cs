@@ -16,20 +16,23 @@ public static class ModuleRegistration
     public static IServiceCollection AddModuleDbContext<TContext>(this IServiceCollection services, IConfiguration config, string module, string schema)
         where TContext : ModuleDbContext
     {
-        var connectionString = config.GetConnectionString(module) ?? config.GetConnectionString("Database")
-            ?? throw new InvalidOperationException("ConnectionStrings:Database manquante.");
-
+        var connectionString = ConnectionString(config, module);
         services.AddDbContext<TContext>(o => o.UseNpgsql(connectionString, n => n
-            .MigrationsHistoryTable("__EFMigrationsHistory", schema)
-            .EnableRetryOnFailure(5, TimeSpan.FromSeconds(10), null))); // base distante : coupures passagères
+                .MigrationsHistoryTable("__EFMigrationsHistory", schema)
+                .EnableRetryOnFailure(5, TimeSpan.FromSeconds(10), null)) // base distante : coupures passagères
+            .AddInterceptors(Outbox.OutboxInterceptor.Instance));
         services.AddSingleton(new ModuleDatabase(module, typeof(TContext)));
         return services;
     }
 
-    /// <summary>Handlers CQRS et abonnés aux événements dont l'espace de noms commence par le préfixe du module.</summary>
+    public static string ConnectionString(IConfiguration config, string module) =>
+        config.GetConnectionString(module) ?? config.GetConnectionString("Database")
+        ?? throw new InvalidOperationException("ConnectionStrings:Database manquante.");
+
+    /// <summary>Handlers CQRS, abonnés aux événements d'intégration et de domaine dont l'espace de noms commence par le préfixe du module.</summary>
     public static IServiceCollection AddModuleHandlers(this IServiceCollection services, string namespacePrefix)
     {
-        var contracts = new[] { typeof(IRequestHandler<,>), typeof(IIntegrationEventHandler<>) };
+        var contracts = new[] { typeof(IRequestHandler<,>), typeof(IIntegrationEventHandler<>), typeof(IDomainEventHandler<>) };
         var types = typeof(ModuleRegistration).Assembly.GetTypes()
             .Where(t => t is { IsAbstract: false, IsInterface: false } && t.Namespace?.StartsWith(namespacePrefix, StringComparison.Ordinal) == true);
 

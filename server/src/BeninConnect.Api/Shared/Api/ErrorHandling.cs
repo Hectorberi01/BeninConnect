@@ -21,6 +21,7 @@ public sealed class ProblemExceptionHandler(IProblemDetailsService problems, ILo
             },
             NotFoundException => Problem(StatusCodes.Status404NotFound, "Introuvable", exception.Message),
             ForbiddenException => Problem(StatusCodes.Status403Forbidden, "Accès refusé", exception.Message),
+            ActionNotAllowedException => Problem(StatusCodes.Status403Forbidden, "Accès refusé", exception.Message),
             ConflictException => Problem(StatusCodes.Status409Conflict, "Conflit", exception.Message),
             DbUpdateConcurrencyException => Problem(StatusCodes.Status409Conflict, "Conflit",
                 "Ces données viennent d'être modifiées par quelqu'un d'autre : rechargez et réessayez."),

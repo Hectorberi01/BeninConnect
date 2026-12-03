@@ -38,16 +38,17 @@ public sealed record MediaResponse(string Path);
 /// <summary>Content doit permettre la lecture répétée (Seek) : la signature est lue avant l'enregistrement.</summary>
 public sealed record StoreImageCommand(Stream Content, long Length) : ICommand<MediaResponse>;
 
-public sealed class StoreImageHandler(IMediaStorage storage) : IRequestHandler<StoreImageCommand, MediaResponse>
+public sealed class StoreImageHandler(ImageUploads uploads) : IRequestHandler<StoreImageCommand, MediaResponse>
 {
     public async Task<MediaResponse> Handle(StoreImageCommand request, CancellationToken ct) =>
-        new(await ImageUpload.SaveAsync(storage, request.Content, request.Length, ct));
+        new(await uploads.SaveAsync(request.Content, request.Length, ct));
 }
 
-/// <summary>Photo publique (uploads/…) : taille et format contrôlés. Le contenu doit permettre la relecture (Seek).</summary>
-public static class ImageUpload
+/// <summary>Photos publiques (uploads/…) : taille et format contrôlés avant l'enregistrement.</summary>
+public sealed class ImageUploads(IMediaStorage storage, IMediaFormats formats)
 {
-    public static async Task<string> SaveAsync(IMediaStorage storage, Stream content, long length, CancellationToken ct)
+    /// <summary>Le contenu doit permettre la relecture (Seek).</summary>
+    public async Task<string> SaveAsync(Stream content, long length, CancellationToken ct)
     {
         if (length == 0)
         {
@@ -63,18 +64,15 @@ public static class ImageUpload
         await content.ReadAtLeastAsync(header, header.Length, throwOnEndOfStream: false, ct);
         content.Position = 0;
 
-        var extension = ImageFile.DetectExtension(header)
+        var extension = formats.DetectImage(header)
                         ?? throw new DomainException("Format non pris en charge : utilisez une photo JPEG, PNG, WebP ou HEIC.");
         var name = ImageFile.NewName(extension);
         await storage.SaveAsync(name, content, ImageFile.ContentType(name), ct);
         return ImageFile.PathPrefix + name;
     }
-}
 
-/// <summary>Photo sans métadonnées : contrôle du format réel, retrait EXIF / XMP, puis enregistrement.</summary>
-public static class CleanImageUpload
-{
-    public static async Task<string> SaveAsync(IMediaStorage storage, Stream content, long length, long maxBytes, CancellationToken ct)
+    /// <summary>Photo sans métadonnées : contrôle du format réel, retrait EXIF / XMP, puis enregistrement.</summary>
+    public async Task<string> SaveCleanAsync(Stream content, long length, long maxBytes, CancellationToken ct)
     {
         if (length == 0)
         {
@@ -89,13 +87,13 @@ public static class CleanImageUpload
         using var buffer = new MemoryStream((int)length);
         await content.CopyToAsync(buffer, ct);
         var data = buffer.ToArray();
-        var extension = ImageFile.DetectExtension(data.AsSpan(0, Math.Min(12, data.Length)));
+        var extension = formats.DetectImage(data.AsSpan(0, Math.Min(12, data.Length)));
         if (extension is not ("jpg" or "png" or "webp"))
         {
             throw new DomainException("Format non pris en charge : utilisez une photo JPEG, PNG ou WebP.");
         }
 
-        var clean = ImageMetadata.Strip(data, extension);
+        var clean = formats.StripMetadata(data, extension) ?? throw new DomainException("Image illisible ou endommagée.");
         var name = ImageFile.NewName(extension);
         await storage.SaveAsync(name, new MemoryStream(clean), ImageFile.ContentType(name), ct);
         return ImageFile.PathPrefix + name;
@@ -126,7 +124,7 @@ public sealed class DeleteReleasedImages(IMediaStorage storage) : IIntegrationEv
 /// <summary>Vidéo d'une publication (60 Mo). Content doit permettre la lecture répétée (Seek).</summary>
 public sealed record StoreVideoCommand(Stream Content, long Length) : ICommand<MediaResponse>;
 
-public sealed class StoreVideoHandler(IMediaStorage storage) : IRequestHandler<StoreVideoCommand, MediaResponse>
+public sealed class StoreVideoHandler(IMediaStorage storage, IMediaFormats formats) : IRequestHandler<StoreVideoCommand, MediaResponse>
 {
     public async Task<MediaResponse> Handle(StoreVideoCommand request, CancellationToken ct)
     {
@@ -144,7 +142,7 @@ public sealed class StoreVideoHandler(IMediaStorage storage) : IRequestHandler<S
         await request.Content.ReadAtLeastAsync(header, header.Length, throwOnEndOfStream: false, ct);
         request.Content.Position = 0;
 
-        var extension = VideoFile.DetectExtension(header) ?? throw new DomainException("Format non pris en charge : envoyez une vidéo MP4 ou MOV.");
+        var extension = formats.DetectVideo(header) ?? throw new DomainException("Format non pris en charge : envoyez une vidéo MP4 ou MOV.");
         var name = ImageFile.NewName(extension);
         await storage.SaveAsync(name, request.Content, ImageFile.ContentType(name), ct);
         return new MediaResponse(ImageFile.PathPrefix + name);

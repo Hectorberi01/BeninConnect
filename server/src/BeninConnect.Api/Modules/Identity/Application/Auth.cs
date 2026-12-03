@@ -101,16 +101,15 @@ public sealed record VerifyEmailCommand(string Email, string Code) : ICommand<Au
     }
 }
 
-public sealed class VerifyEmailHandler(IIdentityDb db, IMemberTokenService tokens, IEventBus bus) : IRequestHandler<VerifyEmailCommand, AuthResponse>
+public sealed class VerifyEmailHandler(IIdentityDb db, IMemberTokenService tokens) : IRequestHandler<VerifyEmailCommand, AuthResponse>
 {
     public async Task<AuthResponse> Handle(VerifyEmailCommand request, CancellationToken ct)
     {
         var email = User.NormalizeEmail(request.Email);
         var user = await db.Users.FirstOrDefaultAsync(u => u.Email == email, ct) ?? throw new NotFoundException("Compte");
 
-        user.VerifyEmail(request.Code);
+        user.VerifyEmail(request.Code); // lève EmailVerified → MemberVerified (PublishMemberVerified)
         await db.SaveChangesAsync(ct);
-        await bus.PublishAsync(new MemberVerified(user.Id), ct);
 
         return new AuthResponse(tokens.CreateToken(user), user.ToDto());
     }

@@ -27,8 +27,8 @@ public sealed class FeedModuleService(IFeedDb db, AdminPostReader reader, PostAc
 
         var post = Post.Create(Guid.NewGuid(), authorId, communityId, content, null, PostVisibility.Public, clock.GetUtcNow(), images: images);
         db.Posts.Add(post);
-        await db.SaveChangesAsync(ct);
         await bus.PublishAsync(new OfficialPostPublished(post.Id, authorId, Text.Excerpt(content, 120)), ct);
+        await db.SaveChangesAsync(ct);
         return post.Id;
     }
 
@@ -58,11 +58,12 @@ public sealed class FeedModuleService(IFeedDb db, AdminPostReader reader, PostAc
     {
         var post = await db.Posts.FirstOrDefaultAsync(p => p.Id == postId, ct) ?? throw new NotFoundException("Publication");
         db.Posts.Remove(post);
-        await db.SaveChangesAsync(ct);
         if (post.Files() is { Count: > 0 } files)
         {
             await bus.PublishAsync(new ImagesReleased(files), ct);
         }
+
+        await db.SaveChangesAsync(ct);
     }
 
     public async Task<bool> CanSeePostAsync(Guid postId, CancellationToken ct) =>

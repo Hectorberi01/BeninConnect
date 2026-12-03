@@ -9,12 +9,10 @@ using Microsoft.EntityFrameworkCore;
 
 namespace BeninConnect.Modules.Messaging.Application;
 
-public interface IMessagingDb
+public interface IMessagingDb : IModuleDb
 {
     DbSet<Conversation> Conversations { get; }
     DbSet<Message> Messages { get; }
-
-    Task<int> SaveChangesAsync(CancellationToken cancellationToken = default);
 }
 
 public sealed record ConversationDto(Guid Id, IReadOnlyList<Guid> ParticipantIds, DateTimeOffset CreatedAt);
@@ -68,8 +66,22 @@ public static class MessagingMapping
             replyTo is null ? null : new ReplyDto(replyTo.Id, replyTo.SenderId, replyTo.IsDeleted ? string.Empty : Text.Excerpt(replyTo.Preview(), 120),
                 replyTo.IsDeleted, replyTo.Attachment?.Kind));
 
+    /// <summary>Aperçu (notification, liste des conversations) : texte ou type de pièce jointe.</summary>
+    public static string Preview(this Message m) => m.Attachment switch
+    {
+        { Kind: AttachmentKind.Image } => string.IsNullOrEmpty(m.Content) ? "📷 Photo" : $"📷 {m.Content}",
+        { Kind: AttachmentKind.Audio } => "🎤 Message vocal",
+        { } file => $"📄 {file.FileName}",
+        null when m.SharedPostId is not null => string.IsNullOrEmpty(m.Content) ? "📰 Publication partagée" : $"📰 {m.Content}",
+        null => m.Content,
+    };
+}
+
+/// <summary>Messages prêts à afficher, avec leurs citations.</summary>
+public sealed class MessageViews(IMessagingDb db)
+{
     /// <summary>Messages avec leurs citations (messages cités absents de la liste chargés en une requête).</summary>
-    public static async Task<List<MessageDto>> ToDtosAsync(this IMessagingDb db, IReadOnlyList<Message> messages, CancellationToken ct)
+    public async Task<List<MessageDto>> ToDtosAsync(IReadOnlyList<Message> messages, CancellationToken ct)
     {
         var known = messages.GroupBy(m => m.Id).ToDictionary(g => g.Key, g => g.First());
         var missing = messages.Where(m => m.ReplyToId is { } id && !known.ContainsKey(id)).Select(m => m.ReplyToId!.Value).Distinct().ToList();
@@ -83,16 +95,6 @@ public static class MessagingMapping
 
         return messages.Select(m => m.ToDto(m.ReplyToId is { } id ? known.GetValueOrDefault(id) : null)).ToList();
     }
-
-    /// <summary>Aperçu (notification, liste des conversations) : texte ou type de pièce jointe.</summary>
-    public static string Preview(this Message m) => m.Attachment switch
-    {
-        { Kind: AttachmentKind.Image } => string.IsNullOrEmpty(m.Content) ? "📷 Photo" : $"📷 {m.Content}",
-        { Kind: AttachmentKind.Audio } => "🎤 Message vocal",
-        { } file => $"📄 {file.FileName}",
-        null when m.SharedPostId is not null => string.IsNullOrEmpty(m.Content) ? "📰 Publication partagée" : $"📰 {m.Content}",
-        null => m.Content,
-    };
 }
 
 public sealed record GetConversationsQuery : IQuery<IReadOnlyList<ConversationSummaryDto>>;
@@ -187,7 +189,7 @@ public sealed class GetConversationHandler(ConversationSupport support) : IReque
     }
 }
 
-public sealed class GetMessagesHandler(IMessagingDb db, ICurrentUser me, ConversationSupport support) : IRequestHandler<GetMessagesQuery, IReadOnlyList<MessageDto>>
+public sealed class GetMessagesHandler(IMessagingDb db, ICurrentUser me, ConversationSupport support, MessageViews messageViews) : IRequestHandler<GetMessagesQuery, IReadOnlyList<MessageDto>>
 {
     public async Task<IReadOnlyList<MessageDto>> Handle(GetMessagesQuery request, CancellationToken ct)
     {
@@ -196,7 +198,7 @@ public sealed class GetMessagesHandler(IMessagingDb db, ICurrentUser me, Convers
         var messages = await db.Messages.AsNoTracking().Include(m => m.Reactions)
             .Where(m => m.ConversationId == request.ConversationId && m.SentAt > since)
             .OrderBy(m => m.SentAt).ToListAsync(ct);
-        return await db.ToDtosAsync(messages, ct);
+        return await messageViews.ToDtosAsync(messages, ct);
     }
 }
 
@@ -345,7 +347,7 @@ public sealed class MarkConversationReadHandler(IMessagingDb db, IChatNotifier l
     }
 }
 
-public sealed class StartDirectConversationHandler(IMessagingDb db, IIdentityModule identity, ICurrentUser me, TimeProvider clock, IRequestHandler<OpenSupportConversationCommand, ConversationDto> openSupport, ConversationSupport support) : IRequestHandler<StartDirectConversationCommand, ConversationDto>
+public sealed class StartDirectConversationHandler(IMessagingDb db, IIdentityModule identity, ICurrentUser me, TimeProvider clock, OfficialConversations official, ConversationSupport support) : IRequestHandler<StartDirectConversationCommand, ConversationDto>
 {
     public async Task<ConversationDto> Handle(StartDirectConversationCommand request, CancellationToken ct)
     {
@@ -353,7 +355,7 @@ public sealed class StartDirectConversationHandler(IMessagingDb db, IIdentityMod
                     ?? throw new NotFoundException("Membre");
         if (other.IsOfficial)
         {
-            return await openSupport.Handle(new OpenSupportConversationCommand(), ct); // écrire au compte officiel = support
+            return await official.OpenAsync(me.Id, ct); // écrire au compte officiel = support
         }
 
         await support.EnsureNotBlockedAsync([request.OtherUserId], ct);
@@ -403,13 +405,13 @@ public sealed class DeleteConversationHandler(IMessagingDb db, ICurrentUser me, 
 }
 
 /// <summary>Outils communs aux handlers de ce cas d'usage.</summary>
-public sealed class ConversationSupport(IMessagingDb db, IIdentityModule identity, IPresence presence, IEventBus bus, IChatNotifier live, ICurrentUser me)
+public sealed class ConversationSupport(IMessagingDb db, IIdentityModule identity, IPresence presence, IEventBus bus, IChatNotifier live, ICurrentUser me, MessageViews messageViews)
 {
     /// <summary>Temps réel pour les participants connectés, notification (et push) pour les destinataires.</summary>
     public async Task<MessageDto> AnnounceAsync(Conversation conversation, Message message, CancellationToken ct)
     {
         var recipients = conversation.Participants.Select(p => p.UserId).Where(id => id != me.Id).ToList();
-        var dto = (await db.ToDtosAsync([message], ct))[0];
+        var dto = (await messageViews.ToDtosAsync([message], ct))[0];
         await live.MessageCreatedAsync(Participants(conversation), dto, ct);
         await bus.PublishAsync(new MessageSent(conversation.Id, me.Id, recipients, Text.Excerpt(message.Preview())), ct);
         return dto;
@@ -425,7 +427,7 @@ public sealed class ConversationSupport(IMessagingDb db, IIdentityModule identit
 
         change(message);
         await db.SaveChangesAsync(ct);
-        var dto = (await db.ToDtosAsync([message], ct))[0];
+        var dto = (await messageViews.ToDtosAsync([message], ct))[0];
         await live.MessageUpdatedAsync(Participants(conversation), dto, ct);
         return dto;
     }
