@@ -3,7 +3,7 @@ namespace BeninConnect.App.Core.Services;
 /// <summary>Configuration de démarrage.</summary>
 public sealed record AppOptions
 {
-    /// <summary>true : repositories mockés en mémoire. false : API ASP.NET Core (server/), voir docs/REMPLACEMENT_API.md.</summary>
+    /// <summary>true : repositories mockés en mémoire. false : API ASP.NET Core (server/), voir docs/archive/PROTOTYPE_AVALONIA_API.md.</summary>
     public bool UseMockData { get; init; } = true;
 
     /// <summary>URL de l'API ASP.NET Core (utilisée quand UseMockData = false).</summary>

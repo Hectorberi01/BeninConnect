@@ -1,6 +1,6 @@
 # ADR 0002 — Événements entre modules
 
-Statut : **acceptée** · 03/12/2026 · Suite de l'audit d'architecture (`Audits/audit-architecture-backend.md`, constats T1 et T10)
+Statut : **acceptée** · 03/12/2026
 
 ## Contexte
 
@@ -9,7 +9,7 @@ publiés **après** `SaveChangesAsync` sur un bus en mémoire qui **ignore les e
 Un abonné en échec ou un redémarrage de l'API entre l'enregistrement et la publication fait perdre l'événement :
 un compte supprimé peut laisser ses publications, messages et adhésions dans les autres modules.
 
-Filet posé en phase 0 : la tâche `identity.orphan-member-data` relance `MemberDeleted` chaque nuit pour les
+Filet de sécurité existant : la tâche `identity.orphan-member-data` relance `MemberDeleted` chaque nuit pour les
 membres absents d'Identity mais encore présents dans un module (`IMemberReferences`). Elle ne couvre que ce cas.
 
 ## Décision
@@ -59,8 +59,7 @@ membres absents d'Identity mais encore présents dans un module (`IMemberReferen
   ceux déjà enregistrés sont distribués aussitôt, dans un scope neuf (`AbandonAsync`), `outbox.dispatch` reprenant les échecs.
 - **Pas de lot** (appel direct hors requête) : écrit et distribué aussitôt, comme à l'étape 1.
 - **Module sur une autre base** (`ConnectionStrings:<module>`) : pas de transaction commune, l'événement est écrit à la fin du lot.
-- **Règle d'écriture** : publier AVANT le dernier enregistrement (`SaveChangesAsync`, `xxxStore.SaveAsync`). Depuis le 03/12,
-  plus aucun appel après (DDD étape 3) ; deux garde-fous :
+- **Règle d'écriture** : publier AVANT le dernier enregistrement (`SaveChangesAsync`, `xxxStore.SaveAsync`). Deux garde-fous :
   - `ArchitectureTests.Events_are_published_before_the_last_save` sur les sources (appels directs) ;
   - `Outbox:StrictOrdering` (développement et tests) : un lot qui a enregistré puis reçoit un événement non suivi d'un autre
     enregistrement lève une exception à sa fin ; en production, avertissement dans le journal. Couvre les appels indirects

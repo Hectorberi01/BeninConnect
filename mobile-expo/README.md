@@ -1,5 +1,8 @@
 # BéninConnect – version React Native (Expo)
 
+> **Historique.** Cette application est remplacée par [`mobile-flutter/`](../mobile-flutter), qui reprend le même
+> identifiant dans les stores. Elle reste dans le dépôt le temps de la bascule.
+
 Deuxième client mobile de BéninConnect Community, écrit en **React Native + TypeScript** avec **Expo SDK 58**.
 Il reprend tous les écrans et parcours de la version Avalonia (`../src/BeninConnect.App`), qui reste inchangée,
 et parle à la même API (`../server`).

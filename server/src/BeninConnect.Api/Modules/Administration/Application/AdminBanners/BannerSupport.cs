@@ -4,7 +4,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace BeninConnect.Modules.Administration.Application;
 
-/// <summary>Outils communs aux handlers de ce cas d'usage.</summary>
+/// <summary>Outils partagés par les handlers des bannières (console).</summary>
 public sealed class BannerSupport(IAdministrationDb db, TimeProvider clock)
 {
     public async Task<IReadOnlyList<BannerDto>> ListAsync(CancellationToken ct) =>

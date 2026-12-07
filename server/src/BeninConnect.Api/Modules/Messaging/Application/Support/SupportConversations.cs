@@ -5,7 +5,6 @@ using Microsoft.EntityFrameworkCore;
 
 namespace BeninConnect.Modules.Messaging.Application;
 
-/// <summary>Outils communs aux handlers de ce cas d'usage.</summary>
 /// <summary>Discussions du compte officiel (support) et membre concerné.</summary>
 public sealed class SupportConversations(IMessagingDb db, IOfficialAccount officialAccount)
 {

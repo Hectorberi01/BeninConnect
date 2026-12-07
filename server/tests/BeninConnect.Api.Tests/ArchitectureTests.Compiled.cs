@@ -266,7 +266,7 @@ public sealed partial class ArchitectureTests
     [Fact]
     public void Handler_classes_handle_a_single_request()
     {
-        var known = new Dictionary<string, int>(); // toutes découpées (phase 3)
+        var known = new Dictionary<string, int>();
 
         var actual = ApiTypes.Where(t => t is { IsClass: true, IsAbstract: false })
             .Select(t => (Name: NameOf(t), Count: t.GetInterfaces().Count(i => i.IsGenericType && i.GetGenericTypeDefinition() == typeof(IRequestHandler<,>))))

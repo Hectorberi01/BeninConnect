@@ -111,7 +111,7 @@
     fail_msg: >-
       MESSAGES_ENCRYPTION_KEY absente ou invalide dans {{ app_dir }}/server/.env (32 octets en base64).
       Sur le serveur : echo "MESSAGES_ENCRYPTION_KEY=$(openssl rand -base64 32)" >> {{ app_dir }}/server/.env,
-      puis sauvegarder cette clé hors du serveur (voir docs/CHIFFREMENT_MESSAGES.md).
+      puis sauvegarder cette clé hors du serveur (voir docs/modules/CHIFFREMENT_MESSAGES.md).
     quiet: true
 
 # API de revue : secrets dans .env.review, déposé à la main comme le .env

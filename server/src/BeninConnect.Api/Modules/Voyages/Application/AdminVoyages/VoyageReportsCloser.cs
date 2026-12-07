@@ -3,7 +3,6 @@ using Microsoft.EntityFrameworkCore;
 
 namespace BeninConnect.Modules.Voyages.Application;
 
-/// <summary>Modération des voyages (permission ContentModerate) : trajets, litiges, signalements, avis. Chaque décision est journalisée. Outils communs à ses handlers.</summary>
 /// <summary>Signalements d'un contenu clos d'un coup (décision de la console).</summary>
 public sealed class VoyageReportsCloser(IVoyagesDb db)
 {

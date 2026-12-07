@@ -4,7 +4,6 @@ using Microsoft.EntityFrameworkCore;
 
 namespace BeninConnect.Modules.Messaging.Application;
 
-/// <summary>Outils communs aux handlers de ce cas d'usage.</summary>
 /// <summary>Conversations du membre connecté (404 si il n'y participe pas) et messages cités.</summary>
 public sealed class ConversationStore(IMessagingDb db, ICurrentUser me, BlockCheck blockCheck)
 {

@@ -51,7 +51,7 @@ ansible-playbook deploy.yml --check --diff  # voir ce qui changerait
 
 - **Depuis le Mac** (`ansible-playbook deploy.yml`) : le code est copié et les images construites sur le serveur
   (prévoir 4 Go de RAM).
-- **Depuis GitHub Actions** (workflow `Deploy`, voir `docs/CI_CD.md`) : `app_image_tag=sha-xxxxxxx`, le serveur
+- **Depuis GitHub Actions** (workflow `Deploy`, voir `docs/exploitation/CI_CD.md`) : `app_image_tag=sha-xxxxxxx`, le serveur
   télécharge les images de GHCR, seuls `docker-compose.prod.yml` et `.env` sont copiés. 2 Go de RAM suffisent.
   À la main : `ansible-playbook deploy.yml -e app_image_tag=sha-1a2b3c4 -e registry_user=<github> -e registry_token=<PAT read:packages>`.
 

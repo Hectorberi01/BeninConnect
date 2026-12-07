@@ -1,6 +1,6 @@
 namespace BeninConnect.Modules.Media.Infrastructure;
 
-/// <summary>Compatible MinIO, AWS S3, Cloudflare R2, Hetzner Object Storage, Scaleway, OVHcloud, MinIO.</summary>
+/// <summary>Compatible AWS S3, Cloudflare R2, Hetzner Object Storage, Scaleway, OVHcloud, MinIO.</summary>
 public sealed class S3Settings
 {
     /// <summary>Point d'accès, ex. https://fsn1.your-objectstorage.com ; vide = AWS S3 (Region).</summary>

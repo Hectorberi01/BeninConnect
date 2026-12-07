@@ -1,6 +1,5 @@
 namespace BeninConnect.Modules.Notifications.Infrastructure;
 
-/// <summary>Section « Notifications:Retention » (en jours).</summary>
 /// <summary>Section « Notifications:Broadcast ».</summary>
 public sealed class BroadcastSettings
 {

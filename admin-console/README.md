@@ -28,19 +28,21 @@ Comptes de démonstration (mot de passe `Admin2026!`, affichés sur l'écran de 
 
 ## Rôles et droits
 
-Matrice définie côté API (`Application/Features/Admin/Permissions.cs`) ; la console reçoit la liste des droits dans `/api/admin/auth/me` et adapte menus et routes. L'API reste la seule autorité : chaque route exige sa permission.
+Matrice définie par l'API (`server/.../Modules/Administration/Application/RolePermissions.cs`, permissions dans
+`Administration/Contracts/Permission.cs`). La console reçoit la liste des droits dans `/api/admin/auth/me` et adapte
+menus et routes ; l'API reste la seule autorité : chaque route exige sa permission.
 
 | Écran | SuperAdmin | Admin | Modérateur | Comptable | Dev |
 |---|:-:|:-:|:-:|:-:|:-:|
 | Tableau de bord | ✓ | ✓ | ✓ | ✓ | ✓ |
-| Signalements | ✓ | ✓ | ✓ | | |
-| Membres (consulter, suspendre) | ✓ | ✓ | ✓ | | |
-| Publications (masquer, supprimer) | ✓ | ✓ | ✓ | | |
-| Communautés, événements | ✓ | ✓ | | | |
+| Signalements, publications, voyages, membres (suspendre) | ✓ | ✓ | ✓ | | |
+| Compte officiel, emploi, services, support | ✓ | ✓ | ✓ | | |
+| Communautés, événements, bannières | ✓ | ✓ | | | |
 | Exports CSV | ✓ | ✓ | | ✓ | |
-| Administrateurs | ✓ | | | | |
 | Journal d'audit | ✓ | ✓ | | | ✓ |
-| Système (+ réinitialisation démo) | ✓ | | | | ✓ |
+| Versions de l'application | ✓ | ✓ | | | ✓ |
+| Système, sauvegardes, tâches planifiées | ✓ | | | | ✓ |
+| Administrateurs, suppression d'un prestataire | ✓ | | | | |
 
 Règles appliquées par l'API :
 - un membre suspendu ne peut plus se connecter et ses jetons en cours sont refusés immédiatement ;
@@ -70,7 +72,8 @@ src/
   main.tsx          routes (pages chargées à la demande) et garde par permission
   auth.tsx          session admin, droits, Guard
   layout/Shell.tsx  menu latéral filtré par rôle, version mobile
-  pages/            Dashboard, Reports, Members, Posts, Communities, Events, Exports, Admins, Audit, System, Account, Login
-  components/       ui.tsx (boutons, tableaux, modales, confirmations), toast.tsx
+  pages/            un fichier par écran (Dashboard, Reports, Members, Posts, Editorial, JobOffers, Backups…),
+                    sous-dossiers services/ et voyages/
+  components/       ui.tsx (boutons, tableaux, modales, confirmations), toast.tsx, envoi d'images
   lib/              api.ts (client + erreurs), types.ts (contrat), permissions.ts, format.ts
 ```

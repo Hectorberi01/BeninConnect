@@ -4,7 +4,6 @@ using Microsoft.EntityFrameworkCore;
 
 namespace BeninConnect.Modules.Services.Application;
 
-/// <summary>Mise en relation : demande → conversation → acceptation → prestation terminée → avis vérifié. Aucun paiement. Outils communs aux handlers des demandes.</summary>
 /// <summary>Demandes du membre connecté (client ou prestataire), 404 sinon.</summary>
 public sealed class ServiceRequestStore(IServicesDb db, ICurrentUser me)
 {

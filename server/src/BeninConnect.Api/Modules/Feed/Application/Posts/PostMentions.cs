@@ -4,7 +4,6 @@ using BeninConnect.Shared.Application;
 
 namespace BeninConnect.Modules.Feed.Application;
 
-/// <summary>Outils communs aux handlers de ce cas d'usage.</summary>
 /// <summary>Mentions d'une publication ou d'un commentaire : membres valides (l'annonce part des événements de domaine).</summary>
 public sealed class PostMentions(IMemberDirectory memberDirectory, IMemberRelations memberRelations, ICurrentUser me)
 {

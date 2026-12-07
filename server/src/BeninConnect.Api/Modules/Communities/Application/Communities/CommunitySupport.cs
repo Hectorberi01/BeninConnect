@@ -4,7 +4,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace BeninConnect.Modules.Communities.Application;
 
-/// <summary>Outils communs aux handlers de ce cas d'usage.</summary>
+/// <summary>Outils partagés par les handlers des communautés.</summary>
 public sealed class CommunitySupport(ICommunitiesDb db)
 {
     public IQueryable<Community> Read => db.Communities.AsNoTracking().Include(c => c.Members);

@@ -4,7 +4,6 @@ using Microsoft.EntityFrameworkCore;
 
 namespace BeninConnect.Modules.Services.Application;
 
-/// <summary>Décisions de modération communes : prestataire chargé, signalements clos, action journalisée.</summary>
 /// <summary>Prestataire chargé pour une décision de la console.</summary>
 public sealed class AdminProviderStore(IServicesDb db)
 {

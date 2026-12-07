@@ -4,7 +4,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace BeninConnect.Modules.Feed.Application;
 
-/// <summary>Outils communs aux handlers de ce cas d'usage.</summary>
+/// <summary>Outils partagés par les handlers de modération du fil (console).</summary>
 public sealed class AdminFeedSupport(IFeedDb db)
 {
     public async Task<Post> LoadAsync(Guid id, CancellationToken ct) =>

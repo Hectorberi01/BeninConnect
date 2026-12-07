@@ -3,7 +3,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace BeninConnect.Modules.Events.Application;
 
-/// <summary>Outils communs aux handlers de ce cas d'usage.</summary>
+/// <summary>Outils partagés par les handlers des événements.</summary>
 public sealed class EventSupport(IEventsDb db, TimeProvider clock)
 {
     public IQueryable<CommunityEvent> Upcoming

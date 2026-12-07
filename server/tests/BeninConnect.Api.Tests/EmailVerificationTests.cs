@@ -4,7 +4,7 @@ using System.Net.Http.Json;
 
 namespace BeninConnect.Api.Tests;
 
-/// <summary>Audit de sécurité du 13/11, constat 1 : verify-email ne délivre jamais de jeton pour un compte déjà vérifié.</summary>
+/// <summary>verify-email ne délivre jamais de jeton pour un compte déjà vérifié.</summary>
 [Collection(ApiCollection.Name)]
 public sealed class EmailVerificationTests(ApiFactory factory)
 {

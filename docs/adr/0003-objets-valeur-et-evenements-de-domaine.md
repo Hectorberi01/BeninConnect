@@ -1,6 +1,6 @@
 # ADR 0003 — Objets valeur et événements de domaine
 
-Statut : **acceptée** · 03/12/2026 · Phase 4 de l'audit d'architecture (`Audits/audit-architecture-backend.md`, constats T9 et T10)
+Statut : **acceptée** · 03/12/2026
 
 ## Contexte
 
@@ -34,8 +34,8 @@ l'erreur la plus coûteuse. Les événements d'intégration sont publiés à la 
      touchent l'agrégat (`Trip.CancelBooking`, `Trip.CancelBookingOfDeletedSender`).
    - Les notifications qui croisent plusieurs agrégats (alertes de trajet, décision sur un justificatif) restent dans Application.
    - Le jeu de démonstration retire les faits de ses contenus générés (`PullDomainEvents`) : aucune notification au chargement.
-5. **Repositories : pas maintenant.** Les ports `IXxxDb` n'exposent plus que des racines (ADR 0001, T3) et les classes
-   `*Support` centralisent déjà le chargement (`BookingSupport.LoadAsync`). Un repository sera créé avec le wallet,
+5. **Repositories : pas maintenant.** Les ports `IXxxDb` n'exposent plus que des racines (ADR 0001) et les classes
+   `*Store` centralisent déjà le chargement (`BookingStore.LoadAsync`). Un repository sera créé avec le wallet,
    où le verrouillage et les invariants l'imposent.
 6. **Identifiants fortement typés** : seulement pour les nouveaux modules (Wallet, Billetterie), pas de migration des modules existants.
 

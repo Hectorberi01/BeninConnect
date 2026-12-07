@@ -1,6 +1,6 @@
 # ADR 0001 — Accès aux données dans les modules
 
-Statut : **acceptée** · 03/12/2026 · Suite de l'audit d'architecture (`Audits/audit-architecture-backend.md`, constats T3, T5, T6, T7)
+Statut : **acceptée** · 03/12/2026
 
 ## Contexte
 

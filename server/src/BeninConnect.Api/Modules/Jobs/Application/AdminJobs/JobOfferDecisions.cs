@@ -5,7 +5,6 @@ using Microsoft.EntityFrameworkCore;
 
 namespace BeninConnect.Modules.Jobs.Application;
 
-/// <summary>Console : configuration des sources, réglages de modération, file des offres masquées ou signalées. Outils communs à ses handlers.</summary>
 /// <summary>Décision de la console sur une offre (masquer, rétablir) : signalements traités, journal d'audit.</summary>
 public sealed class JobOfferDecisions(IJobsDb db, IAdminSession admin, AdminJobOfferViews offerViews)
 {

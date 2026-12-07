@@ -5,7 +5,6 @@ using Microsoft.EntityFrameworkCore;
 
 namespace BeninConnect.Modules.Voyages.Application;
 
-/// <summary>Réservations : demande → acceptation (conversation ouverte) → code de remise → livraison → avis. Outils communs à ses handlers.</summary>
 /// <summary>Réservations du membre connecté (expéditeur ou voyageur) et enregistrement avec conflit de version.</summary>
 public sealed class BookingStore(IVoyagesDb db, ICurrentUser me)
 {

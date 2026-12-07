@@ -1,22 +1,20 @@
 # BéninConnect — application mobile Flutter
 
-Reprise en Flutter de l'application utilisateur `mobile-expo/` (React Native).
-L'application Expo reste en place et en production pendant la migration.
+Application des membres (iOS et Android). Elle remplace l'application React Native `mobile-expo/` et parle à l'API `server/`.
 
-## Premier lancement
+Flutter ≥ 3.47, Riverpod (état et injection), go_router (navigation), Dio (HTTP), Firebase Cloud Messaging (push).
+Organisation du code : [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 
-Les dossiers `ios/` et `android/` ne sont pas versionnés dans ce premier lot : on les génère une fois.
+## Lancer
 
 ```bash
 cd mobile-flutter
-flutter create --org com.hbatech --project-name beninconnect --platforms ios,android .
 flutter pub get
 flutter run
 ```
 
-`flutter create .` ajoute seulement les fichiers manquants : `lib/`, `test/`, `pubspec.yaml` ne sont pas modifiés.
-
-Identifiant : `com.hbatech.beninconnect.rn` (iOS et Android), le même que l'app Expo, que la version Flutter remplace dans les stores. Les deux apps ne peuvent donc plus être installées côte à côte. Publication : `docs/PUBLICATION.md`.
+Identifiant : `com.hbatech.beninconnect.rn` (iOS et Android), le même que l'app Expo qu'elle remplace dans les stores.
+Publication : [docs/PUBLICATION.md](docs/PUBLICATION.md).
 
 ## API
 
@@ -41,7 +39,7 @@ Sans configuration, l'app fonctionne sans push (l'écran Notifications reste dis
    ```bash
    flutter run --dart-define-from-file=config/firebase.json
    ```
-5. Serveur : compte de service Firebase dans `Push__FcmCredentialsJson` (voir `docs/NOTIFICATIONS_PUSH.md`).
+5. Serveur : compte de service Firebase dans `Push__FcmCredentialsJson` (voir `../docs/modules/NOTIFICATIONS_PUSH.md`).
 
 ## Commandes
 

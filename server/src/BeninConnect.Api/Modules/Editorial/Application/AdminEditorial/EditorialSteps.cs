@@ -2,7 +2,6 @@ using BeninConnect.Shared.Domain;
 
 namespace BeninConnect.Modules.Editorial.Application;
 
-/// <summary>Console : file éditoriale du compte officiel et sources. Chaque validation est tracée (responsable éditorial). Outils communs à ses handlers.</summary>
 /// <summary>Étapes de la chaîne lancées depuis la console : collecte, rédaction, publication.</summary>
 public sealed class EditorialSteps(EditorialCollector collector, EditorialDrafter drafter, EditorialPublisher publisher, ILlmClient llm)
 {

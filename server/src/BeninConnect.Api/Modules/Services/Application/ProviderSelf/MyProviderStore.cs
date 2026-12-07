@@ -5,7 +5,6 @@ using Microsoft.EntityFrameworkCore;
 
 namespace BeninConnect.Modules.Services.Application;
 
-/// <summary>Espace prestataire : profil, offres, portfolio, justificatifs. Outils communs aux handlers.</summary>
 /// <summary>Profil prestataire du membre connecté.</summary>
 public sealed class MyProviderStore(IServicesDb db, ICurrentUser me)
 {

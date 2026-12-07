@@ -52,7 +52,7 @@ Le module est **masqué par défaut**.
 | Voyageur de confiance | 3 livraisons notées 4/5 ou plus par les expéditeurs |
 
 - Le trajet passe à « Complet » quand tous les kilos sont réservés, et redevient « Ouvert » si une réservation est annulée avant le départ.
-- Tâche horaire (`VoyagesWorker`) :
+- Tâche horaire (`voyages.trip-lifecycle`) :
   - rappel la veille du départ au voyageur et aux expéditeurs acceptés ;
   - trajet « Parti » le lendemain du départ, avec les demandes restées sans réponse annulées et l'expéditeur prévenu ;
   - trajets à venir des voyageurs suspendus masqués, puis rétablis à la levée de la suspension.

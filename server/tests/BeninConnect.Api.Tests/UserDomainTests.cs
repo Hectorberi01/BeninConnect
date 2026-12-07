@@ -51,7 +51,7 @@ public sealed class UserDomainTests
         Assert.False(user.IsEmailVerified);
     }
 
-    /// <summary>Audit de sécurité du 13/11, constat 1 : sans ce refus, verify-email délivrait un jeton pour n'importe quel compte vérifié.</summary>
+    /// <summary>Sans ce refus, verify-email délivrerait un jeton pour n'importe quel compte vérifié.</summary>
     [Fact]
     public void A_verified_account_cannot_be_verified_again_even_with_its_old_code()
     {

@@ -64,7 +64,7 @@ else
 var app = builder.Build();
 
 // --- Base de données : migrations de chaque module + données initiales ---
-// « --migrate » : applique les migrations puis s'arrête (tâche Cloud Run Job avant déploiement).
+// « --migrate » : applique les migrations puis s’arrête (étape séparée d’un déploiement).
 var migrateOnly = args.Contains("--migrate");
 if (migrateOnly || app.Configuration.GetValue("Database:InitializeOnStartup", true))
 {
