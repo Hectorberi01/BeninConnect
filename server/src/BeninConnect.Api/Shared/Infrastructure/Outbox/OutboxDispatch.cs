@@ -15,9 +15,16 @@ public static class OutboxDispatch
 
     public static string Serialize(IIntegrationEvent integrationEvent) => JsonSerializer.Serialize(integrationEvent, integrationEvent.GetType(), Json);
 
-    /// <summary>null : type inconnu (renommé ou supprimé depuis l'enregistrement).</summary>
+    /// <summary>Événements par nom court : retrouve un message enregistré avant un changement de namespace.</summary>
+    private static readonly Dictionary<string, Type> EventsByName = typeof(IIntegrationEvent).Assembly.GetTypes()
+        .Where(t => t is { IsAbstract: false, IsInterface: false } && typeof(IIntegrationEvent).IsAssignableFrom(t))
+        .GroupBy(t => t.Name)
+        .Where(g => g.Count() == 1)
+        .ToDictionary(g => g.Key, g => g.Single());
+
+    /// <summary>Type enregistré, ou à défaut le même nom dans un autre namespace. null : type supprimé ou renommé.</summary>
     public static IIntegrationEvent? Deserialize(OutboxMessage message) =>
-        typeof(IIntegrationEvent).Assembly.GetType(message.Type) is { } type
+        (typeof(IIntegrationEvent).Assembly.GetType(message.Type) ?? EventsByName.GetValueOrDefault(message.Type[(message.Type.LastIndexOf('.') + 1)..])) is { } type
             ? JsonSerializer.Deserialize(message.Payload, type, Json) as IIntegrationEvent
             : null;
 

@@ -103,6 +103,8 @@ Décisions : [ADR 0002](adr/0002-evenements-entre-modules.md) et [ADR 0003](adr/
 ## Conventions de code
 
 - **Un type par fichier**, nommé comme le type.
+- **Le namespace suit le dossier** (racine `BeninConnect`) : `Modules/Feed/Domain/Posts/Post.cs` est dans `BeninConnect.Modules.Feed.Domain.Posts`.
+  Un dossier ne porte jamais le nom d'un type (`Posts/` pour la classe `Post`).
 - **Records rangés par rôle** dans des dossiers dédiés et groupés par sujet :
   `Commands/`, `Queries/`, `Dtos/`, `Requests/` (couche Api), `Events/`, `ValueObjects/` (couche Domain).
 - **Un dossier par sujet** dans Application (`Conversations/`, `Bookings/`…), avec `Handlers/` et `EventHandlers/`
@@ -125,7 +127,7 @@ Décisions : [ADR 0002](adr/0002-evenements-entre-modules.md) et [ADR 0003](adr/
 
 ## Règles d'architecture testées
 
-26 tests, dans `server/tests/BeninConnect.Api.Tests/ArchitectureTests*.cs`. Une violation fait échouer la CI.
+27 tests, dans `server/tests/BeninConnect.Api.Tests/ArchitectureTests*.cs`. Une violation fait échouer la CI.
 
 | Sujet | Règles |
 |---|---|
@@ -134,7 +136,7 @@ Décisions : [ADR 0002](adr/0002-evenements-entre-modules.md) et [ADR 0003](adr/
 | Accès aux données | `Api_does_not_access_the_database`, `Api_does_not_call_module_contracts`, `Application_does_not_use_ef_change_tracking`, `Database_ports_only_expose_aggregate_roots`, `DbContexts_only_implement_their_database_port` |
 | SOLID | `Handler_classes_handle_a_single_request`, `Classes_do_not_depend_on_request_handlers`, `Module_classes_have_at_most_seven_dependencies`, `Module_contracts_have_at_most_six_operations`, `Contract_implementations_in_infrastructure_do_not_orchestrate_use_cases`, `Static_methods_do_not_receive_database_or_bus` |
 | Fiabilité | `Events_are_published_before_the_last_save`, `Modules_erasing_member_data_declare_their_member_references`, `Only_the_composition_root_reads_the_system_clock`, `SignalR_hubs_live_in_the_api_layer` |
-| Organisation | `One_type_per_file`, `Records_are_not_declared_next_to_other_types` |
+| Organisation | `One_type_per_file`, `Records_are_not_declared_next_to_other_types`, `Namespaces_follow_folders` |
 
 ## Ajouter un cas d'usage
 

@@ -60,6 +60,9 @@ public sealed partial class ArchitectureTests
     [GeneratedRegex(@"^(?:(?:public|internal|sealed|static|abstract|partial|readonly)\s+)*(record|class|interface|enum|struct)\s+(\w+)", RegexOptions.Multiline)]
     private static partial Regex TopLevelTypeRegex();
 
+    [GeneratedRegex(@"^namespace\s+([\w.]+)", RegexOptions.Multiline)]
+    private static partial Regex NamespaceRegex();
+
     /// <summary>Application ne connaît que ses ports : ni DbContext ni suivi EF (IModuleDb.DiscardChanges / ClearTracking).</summary>
     [Fact]
     public void Application_does_not_use_ef_change_tracking()
@@ -121,6 +124,19 @@ public sealed partial class ArchitectureTests
             .Where(f => !f.Contains($"{Path.DirectorySeparatorChar}Migrations{Path.DirectorySeparatorChar}"))
             .Where(f => TopLevelTypeRegex().Matches(File.ReadAllText(f)).Where(m => m.Groups[1].Value != "record").Select(m => m.Groups[2].Value).Distinct().Count() > 1)
             .Select(f => Path.GetRelativePath(ApiRoot, f));
+        Assert.Empty(violations);
+    }
+
+    /// <summary>Le namespace suit le dossier, racine BeninConnect (migrations EF exclues).</summary>
+    [Fact]
+    public void Namespaces_follow_folders()
+    {
+        var violations = new[] { "Modules", "Shared", "Host", "BackgroundJobs" }
+            .SelectMany(folder => Directory.EnumerateFiles(Path.Combine(ApiRoot, folder), "*.cs", SearchOption.AllDirectories))
+            .Where(f => !f.Contains($"{Path.DirectorySeparatorChar}Migrations{Path.DirectorySeparatorChar}"))
+            .Select(f => (File: Path.GetRelativePath(ApiRoot, f), Namespace: NamespaceRegex().Match(File.ReadAllText(f)).Groups[1].Value))
+            .Where(x => x.Namespace != "BeninConnect." + Path.GetDirectoryName(x.File)!.Replace(Path.DirectorySeparatorChar, '.'))
+            .Select(x => $"{x.File} : {x.Namespace}");
         Assert.Empty(violations);
     }
 

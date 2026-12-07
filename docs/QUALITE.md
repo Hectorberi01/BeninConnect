@@ -14,7 +14,7 @@ Les audits de travail qui ont mené à cet état sont dans [audits/](audits/READ
 | CQRS | Conforme | 146 commandes et 116 requêtes séparées ; lectures sans suivi EF |
 | Tests | Bon niveau sur l'API et l'app mobile ; faible sur la console | Voir plus bas |
 
-Les 26 règles d'architecture passent sans aucune exception tolérée : la liste des écarts admis est vide dans chaque test.
+Les 27 règles d'architecture passent sans aucune exception tolérée : la liste des écarts admis est vide dans chaque test.
 
 ## Clean Architecture
 
@@ -61,7 +61,7 @@ Les 26 règles d'architecture passent sans aucune exception tolérée : la liste
 
 | Partie | Volume | Nature |
 |---|---|---|
-| API | 235 méthodes de test, environ 240 cas | 80 tests unitaires (domaine, objets valeur, règles), 129 tests d'intégration sur un vrai PostgreSQL et un stockage S3 (Testcontainers), 26 tests d'architecture |
+| API | 237 méthodes de test, environ 245 cas | 81 tests unitaires (domaine, objets valeur, règles, outbox), 129 tests d'intégration sur un vrai PostgreSQL et un stockage S3 (Testcontainers), 27 tests d'architecture |
 | App Flutter | 197 tests dans 50 fichiers | Entités, cas d'usage, dépôts (mocktail), controllers, redirections du routeur |
 | Console React | 4 tests | Fonctions utilitaires seulement |
 | CI | à chaque push | Build et tests de chaque partie, `flutter analyze`, oxlint, `tsc`, ansible-lint, `caddy validate`, migrations à jour |
@@ -77,7 +77,6 @@ de tests automatisés plutôt que de TDD.
 | Repositories et identifiants typés | Les ports `IXxxDb` exposent des `DbSet` de racines (choix de l'[ADR 0001](adr/0001-acces-aux-donnees.md)) | Repository et identifiants typés avec le futur module Wallet |
 | Temps réel sur plusieurs instances | Présence SignalR gardée en mémoire : une seule instance de l'API | Backplane Redis avant de passer à plusieurs instances |
 | Suppression de compte dans Services et Voyages | Écritures directes hors transaction commune | Rejouée par la tâche des données orphelines ; à passer par `InTransactionAsync` |
-| Namespaces | Ne suivent pas encore les sous-dossiers créés par le rangement « un type par fichier » | Alignement en une passe (Rider : *Adjust Namespaces*) |
 | Projet de tests de l'API | Fichiers à plat, plusieurs classes par fichier dans quelques tests | Ranger par module |
 | Console d'administration | Peu de tests automatisés | Tests des écrans critiques (connexion, modération) |
 | Chiffrement des messages | Chiffrement au repos, le serveur détient la clé | Pas de chiffrement de bout en bout (incompatible avec le support et la modération actuels) |

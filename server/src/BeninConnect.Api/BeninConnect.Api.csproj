@@ -2,6 +2,7 @@
   <!-- Monolithe modulaire : Shared (noyau commun), Modules/<Module>/{Contracts,Domain,Application,Infrastructure,Api}, Host (composition). -->
   <PropertyGroup>
     <TargetFramework>net10.0</TargetFramework>
+    <RootNamespace>BeninConnect</RootNamespace>
     <UserSecretsId>beninconnect-api</UserSecretsId>
   </PropertyGroup>
   <ItemGroup>

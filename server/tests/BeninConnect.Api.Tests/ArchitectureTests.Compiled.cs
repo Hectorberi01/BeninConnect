@@ -47,9 +47,11 @@ public sealed partial class ArchitectureTests
     private static bool IsGenerated(Type t) => t.Name.Contains('<');
 
     /// <summary>Contrat public d'un module : interface déclarée dans Modules/X/Contracts.</summary>
-    private static bool IsModuleContract(Type t) =>
-        t.IsInterface && t.Namespace?.StartsWith("BeninConnect.Modules.", StringComparison.Ordinal) == true
-                      && t.Namespace.EndsWith(".Contracts", StringComparison.Ordinal);
+    private static bool IsModuleContract(Type t) => t.IsInterface && LayerOf(t) == "Contracts";
+
+    /// <summary>Couche Application d'un module ou noyau Shared.Application, sous-dossiers compris.</summary>
+    private static bool InApplicationLayer(Type t) =>
+        LayerOf(t) == "Application" || t.Namespace?.StartsWith("BeninConnect.Shared.Application", StringComparison.Ordinal) == true;
 
     private static IEnumerable<Type> Flatten(Type t)
     {
@@ -97,7 +99,7 @@ public sealed partial class ArchitectureTests
     {
         static bool IsDatabase(Type t) =>
             typeof(DbContext).IsAssignableFrom(t)
-            || (t.IsInterface && t.Name.StartsWith('I') && t.Name.EndsWith("Db", StringComparison.Ordinal) && t.Namespace?.EndsWith(".Application", StringComparison.Ordinal) == true);
+            || (t.IsInterface && t.Name.StartsWith('I') && t.Name.EndsWith("Db", StringComparison.Ordinal) && InApplicationLayer(t));
 
         var found = ApiTypes.Where(t => LayerOf(t) == "Api" && SignatureTypes(t).Any(IsDatabase)).Select(t => NameOf(Owner(t)));
         AssertBaseline(found, [], "Accès base depuis Api");
@@ -135,7 +137,7 @@ public sealed partial class ArchitectureTests
                     || g == typeof(ICollection<>) || g == typeof(IList<>) || g == typeof(ISet<>) || g == typeof(IDictionary<,>)));
 
         var entities = ApiTypes.Where(t => t is { IsClass: true } && !IsGenerated(t) && t.GetMethod("<Clone>$") is null // records exclus
-                                           && (LayerOf(t) == "Domain" || t.Namespace == "BeninConnect.Shared.Domain"));
+                                           && (LayerOf(t) == "Domain" || t.Namespace?.StartsWith("BeninConnect.Shared.Domain", StringComparison.Ordinal) == true));
         var found = entities.SelectMany(t => t.GetProperties(BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly)
             .Where(p => IsMutable(p.PropertyType)).Select(p => $"{NameOf(t)}.{p.Name}"));
         AssertBaseline(found, [], "Collection modifiable exposée par le domaine");
@@ -207,7 +209,7 @@ public sealed partial class ArchitectureTests
         var found = ApiTypes.Where(t => t.IsClass && typeof(DbContext).IsAssignableFrom(t))
             .SelectMany(t => t.GetInterfaces()
                 .Where(i => i.Namespace?.StartsWith("BeninConnect", StringComparison.Ordinal) == true)
-                .Where(i => !(i.Name.EndsWith("Db", StringComparison.Ordinal) && i.Namespace.EndsWith(".Application", StringComparison.Ordinal)))
+                .Where(i => !(i.Name.EndsWith("Db", StringComparison.Ordinal) && InApplicationLayer(i)))
                 .Select(i => $"{NameOf(t)} : {i.Name}"));
         AssertBaseline(found, [], "Contrat implémenté par un DbContext");
     }
@@ -228,7 +230,7 @@ public sealed partial class ArchitectureTests
     public void Static_methods_do_not_receive_database_or_bus()
     {
         static bool IsPort(Type t) =>
-            t == typeof(IEventBus) || (t.IsInterface && t.Name.StartsWith('I') && t.Name.EndsWith("Db", StringComparison.Ordinal) && t.Namespace?.EndsWith(".Application", StringComparison.Ordinal) == true);
+            t == typeof(IEventBus) || (t.IsInterface && t.Name.StartsWith('I') && t.Name.EndsWith("Db", StringComparison.Ordinal) && InApplicationLayer(t));
 
         var found = ApiTypes.Where(t => LayerOf(t) is not null)
             .SelectMany(t => t.GetMethods(Declared).Where(m => m.IsStatic && !m.Name.Contains('<') && m.GetParameters().Any(p => IsPort(p.ParameterType)))
