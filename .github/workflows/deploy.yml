@@ -114,10 +114,11 @@ jobs:
           pip install ansible-core
           ansible-galaxy collection install -r requirements.yml -p collections
 
+      # Jeton du workflow (packages: read), valable le temps du job : aucun jeton personnel à renouveler.
       - name: Déploiement
         working-directory: ansible
         env:
-          REGISTRY_TOKEN: ${{ secrets.GHR_TOKEN }}
+          REGISTRY_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: >-
           ansible-playbook deploy.yml
           -e repo_root="$GITHUB_WORKSPACE/release"
