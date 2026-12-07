@@ -1,7 +1,9 @@
 using BeninConnect.Modules.Voyages.Domain;
 using Microsoft.EntityFrameworkCore;
+using BeninConnect.Modules.Voyages.Application.Dtos;
+using BeninConnect.Modules.Voyages.Domain.Enums;
 
-namespace BeninConnect.Modules.Voyages.Application;
+namespace BeninConnect.Modules.Voyages.Application.Abstractions;
 
 /// <summary>Note moyenne et badge des voyageurs, calculés à partir des avis et des livraisons.</summary>
 public sealed class TravelerScores(IVoyagesDb db)

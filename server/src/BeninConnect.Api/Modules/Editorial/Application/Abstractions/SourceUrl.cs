@@ -3,7 +3,7 @@ using System.Security.Cryptography;
 using System.Text;
 using System.Text.RegularExpressions;
 
-namespace BeninConnect.Modules.Editorial.Application;
+namespace BeninConnect.Modules.Editorial.Application.Abstractions;
 
 /// <summary>Adresse d'article comparable : sans fragment ni paramètres de suivi (utm_*, fbclid…), paramètres triés.</summary>
 public static partial class SourceUrl

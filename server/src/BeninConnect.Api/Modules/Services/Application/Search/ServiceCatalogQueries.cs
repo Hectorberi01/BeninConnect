@@ -2,8 +2,12 @@ using BeninConnect.Modules.Identity.Contracts;
 using BeninConnect.Modules.Services.Domain;
 using BeninConnect.Shared.Application;
 using Microsoft.EntityFrameworkCore;
+using BeninConnect.Modules.Services.Application.Abstractions;
+using BeninConnect.Modules.Services.Application.Dtos;
+using BeninConnect.Modules.Services.Domain.Enums;
+using BeninConnect.Shared.Application.Common;
 
-namespace BeninConnect.Modules.Services.Application;
+namespace BeninConnect.Modules.Services.Application.Search;
 
 /// <summary>Recherche et fiches publiques. Coordonnées exactes jamais renvoyées : distance arrondie et ville seulement. Lectures communes (cartes, avis, catégories).</summary>
 public sealed class ServiceCatalogQueries(IServicesDb db, IMemberDirectory memberDirectory, ICurrentUser me, TimeProvider clock)

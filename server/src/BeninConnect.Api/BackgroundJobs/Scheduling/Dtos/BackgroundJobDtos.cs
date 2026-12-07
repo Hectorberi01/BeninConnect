@@ -1,4 +1,4 @@
-namespace BeninConnect.BackgroundJobs.Scheduling;
+namespace BeninConnect.BackgroundJobs.Scheduling.Dtos;
 
 /// <summary>Toutes les N minutes (après un délai au démarrage), chaque jour ou chaque semaine à une heure UTC.</summary>
 public sealed record JobSchedule

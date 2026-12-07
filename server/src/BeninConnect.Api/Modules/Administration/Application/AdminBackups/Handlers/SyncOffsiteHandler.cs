@@ -1,7 +1,12 @@
 using BeninConnect.Shared.Application;
 using BeninConnect.Shared.Domain;
+using BeninConnect.Modules.Administration.Application.AdminSessions;
+using BeninConnect.Modules.Administration.Application.Commands;
+using BeninConnect.Modules.Administration.Application.Dtos;
+using BeninConnect.Shared.Application.Mediator;
+using BeninConnect.Shared.Domain.DomainErrors;
 
-namespace BeninConnect.Modules.Administration.Application;
+namespace BeninConnect.Modules.Administration.Application.AdminBackups.Handlers;
 
 public sealed class SyncOffsiteHandler(IBackupMirror mirror, AdminSession admin) : IRequestHandler<SyncOffsiteCommand, MirrorResultDto>
 {

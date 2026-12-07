@@ -1,8 +1,10 @@
 using BeninConnect.Modules.Feed.Domain;
 using BeninConnect.Shared.Application;
 using Microsoft.EntityFrameworkCore;
+using BeninConnect.Modules.Feed.Domain.Posts;
+using BeninConnect.Shared.Application.Common;
 
-namespace BeninConnect.Modules.Feed.Application;
+namespace BeninConnect.Modules.Feed.Application.Posts;
 
 /// <summary>Publication du membre connecté (403 sinon).</summary>
 public sealed class OwnPosts(IFeedDb db, ICurrentUser me)

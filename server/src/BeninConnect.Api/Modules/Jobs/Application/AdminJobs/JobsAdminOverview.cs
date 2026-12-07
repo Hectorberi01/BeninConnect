@@ -1,8 +1,14 @@
 using BeninConnect.Modules.Jobs.Domain;
 using BeninConnect.Shared.Application;
 using Microsoft.EntityFrameworkCore;
+using BeninConnect.Modules.Jobs.Application.Abstractions;
+using BeninConnect.Modules.Jobs.Application.Dtos;
+using BeninConnect.Modules.Jobs.Application.Importer;
+using BeninConnect.Modules.Jobs.Domain.Enums;
+using BeninConnect.Shared.Application.Common;
+using BeninConnect.Shared.Application.Dtos;
 
-namespace BeninConnect.Modules.Jobs.Application;
+namespace BeninConnect.Modules.Jobs.Application.AdminJobs;
 
 /// <summary>Vue d'ensemble de la console : sources, réglages, compteurs d'offres.</summary>
 public sealed class JobsAdminOverview(IJobsDb db, JobSourceConfigs sourceConfigs, JobsOptions options, AdminJobSourceViews sourceViews)

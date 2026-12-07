@@ -20,6 +20,16 @@ using BeninConnect.Modules.Notifications.Infrastructure.Persistence;
 using BeninConnect.Shared.Application;
 using BeninConnect.Shared.Domain;
 using Microsoft.EntityFrameworkCore;
+using BeninConnect.Host.DemoData.Dtos;
+using BeninConnect.Modules.Administration.Domain.AdminUsers;
+using BeninConnect.Modules.Communities.Domain.Communities;
+using BeninConnect.Modules.Events.Domain.CommunityEvents;
+using BeninConnect.Modules.Feed.Domain.Posts;
+using BeninConnect.Modules.Identity.Application.Abstractions;
+using BeninConnect.Modules.Moderation.Domain.Reports;
+using BeninConnect.Modules.Notifications.Domain.Notifications;
+using BeninConnect.Shared.Application.Common;
+using BeninConnect.Shared.Domain.DomainEvents;
 
 namespace BeninConnect.Host.DemoData;
 

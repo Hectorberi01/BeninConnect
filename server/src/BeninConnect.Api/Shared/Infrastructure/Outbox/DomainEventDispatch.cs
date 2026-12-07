@@ -3,6 +3,8 @@ using BeninConnect.Shared.Application;
 using BeninConnect.Shared.Domain;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
+using BeninConnect.Shared.Application.IntegrationEvents;
+using BeninConnect.Shared.Domain.DomainEvents;
 
 namespace BeninConnect.Shared.Infrastructure.Outbox;
 

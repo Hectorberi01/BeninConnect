@@ -1,4 +1,4 @@
-namespace BeninConnect.Modules.Moderation.Application;
+namespace BeninConnect.Modules.Moderation.Application.Targets;
 
 /// <summary>Cible qui peut être supprimée.</summary>
 public interface IDeletableTarget : IReportTarget

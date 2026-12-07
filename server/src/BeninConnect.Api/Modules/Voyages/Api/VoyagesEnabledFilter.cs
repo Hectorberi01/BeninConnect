@@ -1,5 +1,7 @@
 using BeninConnect.Modules.Voyages.Application;
 using BeninConnect.Shared.Application;
+using BeninConnect.Modules.Voyages.Application.Queries;
+using BeninConnect.Shared.Application.Mediator;
 
 namespace BeninConnect.Modules.Voyages.Api;
 

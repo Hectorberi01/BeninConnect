@@ -5,6 +5,8 @@ using BeninConnect.Modules.Administration.Infrastructure;
 using BeninConnect.Modules.Media.Infrastructure;
 using BeninConnect.Shared.Application;
 using BeninConnect.Shared.Domain;
+using BeninConnect.BackgroundJobs.Scheduling.Dtos;
+using BeninConnect.Modules.Administration.Infrastructure.Tasks;
 
 namespace BeninConnect.Api.Tests;
 

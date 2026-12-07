@@ -2,8 +2,15 @@ using BeninConnect.Modules.Services.Domain;
 using BeninConnect.Shared.Application;
 using BeninConnect.Shared.Domain;
 using Microsoft.EntityFrameworkCore;
+using BeninConnect.Modules.Services.Application.Abstractions;
+using BeninConnect.Modules.Services.Application.Commands;
+using BeninConnect.Modules.Services.Application.Dtos;
+using BeninConnect.Modules.Services.Domain.Reviews;
+using BeninConnect.Shared.Application.Common;
+using BeninConnect.Shared.Application.Mediator;
+using BeninConnect.Shared.Domain.DomainErrors;
 
-namespace BeninConnect.Modules.Services.Application;
+namespace BeninConnect.Modules.Services.Application.ServiceRequests.Handlers;
 
 public sealed class CreateReviewHandler(IServicesDb db, ICurrentUser me, TimeProvider clock, ServiceRequestViews requestViews, ProviderStats providerStats) : IRequestHandler<CreateReviewCommand, ReviewDto>
 {

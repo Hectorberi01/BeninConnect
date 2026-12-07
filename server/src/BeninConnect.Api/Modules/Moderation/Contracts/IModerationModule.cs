@@ -1,3 +1,5 @@
+using BeninConnect.Modules.Moderation.Contracts.Dtos;
+
 namespace BeninConnect.Modules.Moderation.Contracts;
 
 public interface IModerationModule

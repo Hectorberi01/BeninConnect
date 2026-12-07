@@ -1,8 +1,14 @@
 using BeninConnect.Modules.Media.Contracts;
 using BeninConnect.Modules.Messaging.Domain;
 using BeninConnect.Shared.Application;
+using BeninConnect.Modules.Media.Contracts.Events;
+using BeninConnect.Modules.Messaging.Application.Commands;
+using BeninConnect.Modules.Messaging.Application.Dtos;
+using BeninConnect.Shared.Application.Common;
+using BeninConnect.Shared.Application.IntegrationEvents;
+using BeninConnect.Shared.Application.Mediator;
 
-namespace BeninConnect.Modules.Messaging.Application;
+namespace BeninConnect.Modules.Messaging.Application.Conversations.Handlers;
 
 public sealed class SendAttachmentHandler(IMessagingDb db, IMediaModule media, IEventBus bus, ICurrentUser me, TimeProvider clock, ConversationStore conversationStore, ConversationBroadcaster broadcaster) : IRequestHandler<SendAttachmentCommand, MessageDto>
 {

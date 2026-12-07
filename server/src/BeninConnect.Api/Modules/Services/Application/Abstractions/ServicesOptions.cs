@@ -1,4 +1,4 @@
-namespace BeninConnect.Modules.Services.Application;
+namespace BeninConnect.Modules.Services.Application.Abstractions;
 
 /// <summary>Section « Services » : réglages techniques (catégories, mots-clés et seuils se règlent dans la console).</summary>
 public sealed class ServicesOptions

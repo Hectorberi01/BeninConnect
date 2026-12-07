@@ -1,8 +1,10 @@
 using BeninConnect.Modules.Messaging.Application;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.SignalR;
+using BeninConnect.Modules.Messaging.Application.Conversations;
+using BeninConnect.Modules.Messaging.Application.Dtos;
 
-namespace BeninConnect.Modules.Messaging.Api.Realtime;
+namespace BeninConnect.Modules.Messaging.Api.Realtime.Chat;
 
 public sealed class SignalRChatNotifier(IHubContext<ChatHub> hub) : IChatNotifier
 {

@@ -1,3 +1,5 @@
+using BeninConnect.Shared.Domain.DomainErrors;
+
 namespace BeninConnect.Shared.Domain;
 
 /// <summary>Poids en kilos, arrondi à 100 g, jamais négatif.</summary>

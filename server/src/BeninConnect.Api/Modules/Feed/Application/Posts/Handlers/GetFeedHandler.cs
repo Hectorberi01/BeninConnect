@@ -1,7 +1,12 @@
 using BeninConnect.Shared.Application;
 using Microsoft.EntityFrameworkCore;
+using BeninConnect.Modules.Feed.Application.Dtos;
+using BeninConnect.Modules.Feed.Application.Queries;
+using BeninConnect.Shared.Application.Common;
+using BeninConnect.Shared.Application.Dtos;
+using BeninConnect.Shared.Application.Mediator;
 
-namespace BeninConnect.Modules.Feed.Application;
+namespace BeninConnect.Modules.Feed.Application.Posts.Handlers;
 
 public sealed class GetFeedHandler(IFeedDb db, PostAccess access) : IRequestHandler<GetFeedQuery, PagedResult<PostDto>>
 {

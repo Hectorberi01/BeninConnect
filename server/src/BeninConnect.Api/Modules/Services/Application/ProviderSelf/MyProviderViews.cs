@@ -1,8 +1,13 @@
 using BeninConnect.Modules.Services.Domain;
 using BeninConnect.Shared.Application;
 using Microsoft.EntityFrameworkCore;
+using BeninConnect.Modules.Services.Application.Abstractions;
+using BeninConnect.Modules.Services.Application.Dtos;
+using BeninConnect.Modules.Services.Domain.Enums;
+using BeninConnect.Modules.Services.Domain.ValueObjects;
+using BeninConnect.Shared.Application.Common;
 
-namespace BeninConnect.Modules.Services.Application;
+namespace BeninConnect.Modules.Services.Application.ProviderSelf;
 
 /// <summary>Profil prestataire vu par son propriétaire : offres et justificatifs.</summary>
 public sealed class MyProviderViews(IServicesDb db)

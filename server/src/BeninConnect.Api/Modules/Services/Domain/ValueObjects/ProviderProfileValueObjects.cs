@@ -1,4 +1,6 @@
-namespace BeninConnect.Modules.Services.Domain;
+using BeninConnect.Modules.Services.Domain.Enums;
+
+namespace BeninConnect.Modules.Services.Domain.ValueObjects;
 
 /// <summary>Données du profil saisies par le prestataire.</summary>
 public sealed record ProviderDetails(

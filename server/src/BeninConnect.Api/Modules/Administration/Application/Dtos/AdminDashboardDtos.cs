@@ -1,6 +1,7 @@
 using BeninConnect.Shared.Application;
+using BeninConnect.Shared.Application.Dtos;
 
-namespace BeninConnect.Modules.Administration.Application;
+namespace BeninConnect.Modules.Administration.Application.Dtos;
 
 public sealed record DailyPoint(DateOnly Day, int Count);
 

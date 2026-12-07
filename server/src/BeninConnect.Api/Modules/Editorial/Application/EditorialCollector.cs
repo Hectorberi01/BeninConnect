@@ -1,6 +1,7 @@
 using BeninConnect.Modules.Editorial.Domain;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
+using BeninConnect.Modules.Editorial.Application.Abstractions;
 
 namespace BeninConnect.Modules.Editorial.Application;
 

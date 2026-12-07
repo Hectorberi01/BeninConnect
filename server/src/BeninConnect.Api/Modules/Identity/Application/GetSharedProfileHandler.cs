@@ -1,6 +1,9 @@
 using BeninConnect.Modules.Identity.Contracts;
 using BeninConnect.Modules.Media.Contracts;
 using BeninConnect.Shared.Application;
+using BeninConnect.Modules.Identity.Application.Dtos;
+using BeninConnect.Modules.Identity.Application.Queries;
+using BeninConnect.Shared.Application.Mediator;
 
 namespace BeninConnect.Modules.Identity.Application;
 

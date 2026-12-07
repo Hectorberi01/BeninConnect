@@ -3,8 +3,10 @@ using BeninConnect.Modules.Messaging.Infrastructure.Realtime;
 using BeninConnect.Shared.Application;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.SignalR;
+using BeninConnect.Modules.Messaging.Application.Queries;
+using BeninConnect.Shared.Application.Mediator;
 
-namespace BeninConnect.Modules.Messaging.Api.Realtime;
+namespace BeninConnect.Modules.Messaging.Api.Realtime.Chat;
 
 /// <summary>
 /// Canal temps réel de la messagerie (/hubs/chat).

@@ -2,8 +2,16 @@ using BeninConnect.Modules.Jobs.Domain;
 using BeninConnect.Shared.Application;
 using BeninConnect.Shared.Domain;
 using Microsoft.EntityFrameworkCore;
+using BeninConnect.Modules.Jobs.Application.Abstractions;
+using BeninConnect.Modules.Jobs.Application.Commands;
+using BeninConnect.Modules.Jobs.Domain.Enums;
+using BeninConnect.Modules.Jobs.Domain.Offer;
+using BeninConnect.Shared.Application.Common;
+using BeninConnect.Shared.Application.Dtos;
+using BeninConnect.Shared.Application.Mediator;
+using BeninConnect.Shared.Domain.DomainErrors;
 
-namespace BeninConnect.Modules.Jobs.Application;
+namespace BeninConnect.Modules.Jobs.Application.MemberJobs.Handlers;
 
 /// <summary>Un signalement par membre ; au seuil, l'offre est masquée en attendant la revue.</summary>
 public sealed class ReportJobOfferHandler(IJobsDb db, ICurrentUser me, TimeProvider clock) : IRequestHandler<ReportJobOfferCommand, CountDto>

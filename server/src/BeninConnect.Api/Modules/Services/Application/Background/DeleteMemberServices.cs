@@ -2,8 +2,12 @@ using BeninConnect.Modules.Identity.Contracts;
 using BeninConnect.Modules.Media.Contracts;
 using BeninConnect.Shared.Application;
 using Microsoft.EntityFrameworkCore;
+using BeninConnect.Modules.Identity.Contracts.Events;
+using BeninConnect.Modules.Media.Contracts.Events;
+using BeninConnect.Modules.Services.Application.Abstractions;
+using BeninConnect.Shared.Application.IntegrationEvents;
 
-namespace BeninConnect.Modules.Services.Application;
+namespace BeninConnect.Modules.Services.Application.Background;
 
 /// <summary>Compte supprimé : profil prestataire, offres, justificatifs, favoris et signalements effacés ; ses avis retirés.</summary>
 public sealed class DeleteMemberServices(IServicesDb db, IEventBus bus, ProviderRemoval providerRemoval, ProviderStats providerStats) : IIntegrationEventHandler<MemberDeleted>

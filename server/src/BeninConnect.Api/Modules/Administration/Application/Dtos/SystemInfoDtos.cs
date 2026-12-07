@@ -1,6 +1,7 @@
 using BeninConnect.Shared.Application;
+using BeninConnect.Shared.Application.Dtos;
 
-namespace BeninConnect.Modules.Administration.Application;
+namespace BeninConnect.Modules.Administration.Application.Dtos;
 
 /// <summary>Informations sur le processus, fixées au démarrage par la racine de composition.</summary>
 public sealed record RuntimeInfo(string Version, string Environment, string Runtime, DateTimeOffset StartedAt, bool CanResetDemo);

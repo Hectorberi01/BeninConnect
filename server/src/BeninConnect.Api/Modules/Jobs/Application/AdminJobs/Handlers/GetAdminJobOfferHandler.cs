@@ -1,7 +1,11 @@
 using BeninConnect.Shared.Application;
 using Microsoft.EntityFrameworkCore;
+using BeninConnect.Modules.Jobs.Application.Abstractions;
+using BeninConnect.Modules.Jobs.Application.Dtos;
+using BeninConnect.Modules.Jobs.Application.Queries;
+using BeninConnect.Shared.Application.Mediator;
 
-namespace BeninConnect.Modules.Jobs.Application;
+namespace BeninConnect.Modules.Jobs.Application.AdminJobs.Handlers;
 
 public sealed class GetAdminJobOfferHandler(IJobsDb db, AdminJobOfferViews offerViews) : IRequestHandler<GetAdminJobOfferQuery, AdminJobOfferDetailDto>
 {

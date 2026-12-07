@@ -26,7 +26,7 @@ namespace BeninConnect.Api.Modules.Administration.Infrastructure.Persistence.Mig
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
 
-            modelBuilder.Entity("BeninConnect.Modules.Administration.Domain.AdminUser", b =>
+            modelBuilder.Entity("BeninConnect.Modules.Administration.Domain.AdminUsers.AdminUser", b =>
                 {
                     b.Property<Guid>("Id")
                         .HasColumnType("uuid");
@@ -67,7 +67,7 @@ namespace BeninConnect.Api.Modules.Administration.Infrastructure.Persistence.Mig
                     b.ToTable("admin_users", "administration");
                 });
 
-            modelBuilder.Entity("BeninConnect.Modules.Administration.Domain.AuditEntry", b =>
+            modelBuilder.Entity("BeninConnect.Modules.Administration.Domain.AdminUsers.AuditEntry", b =>
                 {
                     b.Property<Guid>("Id")
                         .HasColumnType("uuid");

@@ -7,6 +7,11 @@ using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
+using BeninConnect.Modules.Media.Contracts.Events;
+using BeninConnect.Modules.Notifications.Domain.Notifications;
+using BeninConnect.Shared.Application.Dtos;
+using BeninConnect.Shared.Application.IntegrationEvents;
+using BeninConnect.Shared.Application.ScheduledTasks;
 
 namespace BeninConnect.Api.Tests;
 

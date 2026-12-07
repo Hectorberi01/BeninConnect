@@ -1,4 +1,4 @@
-namespace BeninConnect.Modules.Feed.Contracts;
+namespace BeninConnect.Modules.Feed.Contracts.Dtos;
 
 /// <summary>Publication vue par la console (noms résolus via Identity et Communities).</summary>
 public sealed record AdminPostDto(

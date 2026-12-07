@@ -1,7 +1,10 @@
 using BeninConnect.Modules.Messaging.Domain;
 using BeninConnect.Shared.Application;
+using BeninConnect.Modules.Messaging.Application.Dtos;
+using BeninConnect.Shared.Application.Dtos;
+using BeninConnect.Shared.Application.Mediator;
 
-namespace BeninConnect.Modules.Messaging.Application;
+namespace BeninConnect.Modules.Messaging.Application.Commands;
 
 /// <summary>Ouvre (ou crée) la discussion du membre avec le compte officiel.</summary>
 public sealed record OpenSupportConversationCommand : ICommand<ConversationDto>;

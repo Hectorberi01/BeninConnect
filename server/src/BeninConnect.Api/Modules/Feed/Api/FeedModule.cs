@@ -7,6 +7,16 @@ using BeninConnect.Modules.Feed.Infrastructure.Persistence;
 using BeninConnect.Shared.Api;
 using BeninConnect.Shared.Application;
 using BeninConnect.Shared.Infrastructure;
+using BeninConnect.Modules.Feed.Api.Requests;
+using BeninConnect.Modules.Feed.Application.AdminFeed;
+using BeninConnect.Modules.Feed.Application.Commands;
+using BeninConnect.Modules.Feed.Application.PostDeletion;
+using BeninConnect.Modules.Feed.Application.Posts;
+using BeninConnect.Modules.Feed.Application.Queries;
+using BeninConnect.Shared.Api.Requests;
+using BeninConnect.Shared.Application.Common;
+using BeninConnect.Shared.Application.Mediator;
+using BeninConnect.Shared.Application.ScheduledTasks;
 
 namespace BeninConnect.Modules.Feed.Api;
 

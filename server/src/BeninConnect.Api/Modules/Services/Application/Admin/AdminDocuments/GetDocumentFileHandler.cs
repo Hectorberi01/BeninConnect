@@ -3,8 +3,12 @@ using BeninConnect.Modules.Media.Contracts;
 using BeninConnect.Modules.Services.Domain;
 using BeninConnect.Shared.Application;
 using Microsoft.EntityFrameworkCore;
+using BeninConnect.Modules.Services.Application.Abstractions;
+using BeninConnect.Modules.Services.Application.Dtos;
+using BeninConnect.Modules.Services.Application.Queries;
+using BeninConnect.Shared.Application.Mediator;
 
-namespace BeninConnect.Modules.Services.Application;
+namespace BeninConnect.Modules.Services.Application.Admin.AdminDocuments;
 
 public sealed class GetDocumentFileHandler(IServicesDb db, IMediaModule media, IAdminSession admin) : IRequestHandler<GetDocumentFileQuery, DocumentFile>
 {

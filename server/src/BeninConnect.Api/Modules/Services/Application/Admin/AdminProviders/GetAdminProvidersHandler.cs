@@ -1,8 +1,17 @@
 using BeninConnect.Modules.Services.Domain;
 using BeninConnect.Shared.Application;
 using Microsoft.EntityFrameworkCore;
+using BeninConnect.Modules.Services.Application.Abstractions;
+using BeninConnect.Modules.Services.Application.Admin.AdminServicesSupport;
+using BeninConnect.Modules.Services.Application.Dtos;
+using BeninConnect.Modules.Services.Application.Queries;
+using BeninConnect.Modules.Services.Domain.Enums;
+using BeninConnect.Modules.Services.Domain.Reviews;
+using BeninConnect.Shared.Application.Common;
+using BeninConnect.Shared.Application.Dtos;
+using BeninConnect.Shared.Application.Mediator;
 
-namespace BeninConnect.Modules.Services.Application;
+namespace BeninConnect.Modules.Services.Application.Admin.AdminProviders;
 
 // Console des services : prestataires.
 public sealed class GetAdminProvidersHandler(IServicesDb db, AdminServicesReader reader) : IRequestHandler<GetAdminProvidersQuery, PagedResult<AdminProviderDto>>

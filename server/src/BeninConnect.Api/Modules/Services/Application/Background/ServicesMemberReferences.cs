@@ -1,7 +1,9 @@
 using BeninConnect.Shared.Application;
 using Microsoft.EntityFrameworkCore;
+using BeninConnect.Modules.Services.Application.Abstractions;
+using BeninConnect.Shared.Application.ScheduledTasks;
 
-namespace BeninConnect.Modules.Services.Application;
+namespace BeninConnect.Modules.Services.Application.Background;
 
 /// <summary>Membres encore présents dans ce module : mêmes colonnes que celles effacées par DeleteMemberServices.</summary>
 public sealed class ServicesMemberReferences(IServicesDb db) : IMemberReferences

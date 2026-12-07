@@ -1,6 +1,9 @@
 using BeninConnect.Shared.Application;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using BeninConnect.Shared.Application.IntegrationEvents;
+using BeninConnect.Shared.Application.ScheduledTasks;
+using BeninConnect.Shared.Infrastructure.Outbox.Dtos;
 
 namespace BeninConnect.Shared.Infrastructure.Outbox;
 

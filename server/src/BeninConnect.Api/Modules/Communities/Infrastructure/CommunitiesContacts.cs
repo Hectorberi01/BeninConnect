@@ -1,6 +1,7 @@
 using BeninConnect.Modules.Communities.Application;
 using BeninConnect.Modules.Identity.Contracts;
 using Microsoft.EntityFrameworkCore;
+using BeninConnect.Modules.Communities.Application.Communities;
 
 namespace BeninConnect.Modules.Communities.Infrastructure;
 

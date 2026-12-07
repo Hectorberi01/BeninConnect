@@ -1,7 +1,10 @@
 using BeninConnect.Modules.Jobs.Domain;
 using BeninConnect.Shared.Application;
+using BeninConnect.Modules.Jobs.Application.AdminJobs;
+using BeninConnect.Modules.Jobs.Domain.Enums;
+using BeninConnect.Shared.Application.Dtos;
 
-namespace BeninConnect.Modules.Jobs.Application;
+namespace BeninConnect.Modules.Jobs.Application.Dtos;
 
 public sealed record JobSourceDto(
     JobSource Source, string Label, bool IsEnabled, int ImportIntervalMinutes, int MinIntervalMinutes, string? ClientId, bool NeedsClientId,

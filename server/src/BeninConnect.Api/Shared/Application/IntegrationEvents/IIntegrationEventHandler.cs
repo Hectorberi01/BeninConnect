@@ -1,4 +1,4 @@
-namespace BeninConnect.Shared.Application;
+namespace BeninConnect.Shared.Application.IntegrationEvents;
 
 public interface IIntegrationEventHandler<in TEvent>
     where TEvent : IIntegrationEvent

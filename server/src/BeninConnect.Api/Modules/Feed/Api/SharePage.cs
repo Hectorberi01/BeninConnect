@@ -5,6 +5,8 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Routing;
 using BeninConnect.Shared.Api;
 using BeninConnect.Shared.Application;
+using BeninConnect.Modules.Feed.Application.Queries;
+using BeninConnect.Shared.Application.Mediator;
 
 namespace BeninConnect.Modules.Feed.Api;
 

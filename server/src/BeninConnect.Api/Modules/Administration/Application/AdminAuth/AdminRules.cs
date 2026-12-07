@@ -1,6 +1,8 @@
 using BeninConnect.Modules.Administration.Domain;
+using BeninConnect.Modules.Administration.Application.Dtos;
+using BeninConnect.Modules.Administration.Domain.AdminUsers;
 
-namespace BeninConnect.Modules.Administration.Application;
+namespace BeninConnect.Modules.Administration.Application.AdminAuth;
 
 internal static class AdminRules
 {

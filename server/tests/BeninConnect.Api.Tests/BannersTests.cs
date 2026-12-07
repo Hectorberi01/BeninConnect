@@ -175,6 +175,6 @@ public sealed class BannersTests(ApiFactory factory)
 
         Assert.Null(sizes.Read([1, 2, 3]));
         BannerRules.ValidateImageSize(1080, 608);
-        Assert.Throws<Shared.Domain.DomainException>(() => BannerRules.ValidateImageSize(1200, 1200));
+        Assert.Throws<BeninConnect.Shared.Domain.DomainErrors.DomainException>(() => BannerRules.ValidateImageSize(1200, 1200));
     }
 }

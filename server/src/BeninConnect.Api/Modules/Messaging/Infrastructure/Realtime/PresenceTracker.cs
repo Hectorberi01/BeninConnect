@@ -1,4 +1,5 @@
 using BeninConnect.Modules.Messaging.Application;
+using BeninConnect.Modules.Messaging.Application.Conversations;
 
 namespace BeninConnect.Modules.Messaging.Infrastructure.Realtime;
 

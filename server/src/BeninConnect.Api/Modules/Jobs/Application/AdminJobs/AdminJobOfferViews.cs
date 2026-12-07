@@ -1,8 +1,13 @@
 using BeninConnect.Modules.Jobs.Domain;
 using BeninConnect.Shared.Application;
 using Microsoft.EntityFrameworkCore;
+using BeninConnect.Modules.Jobs.Application.Abstractions;
+using BeninConnect.Modules.Jobs.Application.Dtos;
+using BeninConnect.Modules.Jobs.Domain.Enums;
+using BeninConnect.Modules.Jobs.Domain.Offer;
+using BeninConnect.Shared.Application.Common;
 
-namespace BeninConnect.Modules.Jobs.Application;
+namespace BeninConnect.Modules.Jobs.Application.AdminJobs;
 
 /// <summary>Offres vues par la console : signalements et favoris.</summary>
 public sealed class AdminJobOfferViews(IJobsDb db)

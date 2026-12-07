@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Text;
 using BeninConnect.Shared.Domain;
+using BeninConnect.Shared.Domain.DomainErrors;
 
 namespace BeninConnect.Modules.Voyages.Domain;
 

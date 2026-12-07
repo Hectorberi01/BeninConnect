@@ -1,8 +1,10 @@
 using System.Text;
 using BeninConnect.Modules.Jobs.Domain;
 using BeninConnect.Shared.Application;
+using BeninConnect.Modules.Jobs.Domain.Enums;
+using BeninConnect.Shared.Application.Dtos;
 
-namespace BeninConnect.Modules.Jobs.Application;
+namespace BeninConnect.Modules.Jobs.Application.Dtos;
 
 public sealed record JobOfferSummaryDto(
     Guid Id, string Title, string? CompanyName, string? CompanyLogoUrl, string LocationLabel, string Country, string? Department,

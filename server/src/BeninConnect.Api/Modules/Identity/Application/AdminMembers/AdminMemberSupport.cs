@@ -1,8 +1,9 @@
 using BeninConnect.Modules.Feed.Contracts;
 using BeninConnect.Modules.Identity.Domain;
 using BeninConnect.Modules.Moderation.Contracts;
+using BeninConnect.Modules.Identity.Application.Dtos;
 
-namespace BeninConnect.Modules.Identity.Application;
+namespace BeninConnect.Modules.Identity.Application.AdminMembers;
 
 /// <summary>Console : membres ; compteurs fournis par Feed et Moderation via leurs contrats. Outils communs à ses handlers.</summary>
 public sealed class AdminMemberSupport(IFeedStatistics feedStatistics, IModerationModule moderation)

@@ -1,6 +1,10 @@
 using BeninConnect.Shared.Application;
+using BeninConnect.Modules.Editorial.Application.AdminEditorial;
+using BeninConnect.Modules.Editorial.Application.Dtos;
+using BeninConnect.Shared.Application.Dtos;
+using BeninConnect.Shared.Application.Mediator;
 
-namespace BeninConnect.Modules.Editorial.Application;
+namespace BeninConnect.Modules.Editorial.Application.Commands;
 
 /// <summary>Publication écrite dans la console (brouillon, à valider comme les autres).</summary>
 public sealed record CreateManualDraftCommand(string Content, IReadOnlyList<string>? Images = null) : ICommand<CandidateDto>, IValidatable

@@ -1,6 +1,9 @@
 using BeninConnect.Shared.Application;
+using BeninConnect.Modules.Events.Application.CommunityEvents;
+using BeninConnect.Modules.Events.Application.Dtos;
+using BeninConnect.Shared.Application.Mediator;
 
-namespace BeninConnect.Modules.Events.Application;
+namespace BeninConnect.Modules.Events.Application.Commands;
 
 public sealed record CreateEventCommand(
     string Title, string Description, string Category, string City, string Country, string Address,

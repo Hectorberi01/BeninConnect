@@ -1,8 +1,10 @@
 using BeninConnect.Modules.Administration.Contracts;
 using BeninConnect.Modules.Communities.Contracts;
 using BeninConnect.Modules.Moderation.Domain;
+using BeninConnect.Modules.Moderation.Application.Dtos;
+using BeninConnect.Modules.Moderation.Domain.Reports;
 
-namespace BeninConnect.Modules.Moderation.Application;
+namespace BeninConnect.Modules.Moderation.Application.Targets;
 
 public sealed class CommunityReportTarget(ICommunityDirectory communityDirectory, ICommunityAdministration communityAdmin, IAdminSession admin) : IDeletableTarget
 {

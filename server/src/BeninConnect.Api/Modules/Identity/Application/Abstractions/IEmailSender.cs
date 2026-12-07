@@ -1,4 +1,4 @@
-namespace BeninConnect.Modules.Identity.Application;
+namespace BeninConnect.Modules.Identity.Application.Abstractions;
 
 /// <summary>Envoi d'emails transactionnels (SMTP en production, journal en développement).</summary>
 public interface IEmailSender

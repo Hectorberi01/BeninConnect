@@ -1,7 +1,8 @@
 using BeninConnect.Modules.Feed.Domain;
 using BeninConnect.Shared.Application;
+using BeninConnect.Modules.Feed.Domain.Posts;
 
-namespace BeninConnect.Modules.Feed.Application;
+namespace BeninConnect.Modules.Feed.Application.Posts;
 
 public static class PostRules
 {

@@ -1,8 +1,10 @@
 using BeninConnect.Modules.Identity.Contracts;
 using BeninConnect.Shared.Application;
 using BeninConnect.Shared.Domain;
+using BeninConnect.Shared.Application.Common;
+using BeninConnect.Shared.Domain.DomainErrors;
 
-namespace BeninConnect.Modules.Messaging.Application;
+namespace BeninConnect.Modules.Messaging.Application.Conversations;
 
 /// <summary>Refus d'échanger avec un membre bloqué (dans un sens ou dans l'autre).</summary>
 public sealed class BlockCheck(IMemberRelations memberRelations, ICurrentUser me)

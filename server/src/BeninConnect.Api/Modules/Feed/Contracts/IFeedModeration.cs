@@ -1,3 +1,5 @@
+using BeninConnect.Modules.Feed.Contracts.Dtos;
+
 namespace BeninConnect.Modules.Feed.Contracts;
 
 /// <summary>Modération et fiche admin : aperçus, masquage, suppression, publications récentes d'un membre.</summary>

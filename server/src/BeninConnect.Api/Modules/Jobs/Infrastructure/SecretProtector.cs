@@ -2,6 +2,7 @@ using System.Security.Cryptography;
 using System.Text;
 using BeninConnect.Modules.Jobs.Application;
 using BeninConnect.Shared.Infrastructure;
+using BeninConnect.Modules.Jobs.Application.Abstractions;
 
 namespace BeninConnect.Modules.Jobs.Infrastructure;
 

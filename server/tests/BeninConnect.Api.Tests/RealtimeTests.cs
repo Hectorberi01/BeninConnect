@@ -5,6 +5,8 @@ using System.Net.Http.Json;
 using BeninConnect.Modules.Messaging.Application;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
+using BeninConnect.Modules.Messaging.Application.Conversations;
+using BeninConnect.Modules.Messaging.Application.Dtos;
 
 namespace BeninConnect.Api.Tests;
 

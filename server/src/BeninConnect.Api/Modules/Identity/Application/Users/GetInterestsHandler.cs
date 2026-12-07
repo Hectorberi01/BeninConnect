@@ -1,6 +1,9 @@
 using BeninConnect.Shared.Application;
+using BeninConnect.Modules.Identity.Application.Abstractions;
+using BeninConnect.Modules.Identity.Application.Queries;
+using BeninConnect.Shared.Application.Mediator;
 
-namespace BeninConnect.Modules.Identity.Application;
+namespace BeninConnect.Modules.Identity.Application.Users;
 
 public sealed class GetInterestsHandler() : IRequestHandler<GetInterestsQuery, IReadOnlyList<string>>
 {

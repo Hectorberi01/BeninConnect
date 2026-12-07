@@ -1,5 +1,8 @@
 using BeninConnect.Modules.Services.Application;
 using BeninConnect.Shared.Application;
+using BeninConnect.Modules.Services.Application.Background;
+using BeninConnect.Shared.Application.Dtos;
+using BeninConnect.Shared.Application.ScheduledTasks;
 
 namespace BeninConnect.Modules.Services.Infrastructure;
 

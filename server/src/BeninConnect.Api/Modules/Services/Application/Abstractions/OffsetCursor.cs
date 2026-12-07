@@ -1,7 +1,8 @@
 using System.Text;
 using BeninConnect.Shared.Domain;
+using BeninConnect.Shared.Domain.DomainErrors;
 
-namespace BeninConnect.Modules.Services.Application;
+namespace BeninConnect.Modules.Services.Application.Abstractions;
 
 /// <summary>Curseur opaque de pagination : position dans la liste triée.</summary>
 public static class OffsetCursor

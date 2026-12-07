@@ -1,7 +1,10 @@
 using System.Text;
 using BeninConnect.Shared.Application;
+using BeninConnect.Modules.Jobs.Application.Dtos;
+using BeninConnect.Shared.Application.Dtos;
+using BeninConnect.Shared.Application.Mediator;
 
-namespace BeninConnect.Modules.Jobs.Application;
+namespace BeninConnect.Modules.Jobs.Application.Commands;
 
 public sealed record SetJobFavoriteCommand(Guid Id, bool Favorite) : ICommand<FavoriteDto>;
 

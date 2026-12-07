@@ -1,8 +1,12 @@
 using BeninConnect.Modules.Feed.Contracts;
 using BeninConnect.Modules.Feed.Domain;
 using BeninConnect.Shared.Application;
+using BeninConnect.Modules.Feed.Contracts.Events;
+using BeninConnect.Modules.Feed.Domain.Posts;
+using BeninConnect.Shared.Application.Common;
+using BeninConnect.Shared.Application.IntegrationEvents;
 
-namespace BeninConnect.Modules.Feed.Application;
+namespace BeninConnect.Modules.Feed.Application.DomainEvents;
 
 /// <summary>Auteur de la publication, auteur du commentaire d'origine, puis mentionnés qui n'ont pas déjà été prévenus.</summary>
 public sealed class PublishCommentAdded(IEventBus bus) : IDomainEventHandler<CommentAdded>

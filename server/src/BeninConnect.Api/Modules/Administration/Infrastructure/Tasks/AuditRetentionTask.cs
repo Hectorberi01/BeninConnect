@@ -1,8 +1,11 @@
 using BeninConnect.Modules.Administration.Application;
 using BeninConnect.Shared.Application;
 using Microsoft.EntityFrameworkCore;
+using BeninConnect.Modules.Administration.Application.AdminSessions;
+using BeninConnect.Shared.Application.Dtos;
+using BeninConnect.Shared.Application.ScheduledTasks;
 
-namespace BeninConnect.Modules.Administration.Infrastructure;
+namespace BeninConnect.Modules.Administration.Infrastructure.Tasks;
 
 /// <summary>Journal d'audit : entrées plus anciennes que Audit:RetentionMonths (12 par défaut) supprimées.</summary>
 public sealed class AuditRetentionTask(IAdministrationDb db, AuditSettings settings, TimeProvider clock) : IScheduledTask

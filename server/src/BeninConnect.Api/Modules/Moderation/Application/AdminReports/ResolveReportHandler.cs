@@ -2,8 +2,12 @@ using BeninConnect.Modules.Administration.Contracts;
 using BeninConnect.Modules.Moderation.Domain;
 using BeninConnect.Shared.Application;
 using Microsoft.EntityFrameworkCore;
+using BeninConnect.Modules.Moderation.Application.Commands;
+using BeninConnect.Modules.Moderation.Application.Dtos;
+using BeninConnect.Modules.Moderation.Domain.Reports;
+using BeninConnect.Shared.Application.Mediator;
 
-namespace BeninConnect.Modules.Moderation.Application;
+namespace BeninConnect.Modules.Moderation.Application.AdminReports;
 
 public sealed class ResolveReportHandler(IModerationDb db, IAdminSession admin, TimeProvider clock, ReportActions reportActions, AdminReportViews reportViews) : IRequestHandler<ResolveReportCommand, AdminReportDto>
 {

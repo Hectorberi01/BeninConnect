@@ -1,5 +1,9 @@
 using BeninConnect.Modules.Media.Application;
 using BeninConnect.Shared.Application;
+using BeninConnect.Modules.Media.Application.Dtos;
+using BeninConnect.Modules.Media.Application.Media;
+using BeninConnect.Shared.Application.Dtos;
+using BeninConnect.Shared.Application.ScheduledTasks;
 
 namespace BeninConnect.Modules.Media.Infrastructure;
 

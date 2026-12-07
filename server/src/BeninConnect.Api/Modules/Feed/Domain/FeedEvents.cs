@@ -1,4 +1,6 @@
 using BeninConnect.Shared.Domain;
+using BeninConnect.Modules.Feed.Domain.Posts;
+using BeninConnect.Shared.Domain.DomainEvents;
 
 namespace BeninConnect.Modules.Feed.Domain;
 

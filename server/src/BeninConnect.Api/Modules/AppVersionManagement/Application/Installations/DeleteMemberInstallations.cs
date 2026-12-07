@@ -1,8 +1,11 @@
 using BeninConnect.Modules.Identity.Contracts;
 using BeninConnect.Shared.Application;
 using Microsoft.EntityFrameworkCore;
+using BeninConnect.Modules.AppVersionManagement.Application.Abstractions;
+using BeninConnect.Modules.Identity.Contracts.Events;
+using BeninConnect.Shared.Application.IntegrationEvents;
 
-namespace BeninConnect.Modules.AppVersionManagement.Application;
+namespace BeninConnect.Modules.AppVersionManagement.Application.Installations;
 
 /// <summary>Compte supprimé : ses installations et ses relances sont effacées.</summary>
 public sealed class DeleteMemberInstallations(IAppVersionsDb db) : IIntegrationEventHandler<MemberDeleted>

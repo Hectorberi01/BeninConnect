@@ -1,3 +1,5 @@
+using BeninConnect.Modules.Communities.Contracts.Dtos;
+
 namespace BeninConnect.Modules.Communities.Contracts;
 
 /// <summary>Console : statistiques, export, suppression par la modération.</summary>

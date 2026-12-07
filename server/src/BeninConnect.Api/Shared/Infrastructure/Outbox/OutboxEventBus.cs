@@ -1,5 +1,6 @@
 using BeninConnect.Shared.Application;
 using Microsoft.Extensions.DependencyInjection;
+using BeninConnect.Shared.Application.IntegrationEvents;
 
 namespace BeninConnect.Shared.Infrastructure.Outbox;
 

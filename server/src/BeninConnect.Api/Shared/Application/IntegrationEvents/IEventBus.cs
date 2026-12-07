@@ -1,4 +1,4 @@
-namespace BeninConnect.Shared.Application;
+namespace BeninConnect.Shared.Application.IntegrationEvents;
 
 /// <summary>
 /// Bus avec outbox. Dans une requête ISender, publier AVANT SaveChangesAsync : l'événement est écrit dans la même

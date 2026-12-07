@@ -1,4 +1,7 @@
 using BeninConnect.Shared.Domain;
+using BeninConnect.Modules.Services.Domain.Enums;
+using BeninConnect.Modules.Services.Domain.ValueObjects;
+using BeninConnect.Shared.Domain.DomainErrors;
 
 namespace BeninConnect.Modules.Services.Domain;
 

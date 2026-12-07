@@ -3,8 +3,10 @@ using BeninConnect.Shared.Application;
 using BeninConnect.Shared.Infrastructure;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata;
+using BeninConnect.Shared.Application.Common;
+using BeninConnect.Shared.Infrastructure.Dtos;
 
-namespace BeninConnect.Host;
+namespace BeninConnect.Host.AppReview;
 
 /// <summary>Mode Review : vide toutes les tables des modules (schéma et migrations gardés), puis recharge la démo.</summary>
 public sealed class ReviewDataReset(IServiceProvider services, IEnumerable<ModuleDatabase> databases, DemoDataSeeder seeder) : IDemoDataReset

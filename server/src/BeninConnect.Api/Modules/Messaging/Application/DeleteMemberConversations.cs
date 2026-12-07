@@ -2,6 +2,10 @@ using BeninConnect.Modules.Identity.Contracts;
 using BeninConnect.Modules.Media.Contracts;
 using BeninConnect.Shared.Application;
 using Microsoft.EntityFrameworkCore;
+using BeninConnect.Modules.Identity.Contracts.Events;
+using BeninConnect.Modules.Media.Contracts.Events;
+using BeninConnect.Modules.Messaging.Application.Conversations;
+using BeninConnect.Shared.Application.IntegrationEvents;
 
 namespace BeninConnect.Modules.Messaging.Application;
 

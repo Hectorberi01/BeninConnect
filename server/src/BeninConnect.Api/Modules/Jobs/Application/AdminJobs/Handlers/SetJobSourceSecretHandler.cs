@@ -1,8 +1,15 @@
 using BeninConnect.Modules.Administration.Contracts;
 using BeninConnect.Modules.Jobs.Domain;
 using BeninConnect.Shared.Application;
+using BeninConnect.Modules.Jobs.Application.Abstractions;
+using BeninConnect.Modules.Jobs.Application.Commands;
+using BeninConnect.Modules.Jobs.Application.Dtos;
+using BeninConnect.Modules.Jobs.Application.Importer;
+using BeninConnect.Modules.Jobs.Domain.Enums;
+using BeninConnect.Shared.Application.Common;
+using BeninConnect.Shared.Application.Mediator;
 
-namespace BeninConnect.Modules.Jobs.Application;
+namespace BeninConnect.Modules.Jobs.Application.AdminJobs.Handlers;
 
 public sealed class SetJobSourceSecretHandler(IJobsDb db, ISecretProtector protector, IAdminSession admin, TimeProvider clock, JobSourceConfigs sourceConfigs, AdminJobSourceViews sourceViews) : IRequestHandler<SetJobSourceSecretCommand, JobSourceDto>
 {

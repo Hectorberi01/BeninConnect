@@ -1,7 +1,11 @@
 using BeninConnect.Modules.Feed.Domain;
 using BeninConnect.Shared.Application;
+using BeninConnect.Modules.Feed.Application.Commands;
+using BeninConnect.Modules.Feed.Application.Dtos;
+using BeninConnect.Shared.Application.Common;
+using BeninConnect.Shared.Application.Mediator;
 
-namespace BeninConnect.Modules.Feed.Application;
+namespace BeninConnect.Modules.Feed.Application.Posts.Handlers;
 
 public sealed class ToggleLikeHandler(IFeedDb db, PostAccess access, ICurrentUser me, TimeProvider clock) : IRequestHandler<ToggleLikeCommand, PostDto>
 {

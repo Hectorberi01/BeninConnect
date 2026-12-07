@@ -1,4 +1,4 @@
-namespace BeninConnect.Modules.Voyages.Domain;
+namespace BeninConnect.Modules.Voyages.Domain.Enums;
 
 public enum BookingStatus
 {

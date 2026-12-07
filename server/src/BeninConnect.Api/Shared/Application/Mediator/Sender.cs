@@ -1,8 +1,9 @@
 using System.Collections.Concurrent;
 using System.Reflection;
 using Microsoft.Extensions.DependencyInjection;
+using BeninConnect.Shared.Application.IntegrationEvents;
 
-namespace BeninConnect.Shared.Application;
+namespace BeninConnect.Shared.Application.Mediator;
 
 /// <summary>Dispatcher minimal (sans dépendance externe) : validation, handler résolu par DI, lot d'événements.</summary>
 public sealed class Sender(IServiceProvider services) : ISender

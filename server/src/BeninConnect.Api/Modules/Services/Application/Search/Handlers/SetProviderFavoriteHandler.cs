@@ -1,8 +1,15 @@
 using BeninConnect.Modules.Services.Domain;
 using BeninConnect.Shared.Application;
 using Microsoft.EntityFrameworkCore;
+using BeninConnect.Modules.Services.Application.Abstractions;
+using BeninConnect.Modules.Services.Application.Commands;
+using BeninConnect.Modules.Services.Application.Dtos;
+using BeninConnect.Modules.Services.Domain.Enums;
+using BeninConnect.Modules.Services.Domain.Reviews;
+using BeninConnect.Shared.Application.Common;
+using BeninConnect.Shared.Application.Mediator;
 
-namespace BeninConnect.Modules.Services.Application;
+namespace BeninConnect.Modules.Services.Application.Search.Handlers;
 
 public sealed class SetProviderFavoriteHandler(IServicesDb db, ICurrentUser me, TimeProvider clock) : IRequestHandler<SetProviderFavoriteCommand, FavoriteDto>
 {

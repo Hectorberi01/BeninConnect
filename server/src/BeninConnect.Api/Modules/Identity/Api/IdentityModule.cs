@@ -10,6 +10,18 @@ using BeninConnect.Shared.Infrastructure;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
+using BeninConnect.Modules.Identity.Api.Requests;
+using BeninConnect.Modules.Identity.Application.Abstractions;
+using BeninConnect.Modules.Identity.Application.AdminMembers;
+using BeninConnect.Modules.Identity.Application.Commands;
+using BeninConnect.Modules.Identity.Application.Privacy;
+using BeninConnect.Modules.Identity.Application.Queries;
+using BeninConnect.Modules.Identity.Infrastructure.EmailSenders;
+using BeninConnect.Modules.Identity.Infrastructure.Tasks;
+using BeninConnect.Shared.Api.Requests;
+using BeninConnect.Shared.Application.Common;
+using BeninConnect.Shared.Application.Mediator;
+using BeninConnect.Shared.Application.ScheduledTasks;
 
 namespace BeninConnect.Modules.Identity.Api;
 

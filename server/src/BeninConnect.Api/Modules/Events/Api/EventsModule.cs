@@ -7,6 +7,13 @@ using BeninConnect.Modules.Events.Infrastructure.Persistence;
 using BeninConnect.Shared.Api;
 using BeninConnect.Shared.Application;
 using BeninConnect.Shared.Infrastructure;
+using BeninConnect.Modules.Events.Application.Commands;
+using BeninConnect.Modules.Events.Application.CommunityEvents;
+using BeninConnect.Modules.Events.Application.Queries;
+using BeninConnect.Modules.Events.Domain.CommunityEvents;
+using BeninConnect.Shared.Application.Common;
+using BeninConnect.Shared.Application.Mediator;
+using BeninConnect.Shared.Application.ScheduledTasks;
 
 namespace BeninConnect.Modules.Events.Api;
 

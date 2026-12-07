@@ -1,4 +1,4 @@
-namespace BeninConnect.Shared.Application;
+namespace BeninConnect.Shared.Application.Common;
 
 public static class Text
 {

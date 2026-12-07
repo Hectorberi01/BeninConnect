@@ -1,4 +1,4 @@
-namespace BeninConnect.Modules.Identity.Application;
+namespace BeninConnect.Modules.Identity.Application.Abstractions;
 
 public sealed class AuthSettings
 {

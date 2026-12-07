@@ -1,7 +1,9 @@
 using BeninConnect.Modules.Feed.Contracts;
 using BeninConnect.Shared.Application;
+using BeninConnect.Modules.Feed.Contracts.Dtos;
+using BeninConnect.Shared.Application.Mediator;
 
-namespace BeninConnect.Modules.Feed.Application;
+namespace BeninConnect.Modules.Feed.Application.Commands;
 
 public sealed record HidePostCommand(Guid Id, string? Reason) : ICommand<AdminPostDto>;
 

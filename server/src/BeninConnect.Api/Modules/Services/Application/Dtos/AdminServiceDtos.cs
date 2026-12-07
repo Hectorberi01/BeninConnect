@@ -1,6 +1,7 @@
 using BeninConnect.Modules.Services.Domain;
+using BeninConnect.Modules.Services.Domain.Enums;
 
-namespace BeninConnect.Modules.Services.Application;
+namespace BeninConnect.Modules.Services.Application.Dtos;
 
 public sealed record ServicesSettingsDto(IReadOnlyList<string> AlertKeywords, int ReportThreshold, int DailyRequestLimit);
 

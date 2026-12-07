@@ -1,6 +1,8 @@
 using BeninConnect.Modules.Administration.Domain;
+using BeninConnect.Modules.Administration.Application.AdminBanners;
+using BeninConnect.Modules.Administration.Domain.ValueObjects;
 
-namespace BeninConnect.Modules.Administration.Application;
+namespace BeninConnect.Modules.Administration.Application.Dtos;
 
 public sealed record BannerDto(
     Guid Id, string Title, string ImagePath, string? Target, IReadOnlyList<BannerAction> Actions, bool IsActive, int Position,

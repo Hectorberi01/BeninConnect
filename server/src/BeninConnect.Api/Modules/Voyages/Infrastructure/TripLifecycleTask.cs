@@ -1,5 +1,8 @@
 using BeninConnect.Modules.Voyages.Application;
 using BeninConnect.Shared.Application;
+using BeninConnect.Modules.Voyages.Application.Background;
+using BeninConnect.Shared.Application.Dtos;
+using BeninConnect.Shared.Application.ScheduledTasks;
 
 namespace BeninConnect.Modules.Voyages.Infrastructure;
 

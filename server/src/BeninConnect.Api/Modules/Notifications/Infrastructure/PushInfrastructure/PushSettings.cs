@@ -1,6 +1,6 @@
 using Microsoft.Extensions.Hosting;
 
-namespace BeninConnect.Modules.Notifications.Infrastructure;
+namespace BeninConnect.Modules.Notifications.Infrastructure.PushInfrastructure;
 
 /// <summary>
 /// Section « Push ». Provider : expo (par défaut, jetons Expo par Expo et jetons FCM par Firebase) ou log (journal seulement).

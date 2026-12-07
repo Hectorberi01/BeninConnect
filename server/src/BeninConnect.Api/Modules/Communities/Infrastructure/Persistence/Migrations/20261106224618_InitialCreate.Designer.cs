@@ -26,7 +26,7 @@ namespace BeninConnect.Api.Modules.Communities.Infrastructure.Persistence.Migrat
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
 
-            modelBuilder.Entity("BeninConnect.Modules.Communities.Domain.Community", b =>
+            modelBuilder.Entity("BeninConnect.Modules.Communities.Domain.Communities.Community", b =>
                 {
                     b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
@@ -76,7 +76,7 @@ namespace BeninConnect.Api.Modules.Communities.Infrastructure.Persistence.Migrat
                     b.ToTable("communities", "communities");
                 });
 
-            modelBuilder.Entity("BeninConnect.Modules.Communities.Domain.CommunityMember", b =>
+            modelBuilder.Entity("BeninConnect.Modules.Communities.Domain.Communities.CommunityMember", b =>
                 {
                     b.Property<Guid>("CommunityId")
                         .HasColumnType("uuid");
@@ -99,7 +99,7 @@ namespace BeninConnect.Api.Modules.Communities.Infrastructure.Persistence.Migrat
                     b.ToTable("members", "communities");
                 });
 
-            modelBuilder.Entity("BeninConnect.Modules.Communities.Domain.JoinRequest", b =>
+            modelBuilder.Entity("BeninConnect.Modules.Communities.Domain.Communities.JoinRequest", b =>
                 {
                     b.Property<Guid>("Id")
                         .HasColumnType("uuid");
@@ -121,25 +121,25 @@ namespace BeninConnect.Api.Modules.Communities.Infrastructure.Persistence.Migrat
                     b.ToTable("join_requests", "communities");
                 });
 
-            modelBuilder.Entity("BeninConnect.Modules.Communities.Domain.CommunityMember", b =>
+            modelBuilder.Entity("BeninConnect.Modules.Communities.Domain.Communities.CommunityMember", b =>
                 {
-                    b.HasOne("BeninConnect.Modules.Communities.Domain.Community", null)
+                    b.HasOne("BeninConnect.Modules.Communities.Domain.Communities.Community", null)
                         .WithMany("Members")
                         .HasForeignKey("CommunityId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
                 });
 
-            modelBuilder.Entity("BeninConnect.Modules.Communities.Domain.JoinRequest", b =>
+            modelBuilder.Entity("BeninConnect.Modules.Communities.Domain.Communities.JoinRequest", b =>
                 {
-                    b.HasOne("BeninConnect.Modules.Communities.Domain.Community", null)
+                    b.HasOne("BeninConnect.Modules.Communities.Domain.Communities.Community", null)
                         .WithMany("JoinRequests")
                         .HasForeignKey("CommunityId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
                 });
 
-            modelBuilder.Entity("BeninConnect.Modules.Communities.Domain.Community", b =>
+            modelBuilder.Entity("BeninConnect.Modules.Communities.Domain.Communities.Community", b =>
                 {
                     b.Navigation("JoinRequests");
 

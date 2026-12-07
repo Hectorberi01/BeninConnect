@@ -1,6 +1,8 @@
 using BeninConnect.Modules.Administration.Application;
 using Microsoft.Extensions.Configuration;
 using Npgsql;
+using BeninConnect.Modules.Administration.Application.AdminBackups;
+using BeninConnect.Modules.Administration.Application.Dtos;
 
 namespace BeninConnect.Modules.Administration.Infrastructure;
 

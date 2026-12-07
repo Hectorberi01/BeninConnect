@@ -1,7 +1,8 @@
 using System.Text;
 using BeninConnect.Shared.Domain;
+using BeninConnect.Shared.Domain.DomainErrors;
 
-namespace BeninConnect.Modules.Jobs.Application;
+namespace BeninConnect.Modules.Jobs.Application.MemberJobs;
 
 /// <summary>Curseur opaque : date de publication + numéro d'ordre de la dernière offre reçue.</summary>
 public static class JobCursor

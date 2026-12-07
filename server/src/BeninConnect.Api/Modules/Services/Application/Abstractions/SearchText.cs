@@ -1,4 +1,4 @@
-namespace BeninConnect.Modules.Services.Application;
+namespace BeninConnect.Modules.Services.Application.Abstractions;
 
 /// <summary>Recherche texte (LIKE) sans caractères spéciaux.</summary>
 public static class SearchText

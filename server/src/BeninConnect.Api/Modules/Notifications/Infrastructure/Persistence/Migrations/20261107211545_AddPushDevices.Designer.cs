@@ -27,7 +27,7 @@ namespace BeninConnect.Api.Modules.Notifications.Infrastructure.Persistence.Migr
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
 
-            modelBuilder.Entity("BeninConnect.Modules.Notifications.Domain.Notification", b =>
+            modelBuilder.Entity("BeninConnect.Modules.Notifications.Domain.Notifications.Notification", b =>
                 {
                     b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()

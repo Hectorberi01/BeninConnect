@@ -1,6 +1,7 @@
 using System.Net;
+using BeninConnect.Modules.Editorial.Application.Dtos;
 
-namespace BeninConnect.Modules.Editorial.Application;
+namespace BeninConnect.Modules.Editorial.Application.Abstractions;
 
 public interface IFeedReader
 {

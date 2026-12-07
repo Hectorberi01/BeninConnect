@@ -2,8 +2,11 @@ using BeninConnect.Modules.Voyages.Domain;
 using BeninConnect.Shared.Application;
 using BeninConnect.Shared.Domain;
 using Microsoft.EntityFrameworkCore;
+using BeninConnect.Modules.Voyages.Application.Abstractions;
+using BeninConnect.Shared.Application.Common;
+using BeninConnect.Shared.Domain.DomainErrors;
 
-namespace BeninConnect.Modules.Voyages.Application;
+namespace BeninConnect.Modules.Voyages.Application.Bookings;
 
 /// <summary>Réservations du membre connecté (expéditeur ou voyageur) et enregistrement avec conflit de version.</summary>
 public sealed class BookingStore(IVoyagesDb db, ICurrentUser me)

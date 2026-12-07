@@ -1,6 +1,7 @@
 using BeninConnect.Shared.Domain;
+using BeninConnect.Shared.Domain.DomainErrors;
 
-namespace BeninConnect.Modules.Services.Domain;
+namespace BeninConnect.Modules.Services.Domain.Reviews;
 
 /// <summary>Réglages de modération (ligne unique).</summary>
 public sealed class ServicesSettings

@@ -1,4 +1,4 @@
-namespace BeninConnect.Modules.Moderation.Application;
+namespace BeninConnect.Modules.Moderation.Application.Targets;
 
 /// <summary>Cible dont l'auteur peut être suspendu.</summary>
 public interface ISuspendableTarget : IReportTarget

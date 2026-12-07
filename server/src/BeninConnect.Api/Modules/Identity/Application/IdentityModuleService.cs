@@ -3,6 +3,12 @@ using BeninConnect.Modules.Identity.Domain;
 using BeninConnect.Shared.Application;
 using BeninConnect.Shared.Domain;
 using Microsoft.EntityFrameworkCore;
+using BeninConnect.Modules.Identity.Application.Abstractions;
+using BeninConnect.Modules.Identity.Application.Privacy;
+using BeninConnect.Modules.Identity.Contracts.Dtos;
+using BeninConnect.Shared.Application.Common;
+using BeninConnect.Shared.Application.Dtos;
+using BeninConnect.Shared.Domain.DomainErrors;
 
 namespace BeninConnect.Modules.Identity.Application;
 

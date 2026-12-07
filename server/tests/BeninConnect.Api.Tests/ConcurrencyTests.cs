@@ -3,6 +3,7 @@ using System.Net.Http.Json;
 using BeninConnect.Modules.Identity.Application;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
+using BeninConnect.Modules.Identity.Application.Abstractions;
 
 namespace BeninConnect.Api.Tests;
 

@@ -1,4 +1,4 @@
-namespace BeninConnect.Modules.Administration.Application;
+namespace BeninConnect.Modules.Administration.Application.AdminBackups;
 
 /// <summary>Copie des sauvegardes dans un bucket S3 compatible (Cloudflare R2…). Désactivée sans Bucket.</summary>
 public sealed class OffsiteSettings

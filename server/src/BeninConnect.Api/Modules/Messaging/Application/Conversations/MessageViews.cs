@@ -1,8 +1,10 @@
 using BeninConnect.Modules.Messaging.Domain;
 using BeninConnect.Shared.Application;
 using Microsoft.EntityFrameworkCore;
+using BeninConnect.Modules.Messaging.Application.Dtos;
+using BeninConnect.Shared.Application.Common;
 
-namespace BeninConnect.Modules.Messaging.Application;
+namespace BeninConnect.Modules.Messaging.Application.Conversations;
 
 /// <summary>Messages prêts à afficher, avec leurs citations.</summary>
 public sealed class MessageViews(IMessagingDb db)

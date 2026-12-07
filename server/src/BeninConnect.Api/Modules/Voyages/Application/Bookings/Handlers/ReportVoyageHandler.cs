@@ -2,8 +2,15 @@ using BeninConnect.Modules.Voyages.Domain;
 using BeninConnect.Shared.Application;
 using BeninConnect.Shared.Domain;
 using Microsoft.EntityFrameworkCore;
+using BeninConnect.Modules.Voyages.Application.Abstractions;
+using BeninConnect.Modules.Voyages.Application.Commands;
+using BeninConnect.Modules.Voyages.Domain.Enums;
+using BeninConnect.Shared.Application.Common;
+using BeninConnect.Shared.Application.Dtos;
+using BeninConnect.Shared.Application.Mediator;
+using BeninConnect.Shared.Domain.DomainErrors;
 
-namespace BeninConnect.Modules.Voyages.Application;
+namespace BeninConnect.Modules.Voyages.Application.Bookings.Handlers;
 
 /// <summary>Un signalement par membre et par cible ; un trajet ou un avis est masqué au seuil, en attendant la revue.</summary>
 public sealed class ReportVoyageHandler(IVoyagesDb db, ICurrentUser me, TimeProvider clock, OwnContentCheck ownContent) : IRequestHandler<ReportVoyageCommand, CountDto>

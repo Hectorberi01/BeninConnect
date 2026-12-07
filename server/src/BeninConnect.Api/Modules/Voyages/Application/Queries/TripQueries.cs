@@ -1,8 +1,11 @@
 using System.Text;
 using BeninConnect.Modules.Voyages.Domain;
 using BeninConnect.Shared.Application;
+using BeninConnect.Modules.Voyages.Application.Trips;
+using BeninConnect.Modules.Voyages.Domain.Enums;
+using BeninConnect.Shared.Application.Mediator;
 
-namespace BeninConnect.Modules.Voyages.Application;
+namespace BeninConnect.Modules.Voyages.Application.Queries;
 
 public sealed record SearchTripsQuery(
     string? From, string? To, string? FromCity, string? ToCity, DateOnly? After, DateOnly? Before, ParcelCategory? Category, decimal? MinKg,

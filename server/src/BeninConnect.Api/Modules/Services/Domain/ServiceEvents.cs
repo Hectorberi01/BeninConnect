@@ -1,4 +1,6 @@
 using BeninConnect.Shared.Domain;
+using BeninConnect.Modules.Services.Domain.Reviews;
+using BeninConnect.Shared.Domain.DomainEvents;
 
 namespace BeninConnect.Modules.Services.Domain;
 

@@ -1,4 +1,4 @@
-namespace BeninConnect.Modules.Administration.Domain;
+namespace BeninConnect.Modules.Administration.Domain.AdminUsers;
 
 /// <summary>Trace d'une action d'administration (qui, quoi, sur quoi, quand).</summary>
 public sealed class AuditEntry

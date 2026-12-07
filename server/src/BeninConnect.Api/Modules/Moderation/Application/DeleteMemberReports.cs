@@ -1,6 +1,8 @@
 using BeninConnect.Modules.Identity.Contracts;
 using BeninConnect.Shared.Application;
 using Microsoft.EntityFrameworkCore;
+using BeninConnect.Modules.Identity.Contracts.Events;
+using BeninConnect.Shared.Application.IntegrationEvents;
 
 namespace BeninConnect.Modules.Moderation.Application;
 

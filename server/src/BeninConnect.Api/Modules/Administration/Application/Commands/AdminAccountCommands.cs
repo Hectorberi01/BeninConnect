@@ -1,7 +1,11 @@
 using BeninConnect.Modules.Administration.Domain;
 using BeninConnect.Shared.Application;
+using BeninConnect.Modules.Administration.Application.AdminAuth;
+using BeninConnect.Modules.Administration.Application.Dtos;
+using BeninConnect.Modules.Administration.Domain.AdminUsers;
+using BeninConnect.Shared.Application.Mediator;
 
-namespace BeninConnect.Modules.Administration.Application;
+namespace BeninConnect.Modules.Administration.Application.Commands;
 
 public sealed record CreateAdminCommand(string Email, string DisplayName, AdminRole Role, string Password) : ICommand<AdminAccountDto>, IValidatable
 {

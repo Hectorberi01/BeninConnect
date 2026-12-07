@@ -2,8 +2,13 @@ using BeninConnect.Modules.Identity.Domain;
 using BeninConnect.Shared.Application;
 using BeninConnect.Shared.Domain;
 using Microsoft.EntityFrameworkCore;
+using BeninConnect.Modules.Identity.Application.Abstractions;
+using BeninConnect.Modules.Identity.Application.Commands;
+using BeninConnect.Shared.Application.Common;
+using BeninConnect.Shared.Application.Mediator;
+using BeninConnect.Shared.Domain.DomainErrors;
 
-namespace BeninConnect.Modules.Identity.Application;
+namespace BeninConnect.Modules.Identity.Application.Auth.Handlers;
 
 public sealed class ResetPasswordHandler(IIdentityDb db, IPasswordHasher hasher, TimeProvider clock) : IRequestHandler<ResetPasswordCommand, bool>
 {

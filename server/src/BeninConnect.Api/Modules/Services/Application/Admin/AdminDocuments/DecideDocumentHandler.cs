@@ -2,8 +2,14 @@ using BeninConnect.Modules.Administration.Contracts;
 using BeninConnect.Modules.Services.Domain;
 using BeninConnect.Shared.Application;
 using Microsoft.EntityFrameworkCore;
+using BeninConnect.Modules.Services.Application.Abstractions;
+using BeninConnect.Modules.Services.Application.Admin.AdminServicesSupport;
+using BeninConnect.Modules.Services.Application.Commands;
+using BeninConnect.Modules.Services.Application.Dtos;
+using BeninConnect.Modules.Services.Domain.Enums;
+using BeninConnect.Shared.Application.Mediator;
 
-namespace BeninConnect.Modules.Services.Application;
+namespace BeninConnect.Modules.Services.Application.Admin.AdminDocuments;
 
 /// <summary>Validation : identité → badge « Identité vérifiée » ; diplôme ou registre + SIRET / IFU → « Pro vérifié ».</summary>
 public sealed class DecideDocumentHandler(IServicesDb db, IAdminSession admin, TimeProvider clock, AdminProviderStore providerStore, AdminServicesReader reader, ServicesNotifier servicesNotifier) : IRequestHandler<DecideDocumentCommand, AdminDocumentDto>

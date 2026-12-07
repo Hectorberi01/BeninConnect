@@ -1,3 +1,5 @@
+using BeninConnect.Shared.Domain.DomainErrors;
+
 namespace BeninConnect.Shared.Domain;
 
 /// <summary>Montant dans une devise (code ISO à 3 lettres), arrondi au centime. Aucune opération entre deux devises.</summary>

@@ -1,8 +1,13 @@
 using BeninConnect.Modules.Communities.Contracts;
 using BeninConnect.Modules.Events.Domain;
 using BeninConnect.Shared.Application;
+using BeninConnect.Modules.Events.Application.Commands;
+using BeninConnect.Modules.Events.Application.Dtos;
+using BeninConnect.Modules.Events.Domain.CommunityEvents;
+using BeninConnect.Shared.Application.Common;
+using BeninConnect.Shared.Application.Mediator;
 
-namespace BeninConnect.Modules.Events.Application;
+namespace BeninConnect.Modules.Events.Application.CommunityEvents.Handlers;
 
 public sealed class CreateEventHandler(IEventsDb db, ICommunityDirectory communityDirectory, ICurrentUser me, TimeProvider clock) : IRequestHandler<CreateEventCommand, EventDto>
 {

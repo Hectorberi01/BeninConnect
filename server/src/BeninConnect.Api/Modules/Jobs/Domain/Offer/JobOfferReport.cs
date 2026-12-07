@@ -1,4 +1,4 @@
-namespace BeninConnect.Modules.Jobs.Domain;
+namespace BeninConnect.Modules.Jobs.Domain.Offer;
 
 /// <summary>Signalement d'un membre (un par membre et par offre).</summary>
 public sealed class JobOfferReport

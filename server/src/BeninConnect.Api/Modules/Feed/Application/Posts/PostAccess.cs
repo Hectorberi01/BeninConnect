@@ -3,8 +3,10 @@ using BeninConnect.Modules.Feed.Domain;
 using BeninConnect.Modules.Identity.Contracts;
 using BeninConnect.Shared.Application;
 using Microsoft.EntityFrameworkCore;
+using BeninConnect.Modules.Feed.Domain.Posts;
+using BeninConnect.Shared.Application.Common;
 
-namespace BeninConnect.Modules.Feed.Application;
+namespace BeninConnect.Modules.Feed.Application.Posts;
 
 /// <summary>Publications visibles : publiques, celles des communautés dont on est membre, et les siennes ; jamais celles d'un membre bloqué.</summary>
 public sealed class PostAccess(IFeedDb db, ICommunityDirectory communityDirectory, IMemberRelations memberRelations, ICurrentUser me)

@@ -74,7 +74,7 @@ namespace BeninConnect.Api.Modules.Notifications.Infrastructure.Persistence.Migr
                     b.ToTable("broadcasts", "notifications");
                 });
 
-            modelBuilder.Entity("BeninConnect.Modules.Notifications.Domain.Notification", b =>
+            modelBuilder.Entity("BeninConnect.Modules.Notifications.Domain.Notifications.Notification", b =>
                 {
                     b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()

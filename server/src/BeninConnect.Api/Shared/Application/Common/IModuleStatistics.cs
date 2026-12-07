@@ -1,4 +1,6 @@
-namespace BeninConnect.Shared.Application;
+using BeninConnect.Shared.Application.Dtos;
+
+namespace BeninConnect.Shared.Application.Common;
 
 /// <summary>Volumétrie d'un module (page Système de la console).</summary>
 public interface IModuleStatistics

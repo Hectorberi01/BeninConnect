@@ -11,6 +11,18 @@ using Microsoft.AspNetCore.SignalR;
 using BeninConnect.Shared.Api;
 using BeninConnect.Shared.Application;
 using BeninConnect.Shared.Infrastructure;
+using BeninConnect.Modules.Messaging.Api.Realtime.Chat;
+using BeninConnect.Modules.Messaging.Api.Requests;
+using BeninConnect.Modules.Messaging.Application.Commands;
+using BeninConnect.Modules.Messaging.Application.Conversations;
+using BeninConnect.Modules.Messaging.Application.MessageEncryption;
+using BeninConnect.Modules.Messaging.Application.Queries;
+using BeninConnect.Modules.Messaging.Application.Support;
+using BeninConnect.Shared.Api.Requests;
+using BeninConnect.Shared.Application.Common;
+using BeninConnect.Shared.Application.Dtos;
+using BeninConnect.Shared.Application.Mediator;
+using BeninConnect.Shared.Application.ScheduledTasks;
 
 namespace BeninConnect.Modules.Messaging.Api;
 

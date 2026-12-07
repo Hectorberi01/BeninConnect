@@ -2,8 +2,10 @@ using BeninConnect.Modules.Administration.Contracts;
 using BeninConnect.Modules.Administration.Domain;
 using Microsoft.EntityFrameworkCore;
 using BeninConnect.Shared.Application;
+using BeninConnect.Modules.Administration.Contracts.Dtos;
+using BeninConnect.Modules.Administration.Domain.AdminUsers;
 
-namespace BeninConnect.Modules.Administration.Application;
+namespace BeninConnect.Modules.Administration.Application.AdminSessions;
 
 /// <summary>Implémente IAdminSession pour tous les modules : administrateur courant + journal d'audit.</summary>
 public sealed class AdminSession(IAdministrationDb db, ICurrentAdmin current, TimeProvider clock) : IAdminSession

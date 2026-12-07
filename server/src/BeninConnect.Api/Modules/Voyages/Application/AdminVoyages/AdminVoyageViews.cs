@@ -2,8 +2,11 @@ using BeninConnect.Modules.Identity.Contracts;
 using BeninConnect.Modules.Voyages.Domain;
 using BeninConnect.Shared.Application;
 using Microsoft.EntityFrameworkCore;
+using BeninConnect.Modules.Voyages.Application.Abstractions;
+using BeninConnect.Modules.Voyages.Application.Dtos;
+using BeninConnect.Modules.Voyages.Domain.Enums;
 
-namespace BeninConnect.Modules.Voyages.Application;
+namespace BeninConnect.Modules.Voyages.Application.AdminVoyages;
 
 /// <summary>Trajets, réservations, signalements et avis vus par la console.</summary>
 public sealed class AdminVoyageViews(IVoyagesDb db, IMemberDirectory memberDirectory)

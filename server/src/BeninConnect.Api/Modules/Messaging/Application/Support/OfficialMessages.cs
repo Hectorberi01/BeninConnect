@@ -3,8 +3,13 @@ using BeninConnect.Modules.Messaging.Contracts;
 using BeninConnect.Modules.Messaging.Domain;
 using BeninConnect.Shared.Application;
 using Microsoft.EntityFrameworkCore;
+using BeninConnect.Modules.Messaging.Application.Conversations;
+using BeninConnect.Modules.Messaging.Application.Dtos;
+using BeninConnect.Modules.Messaging.Contracts.Events;
+using BeninConnect.Shared.Application.Common;
+using BeninConnect.Shared.Application.IntegrationEvents;
 
-namespace BeninConnect.Modules.Messaging.Application;
+namespace BeninConnect.Modules.Messaging.Application.Support;
 
 /// <summary>Messages du compte officiel : envoi (temps réel, notification, audit) et lecture des messages du membre.</summary>
 public sealed class OfficialMessages(IMessagingDb db, IEventBus bus, IChatNotifier live, IAdminSession admin, TimeProvider clock, MessageViews messageViews)

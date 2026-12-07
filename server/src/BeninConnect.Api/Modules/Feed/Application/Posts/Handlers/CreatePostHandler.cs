@@ -1,8 +1,13 @@
 using BeninConnect.Modules.Communities.Contracts;
 using BeninConnect.Modules.Feed.Domain;
 using BeninConnect.Shared.Application;
+using BeninConnect.Modules.Feed.Application.Commands;
+using BeninConnect.Modules.Feed.Application.Dtos;
+using BeninConnect.Modules.Feed.Domain.Posts;
+using BeninConnect.Shared.Application.Common;
+using BeninConnect.Shared.Application.Mediator;
 
-namespace BeninConnect.Modules.Feed.Application;
+namespace BeninConnect.Modules.Feed.Application.Posts.Handlers;
 
 public sealed class CreatePostHandler(IFeedDb db, ICommunityDirectory communityDirectory, ICurrentUser me, TimeProvider clock, PostMentions postMentions) : IRequestHandler<CreatePostCommand, PostDto>
 {

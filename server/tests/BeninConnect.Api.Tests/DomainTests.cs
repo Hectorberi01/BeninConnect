@@ -3,6 +3,10 @@ using BeninConnect.Modules.Events.Domain;
 using BeninConnect.Modules.Feed.Domain;
 using BeninConnect.Modules.Messaging.Domain;
 using BeninConnect.Shared.Domain;
+using BeninConnect.Modules.Communities.Domain.Communities;
+using BeninConnect.Modules.Events.Domain.CommunityEvents;
+using BeninConnect.Modules.Feed.Domain.Posts;
+using BeninConnect.Shared.Domain.DomainErrors;
 
 namespace BeninConnect.Api.Tests;
 

@@ -3,6 +3,10 @@ using BeninConnect.Modules.Moderation.Domain;
 using BeninConnect.Modules.Moderation.Infrastructure.Persistence;
 using BeninConnect.Shared.Application;
 using Microsoft.EntityFrameworkCore;
+using BeninConnect.Modules.Moderation.Contracts.Dtos;
+using BeninConnect.Modules.Moderation.Domain.Reports;
+using BeninConnect.Shared.Application.Common;
+using BeninConnect.Shared.Application.Dtos;
 
 namespace BeninConnect.Modules.Moderation.Infrastructure;
 

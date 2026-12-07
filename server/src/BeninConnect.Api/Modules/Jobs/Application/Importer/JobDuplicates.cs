@@ -1,7 +1,10 @@
 using BeninConnect.Modules.Jobs.Domain;
 using Microsoft.EntityFrameworkCore;
+using BeninConnect.Modules.Jobs.Application.Abstractions;
+using BeninConnect.Modules.Jobs.Domain.Enums;
+using BeninConnect.Modules.Jobs.Domain.Offer;
 
-namespace BeninConnect.Modules.Jobs.Application;
+namespace BeninConnect.Modules.Jobs.Application.Importer;
 
 /// <summary>Doublons entre sources : liaison à l'import, libération quand l'offre principale expire.</summary>
 public sealed class JobDuplicates(IJobsDb db)

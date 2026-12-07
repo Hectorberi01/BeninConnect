@@ -1,6 +1,6 @@
 using System.Net;
 
-namespace BeninConnect.Modules.Jobs.Infrastructure.Sources;
+namespace BeninConnect.Modules.Jobs.Infrastructure.Sources.SourceSupport;
 
 /// <summary>Codes pays ISO 3 → ISO 2 des pays suivis (Afrique de l'Ouest et voisins).</summary>
 internal static class Countries

@@ -1,7 +1,10 @@
 using BeninConnect.Modules.Events.Domain;
 using BeninConnect.Shared.Application;
+using BeninConnect.Modules.Events.Application.Dtos;
+using BeninConnect.Modules.Events.Domain.CommunityEvents;
+using BeninConnect.Shared.Application.Mediator;
 
-namespace BeninConnect.Modules.Events.Application;
+namespace BeninConnect.Modules.Events.Application.Queries;
 
 public sealed record GetEventsQuery(string? Search, string? Category, string? City, EventPeriod Period) : IQuery<IReadOnlyList<EventDto>>;
 

@@ -1,4 +1,4 @@
-namespace BeninConnect.Shared.Api;
+namespace BeninConnect.Shared.Api.Requests;
 
 public sealed record IdsRequest(IReadOnlyList<Guid> Ids);
 

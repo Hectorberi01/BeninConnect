@@ -26,7 +26,7 @@ namespace BeninConnect.Api.Modules.Moderation.Infrastructure.Persistence.Migrati
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
 
-            modelBuilder.Entity("BeninConnect.Modules.Moderation.Domain.Report", b =>
+            modelBuilder.Entity("BeninConnect.Modules.Moderation.Domain.Reports.Report", b =>
                 {
                     b.Property<Guid>("Id")
                         .HasColumnType("uuid");

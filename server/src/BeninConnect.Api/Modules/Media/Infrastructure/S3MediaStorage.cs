@@ -3,6 +3,9 @@ using Amazon.S3;
 using Amazon.S3.Model;
 using BeninConnect.Modules.Media.Application;
 using BeninConnect.Modules.Media.Domain;
+using BeninConnect.Modules.Media.Application.Dtos;
+using BeninConnect.Modules.Media.Application.Media;
+using BeninConnect.Modules.Media.Infrastructure.Storage;
 
 namespace BeninConnect.Modules.Media.Infrastructure;
 

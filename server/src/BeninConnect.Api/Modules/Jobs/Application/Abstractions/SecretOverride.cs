@@ -1,4 +1,4 @@
-namespace BeninConnect.Modules.Jobs.Application;
+namespace BeninConnect.Modules.Jobs.Application.Abstractions;
 
 public sealed class SecretOverride
 {

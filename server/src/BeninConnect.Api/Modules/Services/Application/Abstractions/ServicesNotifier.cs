@@ -1,7 +1,10 @@
 using BeninConnect.Modules.Notifications.Contracts;
 using BeninConnect.Shared.Application;
+using BeninConnect.Modules.Notifications.Contracts.Events;
+using BeninConnect.Shared.Application.Common;
+using BeninConnect.Shared.Application.IntegrationEvents;
 
-namespace BeninConnect.Modules.Services.Application;
+namespace BeninConnect.Modules.Services.Application.Abstractions;
 
 /// <summary>Notifications envoyées aux membres par le module.</summary>
 public sealed class ServicesNotifier(IEventBus bus)

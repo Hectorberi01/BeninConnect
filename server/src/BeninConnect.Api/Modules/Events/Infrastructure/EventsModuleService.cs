@@ -2,6 +2,9 @@ using BeninConnect.Modules.Events.Contracts;
 using BeninConnect.Modules.Events.Infrastructure.Persistence;
 using BeninConnect.Shared.Application;
 using Microsoft.EntityFrameworkCore;
+using BeninConnect.Modules.Events.Contracts.Dtos;
+using BeninConnect.Shared.Application.Common;
+using BeninConnect.Shared.Application.Dtos;
 
 namespace BeninConnect.Modules.Events.Infrastructure;
 

@@ -7,6 +7,15 @@ using BeninConnect.Modules.Moderation.Infrastructure.Persistence;
 using BeninConnect.Shared.Api;
 using BeninConnect.Shared.Application;
 using BeninConnect.Shared.Infrastructure;
+using BeninConnect.Modules.Moderation.Api.Requests;
+using BeninConnect.Modules.Moderation.Application.AdminReports;
+using BeninConnect.Modules.Moderation.Application.Commands;
+using BeninConnect.Modules.Moderation.Application.Queries;
+using BeninConnect.Modules.Moderation.Application.Targets;
+using BeninConnect.Modules.Moderation.Domain.Reports;
+using BeninConnect.Shared.Application.Common;
+using BeninConnect.Shared.Application.Mediator;
+using BeninConnect.Shared.Application.ScheduledTasks;
 
 namespace BeninConnect.Modules.Moderation.Api;
 

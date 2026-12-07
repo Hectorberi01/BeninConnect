@@ -2,7 +2,7 @@ using BeninConnect.Modules.Communities.Contracts;
 using BeninConnect.Modules.Events.Contracts;
 using BeninConnect.Modules.Feed.Contracts;
 
-namespace BeninConnect.Modules.Administration.Application;
+namespace BeninConnect.Modules.Administration.Application.AdminExports;
 
 public sealed class CommunitiesExport(ICommunityAdministration communityAdmin, IFeedStatistics feedStatistics, IEventsModule events) : IAdminExport
 {

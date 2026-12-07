@@ -1,4 +1,4 @@
-namespace BeninConnect.Modules.Services.Domain;
+namespace BeninConnect.Modules.Services.Domain.Enums;
 
 public enum PriceType
 {

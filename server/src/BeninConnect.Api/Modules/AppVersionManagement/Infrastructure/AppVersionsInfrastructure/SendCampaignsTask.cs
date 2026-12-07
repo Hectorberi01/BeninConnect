@@ -1,7 +1,9 @@
 using BeninConnect.Modules.AppVersionManagement.Application;
 using BeninConnect.Shared.Application;
+using BeninConnect.Shared.Application.Dtos;
+using BeninConnect.Shared.Application.ScheduledTasks;
 
-namespace BeninConnect.Modules.AppVersionManagement.Infrastructure;
+namespace BeninConnect.Modules.AppVersionManagement.Infrastructure.AppVersionsInfrastructure;
 
 /// <summary>Envoi des relances validées par un administrateur, par lots.</summary>
 public sealed class SendCampaignsTask(CampaignSender sender) : IScheduledTask

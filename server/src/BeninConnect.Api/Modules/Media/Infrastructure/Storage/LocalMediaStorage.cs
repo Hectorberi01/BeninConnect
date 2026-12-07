@@ -1,7 +1,9 @@
 using BeninConnect.Modules.Media.Application;
 using BeninConnect.Modules.Media.Domain;
+using BeninConnect.Modules.Media.Application.Dtos;
+using BeninConnect.Modules.Media.Application.Media;
 
-namespace BeninConnect.Modules.Media.Infrastructure;
+namespace BeninConnect.Modules.Media.Infrastructure.Storage;
 
 public sealed class LocalMediaStorage(string directory) : IMediaStorage
 {

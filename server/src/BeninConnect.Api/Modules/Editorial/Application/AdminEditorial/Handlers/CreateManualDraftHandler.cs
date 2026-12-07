@@ -1,8 +1,12 @@
 using BeninConnect.Modules.Administration.Contracts;
 using BeninConnect.Modules.Editorial.Domain;
 using BeninConnect.Shared.Application;
+using BeninConnect.Modules.Editorial.Application.Abstractions;
+using BeninConnect.Modules.Editorial.Application.Commands;
+using BeninConnect.Modules.Editorial.Application.Dtos;
+using BeninConnect.Shared.Application.Mediator;
 
-namespace BeninConnect.Modules.Editorial.Application;
+namespace BeninConnect.Modules.Editorial.Application.AdminEditorial.Handlers;
 
 public sealed class CreateManualDraftHandler(IEditorialDb db, IAdminSession admin, TimeProvider clock, CandidateViews candidateViews) : IRequestHandler<CreateManualDraftCommand, CandidateDto>
 {

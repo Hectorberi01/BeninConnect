@@ -3,8 +3,13 @@ using BeninConnect.Modules.Messaging.Contracts;
 using BeninConnect.Shared.Application;
 using BeninConnect.Shared.Domain;
 using Microsoft.EntityFrameworkCore;
+using BeninConnect.Modules.Voyages.Application.Abstractions;
+using BeninConnect.Modules.Voyages.Application.Commands;
+using BeninConnect.Shared.Application.Common;
+using BeninConnect.Shared.Application.Mediator;
+using BeninConnect.Shared.Domain.DomainErrors;
 
-namespace BeninConnect.Modules.Voyages.Application;
+namespace BeninConnect.Modules.Voyages.Application.Bookings.Handlers;
 
 public sealed class AcceptBookingHandler(IMemberRelations memberRelations, IMessagingModule messaging, ICurrentUser me, TimeProvider clock, BookingStore bookingStore, BookingViews bookingViews) : IRequestHandler<AcceptBookingCommand, BookingDto>
 {

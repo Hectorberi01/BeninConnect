@@ -1,3 +1,5 @@
+using BeninConnect.Modules.Jobs.Domain.Enums;
+
 namespace BeninConnect.Modules.Jobs.Domain;
 
 /// <summary>Offre lue chez une source, déjà normalisée (texte brut, pays ISO2, contrat).</summary>

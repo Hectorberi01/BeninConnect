@@ -1,6 +1,9 @@
 using BeninConnect.Shared.Application;
+using BeninConnect.Modules.Feed.Application.Dtos;
+using BeninConnect.Shared.Application.Dtos;
+using BeninConnect.Shared.Application.Mediator;
 
-namespace BeninConnect.Modules.Feed.Application;
+namespace BeninConnect.Modules.Feed.Application.Queries;
 
 public sealed record GetFeedQuery(int Skip, int Take) : IQuery<PagedResult<PostDto>>;
 

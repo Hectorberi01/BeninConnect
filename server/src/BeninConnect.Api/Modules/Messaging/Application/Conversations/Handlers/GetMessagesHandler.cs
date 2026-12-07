@@ -1,8 +1,12 @@
 using BeninConnect.Shared.Application;
 using BeninConnect.Shared.Domain;
 using Microsoft.EntityFrameworkCore;
+using BeninConnect.Modules.Messaging.Application.Dtos;
+using BeninConnect.Modules.Messaging.Application.Queries;
+using BeninConnect.Shared.Application.Common;
+using BeninConnect.Shared.Application.Mediator;
 
-namespace BeninConnect.Modules.Messaging.Application;
+namespace BeninConnect.Modules.Messaging.Application.Conversations.Handlers;
 
 public sealed class GetMessagesHandler(IMessagingDb db, ICurrentUser me, ConversationStore conversationStore, MessageViews messageViews) : IRequestHandler<GetMessagesQuery, IReadOnlyList<MessageDto>>
 {

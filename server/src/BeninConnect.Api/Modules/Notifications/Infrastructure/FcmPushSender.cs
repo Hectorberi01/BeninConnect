@@ -4,6 +4,10 @@ using System.Net.Http.Json;
 using System.Text.Json;
 using BeninConnect.Modules.Notifications.Application;
 using Microsoft.Extensions.Logging;
+using BeninConnect.Modules.Notifications.Application.Dtos;
+using BeninConnect.Modules.Notifications.Application.Push;
+using BeninConnect.Modules.Notifications.Infrastructure.Dtos;
+using BeninConnect.Modules.Notifications.Infrastructure.PushInfrastructure;
 
 namespace BeninConnect.Modules.Notifications.Infrastructure;
 

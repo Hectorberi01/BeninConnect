@@ -2,6 +2,11 @@ using System.Collections.Concurrent;
 using System.Diagnostics;
 using BeninConnect.Shared.Application;
 using BeninConnect.Shared.Domain;
+using BeninConnect.BackgroundJobs.Scheduling.Dtos;
+using BeninConnect.Shared.Application.Dtos;
+using BeninConnect.Shared.Application.IntegrationEvents;
+using BeninConnect.Shared.Application.ScheduledTasks;
+using BeninConnect.Shared.Domain.DomainErrors;
 
 namespace BeninConnect.BackgroundJobs.Scheduling;
 

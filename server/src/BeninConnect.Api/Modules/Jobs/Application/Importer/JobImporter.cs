@@ -1,8 +1,11 @@
 using BeninConnect.Modules.Jobs.Domain;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
+using BeninConnect.Modules.Jobs.Application.Abstractions;
+using BeninConnect.Modules.Jobs.Application.Dtos;
+using BeninConnect.Modules.Jobs.Domain.Enums;
 
-namespace BeninConnect.Modules.Jobs.Application;
+namespace BeninConnect.Modules.Jobs.Application.Importer;
 
 /// <summary>Import d'une source : lecture des recherches page par page, expiration et purge, compte rendu.</summary>
 public sealed class JobImporter(

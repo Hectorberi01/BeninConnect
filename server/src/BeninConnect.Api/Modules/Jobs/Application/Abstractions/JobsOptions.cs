@@ -1,6 +1,7 @@
 using BeninConnect.Modules.Jobs.Domain;
+using BeninConnect.Modules.Jobs.Domain.Enums;
 
-namespace BeninConnect.Modules.Jobs.Application;
+namespace BeninConnect.Modules.Jobs.Application.Abstractions;
 
 /// <summary>Section « Jobs » : réglages techniques. Sources, recherches et secrets se règlent dans la console.</summary>
 public sealed class JobsOptions

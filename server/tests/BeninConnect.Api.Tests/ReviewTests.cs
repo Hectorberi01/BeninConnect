@@ -4,6 +4,7 @@ using System.Net.Http.Json;
 using BeninConnect.Shared.Application;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.Extensions.DependencyInjection;
+using BeninConnect.Shared.Application.Common;
 
 namespace BeninConnect.Api.Tests;
 

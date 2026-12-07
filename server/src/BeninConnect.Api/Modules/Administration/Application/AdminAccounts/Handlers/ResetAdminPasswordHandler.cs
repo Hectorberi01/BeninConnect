@@ -1,7 +1,12 @@
 using BeninConnect.Shared.Application;
 using Microsoft.EntityFrameworkCore;
+using BeninConnect.Modules.Administration.Application.AdminSessions;
+using BeninConnect.Modules.Administration.Application.Commands;
+using BeninConnect.Modules.Administration.Application.Dtos;
+using BeninConnect.Shared.Application.Common;
+using BeninConnect.Shared.Application.Mediator;
 
-namespace BeninConnect.Modules.Administration.Application;
+namespace BeninConnect.Modules.Administration.Application.AdminAccounts.Handlers;
 
 public sealed class ResetAdminPasswordHandler(IAdministrationDb db, AdminSession admin, IPasswordHasher hasher) : IRequestHandler<ResetAdminPasswordCommand, AdminAccountDto>
 {

@@ -1,3 +1,5 @@
+using BeninConnect.Modules.Events.Contracts.Dtos;
+
 namespace BeninConnect.Modules.Events.Contracts;
 
 public interface IEventsModule

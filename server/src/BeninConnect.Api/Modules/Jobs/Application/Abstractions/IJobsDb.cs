@@ -1,8 +1,9 @@
 using BeninConnect.Modules.Jobs.Domain;
 using Microsoft.EntityFrameworkCore;
 using BeninConnect.Shared.Application;
+using BeninConnect.Modules.Jobs.Domain.Offer;
 
-namespace BeninConnect.Modules.Jobs.Application;
+namespace BeninConnect.Modules.Jobs.Application.Abstractions;
 
 public interface IJobsDb : IModuleDb
 {

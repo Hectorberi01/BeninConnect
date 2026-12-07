@@ -2,8 +2,13 @@ using BeninConnect.Modules.Communities.Contracts;
 using BeninConnect.Modules.Identity.Contracts;
 using BeninConnect.Shared.Application;
 using Microsoft.EntityFrameworkCore;
+using BeninConnect.Modules.Events.Application.CommunityEvents;
+using BeninConnect.Modules.Events.Application.Dtos;
+using BeninConnect.Modules.Events.Application.Queries;
+using BeninConnect.Shared.Application.Common;
+using BeninConnect.Shared.Application.Mediator;
 
-namespace BeninConnect.Modules.Events.Application;
+namespace BeninConnect.Modules.Events.Application.AdminEvents;
 
 public sealed class GetAdminEventsHandler(IEventsDb db, IMemberDirectory memberDirectory, ICommunityDirectory communityDirectory, TimeProvider clock) : IRequestHandler<GetAdminEventsQuery, IReadOnlyList<AdminEventDto>>
 {

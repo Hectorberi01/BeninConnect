@@ -4,8 +4,9 @@ using BeninConnect.Modules.Feed.Contracts;
 using BeninConnect.Modules.Messaging.Contracts;
 using BeninConnect.Modules.Moderation.Contracts;
 using BeninConnect.Modules.Notifications.Contracts;
+using BeninConnect.Modules.Identity.Application.Dtos;
 
-namespace BeninConnect.Modules.Identity.Application;
+namespace BeninConnect.Modules.Identity.Application.AdminMembers;
 
 /// <summary>Lit l'activité d'un membre par les contrats des autres modules.</summary>
 public sealed class MemberActivityReader(

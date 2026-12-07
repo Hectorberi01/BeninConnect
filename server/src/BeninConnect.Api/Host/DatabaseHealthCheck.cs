@@ -4,6 +4,7 @@ using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Diagnostics.HealthChecks;
 using Npgsql;
+using BeninConnect.Shared.Infrastructure.Dtos;
 
 namespace BeninConnect.Host;
 

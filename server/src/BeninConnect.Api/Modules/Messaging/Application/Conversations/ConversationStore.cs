@@ -1,8 +1,9 @@
 using BeninConnect.Modules.Messaging.Domain;
 using BeninConnect.Shared.Application;
 using Microsoft.EntityFrameworkCore;
+using BeninConnect.Shared.Application.Common;
 
-namespace BeninConnect.Modules.Messaging.Application;
+namespace BeninConnect.Modules.Messaging.Application.Conversations;
 
 /// <summary>Conversations du membre connecté (404 si il n'y participe pas) et messages cités.</summary>
 public sealed class ConversationStore(IMessagingDb db, ICurrentUser me, BlockCheck blockCheck)

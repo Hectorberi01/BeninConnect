@@ -1,7 +1,7 @@
 using BeninConnect.Modules.Voyages.Domain;
 using Microsoft.EntityFrameworkCore;
 
-namespace BeninConnect.Modules.Voyages.Application;
+namespace BeninConnect.Modules.Voyages.Application.Abstractions;
 
 /// <summary>Activation du module par l'équipe.</summary>
 public sealed class VoyagesAvailability(IVoyagesDb db)

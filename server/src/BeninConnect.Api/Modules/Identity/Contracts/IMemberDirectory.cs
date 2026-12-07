@@ -1,3 +1,5 @@
+using BeninConnect.Modules.Identity.Contracts.Dtos;
+
 namespace BeninConnect.Modules.Identity.Contracts;
 
 // Contrat public du module Identity : seule partie visible des autres modules.

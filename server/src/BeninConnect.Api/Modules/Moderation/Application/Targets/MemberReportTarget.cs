@@ -1,7 +1,9 @@
 using BeninConnect.Modules.Identity.Contracts;
 using BeninConnect.Modules.Moderation.Domain;
+using BeninConnect.Modules.Moderation.Application.Dtos;
+using BeninConnect.Modules.Moderation.Domain.Reports;
 
-namespace BeninConnect.Modules.Moderation.Application;
+namespace BeninConnect.Modules.Moderation.Application.Targets;
 
 public sealed class MemberReportTarget(IMemberDirectory memberDirectory) : ISuspendableTarget
 {

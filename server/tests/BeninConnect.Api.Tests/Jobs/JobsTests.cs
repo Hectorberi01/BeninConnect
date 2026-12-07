@@ -8,6 +8,7 @@ using BeninConnect.Modules.Jobs.Infrastructure.Sources;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
+using BeninConnect.Modules.Jobs.Infrastructure.Sources.SourceSupport;
 
 namespace BeninConnect.Api.Tests.Jobs;
 

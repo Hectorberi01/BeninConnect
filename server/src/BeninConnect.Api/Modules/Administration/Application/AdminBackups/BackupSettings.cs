@@ -1,4 +1,4 @@
-namespace BeninConnect.Modules.Administration.Application;
+namespace BeninConnect.Modules.Administration.Application.AdminBackups;
 
 public sealed class BackupSettings
 {

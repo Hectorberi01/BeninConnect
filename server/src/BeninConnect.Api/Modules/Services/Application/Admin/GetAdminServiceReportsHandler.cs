@@ -1,7 +1,14 @@
 using BeninConnect.Shared.Application;
 using Microsoft.EntityFrameworkCore;
+using BeninConnect.Modules.Services.Application.Abstractions;
+using BeninConnect.Modules.Services.Application.Admin.AdminServicesSupport;
+using BeninConnect.Modules.Services.Application.Dtos;
+using BeninConnect.Modules.Services.Application.Queries;
+using BeninConnect.Shared.Application.Common;
+using BeninConnect.Shared.Application.Dtos;
+using BeninConnect.Shared.Application.Mediator;
 
-namespace BeninConnect.Modules.Services.Application;
+namespace BeninConnect.Modules.Services.Application.Admin;
 
 // Console des services : signalements.
 public sealed class GetAdminServiceReportsHandler(IServicesDb db, AdminServicesReader reader) : IRequestHandler<GetAdminServiceReportsQuery, PagedResult<AdminReportDto>>

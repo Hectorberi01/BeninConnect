@@ -1,7 +1,8 @@
 using BeninConnect.Modules.Voyages.Domain;
 using BeninConnect.Shared.Application;
+using BeninConnect.Shared.Application.Common;
 
-namespace BeninConnect.Modules.Voyages.Application;
+namespace BeninConnect.Modules.Voyages.Application.Alerts;
 
 /// <summary>Alertes de trajet : au plus 5 par membre. Outils communs à ses handlers.</summary>
 public sealed class AlertSupport()

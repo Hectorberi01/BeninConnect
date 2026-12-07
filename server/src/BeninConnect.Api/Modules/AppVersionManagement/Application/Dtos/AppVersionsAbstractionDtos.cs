@@ -1,6 +1,6 @@
 using BeninConnect.Modules.AppVersionManagement.Domain;
 
-namespace BeninConnect.Modules.AppVersionManagement.Application;
+namespace BeninConnect.Modules.AppVersionManagement.Application.Dtos;
 
 /// <summary>Version de référence d'une plateforme (enregistrée ou par défaut).</summary>
 public sealed record ReleaseInfo(string Platform, string? LatestVersion, string? MinimumSupportedVersion, string StoreUrl, DateTimeOffset? UpdatedAt, string? UpdatedBy)

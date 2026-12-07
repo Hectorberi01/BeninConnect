@@ -1,6 +1,9 @@
 using BeninConnect.Shared.Application;
+using BeninConnect.Modules.Jobs.Application.Dtos;
+using BeninConnect.Modules.Jobs.Application.Queries;
+using BeninConnect.Shared.Application.Mediator;
 
-namespace BeninConnect.Modules.Jobs.Application;
+namespace BeninConnect.Modules.Jobs.Application.MemberJobs.Handlers;
 
 public sealed class JobSearchHandler(MemberJobSupport support) : IRequestHandler<JobSearchQuery, JobPageDto>
 {

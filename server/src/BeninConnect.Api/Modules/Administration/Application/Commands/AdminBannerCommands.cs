@@ -1,6 +1,8 @@
 using BeninConnect.Shared.Application;
+using BeninConnect.Modules.Administration.Application.Dtos;
+using BeninConnect.Shared.Application.Mediator;
 
-namespace BeninConnect.Modules.Administration.Application;
+namespace BeninConnect.Modules.Administration.Application.Commands;
 
 public sealed record CreateBannerCommand(BannerInput Input) : ICommand<BannerDto>;
 

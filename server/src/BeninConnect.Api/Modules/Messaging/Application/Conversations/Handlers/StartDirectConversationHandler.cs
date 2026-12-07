@@ -3,8 +3,14 @@ using BeninConnect.Modules.Messaging.Domain;
 using BeninConnect.Shared.Application;
 using BeninConnect.Shared.Domain;
 using Microsoft.EntityFrameworkCore;
+using BeninConnect.Modules.Messaging.Application.Commands;
+using BeninConnect.Modules.Messaging.Application.Dtos;
+using BeninConnect.Modules.Messaging.Application.Support;
+using BeninConnect.Shared.Application.Common;
+using BeninConnect.Shared.Application.Mediator;
+using BeninConnect.Shared.Domain.DomainErrors;
 
-namespace BeninConnect.Modules.Messaging.Application;
+namespace BeninConnect.Modules.Messaging.Application.Conversations.Handlers;
 
 public sealed class StartDirectConversationHandler(IMessagingDb db, IMemberDirectory memberDirectory, IMemberRelations memberRelations, ICurrentUser me, TimeProvider clock, OfficialConversations official, BlockCheck blockCheck) : IRequestHandler<StartDirectConversationCommand, ConversationDto>
 {

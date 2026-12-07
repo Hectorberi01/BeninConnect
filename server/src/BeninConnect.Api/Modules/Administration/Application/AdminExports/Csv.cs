@@ -1,7 +1,7 @@
 using System.Globalization;
 using System.Text;
 
-namespace BeninConnect.Modules.Administration.Application;
+namespace BeninConnect.Modules.Administration.Application.AdminExports;
 
 /// <summary>Format CSV : point-virgule + BOM UTF-8, ouverture directe dans Excel en français.</summary>
 public static class Csv

@@ -4,8 +4,14 @@ using BeninConnect.Modules.Feed.Contracts;
 using BeninConnect.Modules.Messaging.Contracts;
 using BeninConnect.Modules.Moderation.Contracts;
 using BeninConnect.Modules.Notifications.Contracts;
+using BeninConnect.Modules.Communities.Contracts.Dtos;
+using BeninConnect.Modules.Events.Contracts.Dtos;
+using BeninConnect.Modules.Feed.Contracts.Dtos;
+using BeninConnect.Modules.Messaging.Contracts.Dtos;
+using BeninConnect.Modules.Moderation.Contracts.Dtos;
+using BeninConnect.Modules.Notifications.Contracts.Dtos;
 
-namespace BeninConnect.Modules.Identity.Application;
+namespace BeninConnect.Modules.Identity.Application.Dtos;
 
 public sealed record AdminMemberDto(
     Guid Id, string FirstName, string LastName, string Email, string Country, string City, string AvatarColor, string? AvatarImage,

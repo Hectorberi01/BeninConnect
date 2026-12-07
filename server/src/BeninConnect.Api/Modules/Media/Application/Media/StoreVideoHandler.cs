@@ -1,8 +1,12 @@
 using BeninConnect.Modules.Media.Domain;
 using BeninConnect.Shared.Application;
 using BeninConnect.Shared.Domain;
+using BeninConnect.Modules.Media.Application.Commands;
+using BeninConnect.Modules.Media.Application.Dtos;
+using BeninConnect.Shared.Application.Mediator;
+using BeninConnect.Shared.Domain.DomainErrors;
 
-namespace BeninConnect.Modules.Media.Application;
+namespace BeninConnect.Modules.Media.Application.Media;
 
 public sealed class StoreVideoHandler(IMediaStorage storage, IMediaFormats formats) : IRequestHandler<StoreVideoCommand, MediaResponse>
 {

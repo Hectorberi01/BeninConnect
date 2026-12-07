@@ -1,6 +1,7 @@
 using BeninConnect.Modules.Jobs.Domain;
+using BeninConnect.Modules.Jobs.Domain.Enums;
 
-namespace BeninConnect.Modules.Jobs.Application;
+namespace BeninConnect.Modules.Jobs.Application.Dtos;
 
 /// <summary>Identifiants de la source pour un import (jamais de donnée personnelle de membre).</summary>
 public sealed record JobSourceContext(string? ClientId, string? Secret);

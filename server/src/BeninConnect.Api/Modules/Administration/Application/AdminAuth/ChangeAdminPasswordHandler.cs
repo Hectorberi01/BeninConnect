@@ -1,7 +1,13 @@
 using BeninConnect.Shared.Application;
 using BeninConnect.Shared.Domain;
+using BeninConnect.Modules.Administration.Application.AdminSessions;
+using BeninConnect.Modules.Administration.Application.Commands;
+using BeninConnect.Modules.Administration.Application.Dtos;
+using BeninConnect.Shared.Application.Common;
+using BeninConnect.Shared.Application.Mediator;
+using BeninConnect.Shared.Domain.DomainErrors;
 
-namespace BeninConnect.Modules.Administration.Application;
+namespace BeninConnect.Modules.Administration.Application.AdminAuth;
 
 public sealed class ChangeAdminPasswordHandler(IAdministrationDb db, IPasswordHasher hasher, AdminSession admin) : IRequestHandler<ChangeAdminPasswordCommand, AdminMeDto>
 {

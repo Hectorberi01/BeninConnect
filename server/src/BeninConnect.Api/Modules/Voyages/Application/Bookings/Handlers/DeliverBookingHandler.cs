@@ -1,8 +1,13 @@
 using BeninConnect.Shared.Application;
 using BeninConnect.Shared.Domain;
 using Microsoft.EntityFrameworkCore;
+using BeninConnect.Modules.Voyages.Application.Abstractions;
+using BeninConnect.Modules.Voyages.Application.Commands;
+using BeninConnect.Shared.Application.Common;
+using BeninConnect.Shared.Application.Mediator;
+using BeninConnect.Shared.Domain.DomainErrors;
 
-namespace BeninConnect.Modules.Voyages.Application;
+namespace BeninConnect.Modules.Voyages.Application.Bookings.Handlers;
 
 public sealed class DeliverBookingHandler(IVoyagesDb db, IPasswordHasher hasher, ICurrentUser me, TimeProvider clock, BookingStore bookingStore, BookingViews bookingViews) : IRequestHandler<DeliverBookingCommand, BookingDto>
 {

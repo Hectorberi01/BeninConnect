@@ -1,6 +1,8 @@
 using BeninConnect.Shared.Domain;
+using BeninConnect.Shared.Domain.DomainErrors;
+using BeninConnect.Shared.Domain.DomainEvents;
 
-namespace BeninConnect.Modules.Feed.Domain;
+namespace BeninConnect.Modules.Feed.Domain.Posts;
 
 public sealed class Comment : IRaisesDomainEvents
 {

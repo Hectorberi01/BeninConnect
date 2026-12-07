@@ -1,4 +1,6 @@
-namespace BeninConnect.Modules.Media.Application;
+using BeninConnect.Modules.Media.Application.Dtos;
+
+namespace BeninConnect.Modules.Media.Application.Media;
 
 /// <summary>Disque local ou stockage objet S3.</summary>
 public interface IMediaStorage

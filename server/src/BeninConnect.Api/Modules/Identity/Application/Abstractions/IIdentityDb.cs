@@ -2,7 +2,7 @@ using BeninConnect.Modules.Identity.Domain;
 using Microsoft.EntityFrameworkCore;
 using BeninConnect.Shared.Application;
 
-namespace BeninConnect.Modules.Identity.Application;
+namespace BeninConnect.Modules.Identity.Application.Abstractions;
 
 public interface IIdentityDb : IModuleDb
 {

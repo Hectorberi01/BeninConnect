@@ -1,4 +1,4 @@
-namespace BeninConnect.Modules.Media.Application;
+namespace BeninConnect.Modules.Media.Application.Dtos;
 
 /// <summary>Photo stockée : contenu à relayer, ou URL publique vers laquelle rediriger.</summary>
 public sealed record StoredImage(Stream? Content, long? Length, string ContentType, string? RedirectUrl);

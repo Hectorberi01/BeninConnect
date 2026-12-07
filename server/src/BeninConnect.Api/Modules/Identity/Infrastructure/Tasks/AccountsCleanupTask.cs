@@ -2,8 +2,11 @@ using BeninConnect.Modules.Identity.Application;
 using BeninConnect.Modules.Identity.Contracts;
 using BeninConnect.Shared.Application;
 using Microsoft.EntityFrameworkCore;
+using BeninConnect.Modules.Identity.Application.Abstractions;
+using BeninConnect.Shared.Application.Dtos;
+using BeninConnect.Shared.Application.ScheduledTasks;
 
-namespace BeninConnect.Modules.Identity.Infrastructure;
+namespace BeninConnect.Modules.Identity.Infrastructure.Tasks;
 
 /// <summary>
 /// Comptes : codes de réinitialisation expirés effacés, comptes jamais vérifiés supprimés après UnverifiedAccountDays

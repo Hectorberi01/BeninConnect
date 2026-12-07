@@ -1,5 +1,7 @@
 using BeninConnect.Modules.Moderation.Domain;
 using BeninConnect.Shared.Domain;
+using BeninConnect.Modules.Moderation.Domain.Reports;
+using BeninConnect.Shared.Domain.DomainErrors;
 
 namespace BeninConnect.Api.Tests;
 

@@ -2,6 +2,8 @@ using BeninConnect.Modules.Moderation.Application;
 using BeninConnect.Modules.Moderation.Contracts;
 using BeninConnect.Modules.Moderation.Domain;
 using Microsoft.Extensions.DependencyInjection;
+using BeninConnect.Modules.Moderation.Application.Targets;
+using BeninConnect.Modules.Moderation.Domain.Reports;
 
 namespace BeninConnect.Api.Tests;
 

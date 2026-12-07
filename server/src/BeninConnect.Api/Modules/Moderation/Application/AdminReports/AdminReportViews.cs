@@ -2,8 +2,12 @@ using BeninConnect.Modules.Identity.Contracts;
 using BeninConnect.Modules.Moderation.Domain;
 using BeninConnect.Shared.Application;
 using Microsoft.EntityFrameworkCore;
+using BeninConnect.Modules.Moderation.Application.Dtos;
+using BeninConnect.Modules.Moderation.Application.Targets;
+using BeninConnect.Modules.Moderation.Domain.Reports;
+using BeninConnect.Shared.Application.Common;
 
-namespace BeninConnect.Modules.Moderation.Application;
+namespace BeninConnect.Modules.Moderation.Application.AdminReports;
 
 /// <summary>Signalements vus par la console : aperçu de la cible, auteur, signalements ouverts.</summary>
 public sealed class AdminReportViews(IModerationDb db, ReportTargets targets, IMemberDirectory memberDirectory)

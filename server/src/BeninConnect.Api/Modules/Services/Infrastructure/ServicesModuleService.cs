@@ -3,6 +3,9 @@ using BeninConnect.Modules.Services.Domain;
 using BeninConnect.Modules.Services.Infrastructure.Persistence;
 using BeninConnect.Shared.Application;
 using Microsoft.EntityFrameworkCore;
+using BeninConnect.Modules.Services.Domain.Enums;
+using BeninConnect.Shared.Application.Common;
+using BeninConnect.Shared.Application.Dtos;
 
 namespace BeninConnect.Modules.Services.Infrastructure;
 

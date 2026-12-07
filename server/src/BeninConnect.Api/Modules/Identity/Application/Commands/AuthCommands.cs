@@ -1,8 +1,11 @@
 using System.Security.Cryptography;
 using BeninConnect.Modules.Identity.Contracts;
 using BeninConnect.Shared.Application;
+using BeninConnect.Modules.Identity.Application.Dtos;
+using BeninConnect.Modules.Identity.Contracts.Dtos;
+using BeninConnect.Shared.Application.Mediator;
 
-namespace BeninConnect.Modules.Identity.Application;
+namespace BeninConnect.Modules.Identity.Application.Commands;
 
 public sealed record LoginCommand(string Email, string Password) : ICommand<AuthResponse>, IValidatable
 {

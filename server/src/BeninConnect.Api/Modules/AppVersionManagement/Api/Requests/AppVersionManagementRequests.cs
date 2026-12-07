@@ -1,4 +1,4 @@
-namespace BeninConnect.Modules.AppVersionManagement.Api;
+namespace BeninConnect.Modules.AppVersionManagement.Api.Requests;
 
 public sealed record ReleaseBody(string? LatestVersion, string? MinimumSupportedVersion, string StoreUrl);
 

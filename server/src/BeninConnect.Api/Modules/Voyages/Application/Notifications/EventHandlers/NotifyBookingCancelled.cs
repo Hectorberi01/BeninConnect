@@ -1,7 +1,10 @@
 using BeninConnect.Modules.Voyages.Domain;
 using BeninConnect.Shared.Application;
+using BeninConnect.Modules.Voyages.Application.Abstractions;
+using BeninConnect.Modules.Voyages.Application.Bookings;
+using BeninConnect.Shared.Application.IntegrationEvents;
 
-namespace BeninConnect.Modules.Voyages.Application;
+namespace BeninConnect.Modules.Voyages.Application.Notifications.EventHandlers;
 
 public sealed class NotifyBookingCancelled(BookingTrips trips, BookingViews views, VoyagesNotifier notifier) : IDomainEventHandler<BookingCancelled>
 {

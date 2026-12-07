@@ -1,4 +1,6 @@
-namespace BeninConnect.Modules.Messaging.Application;
+using BeninConnect.Modules.Messaging.Application.Dtos;
+
+namespace BeninConnect.Modules.Messaging.Application.Conversations;
 
 /// <summary>Signature des liens de pièces jointes (le jeton de session n'est jamais mis dans une URL).</summary>
 public interface IAttachmentLinks

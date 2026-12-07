@@ -1,4 +1,4 @@
-namespace BeninConnect.Modules.AppVersionManagement.Domain;
+namespace BeninConnect.Modules.AppVersionManagement.Domain.UpdateCampaigns;
 
 public enum CampaignStatus
 {

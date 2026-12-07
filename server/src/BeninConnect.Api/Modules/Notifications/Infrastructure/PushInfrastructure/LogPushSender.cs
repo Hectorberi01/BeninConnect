@@ -1,8 +1,10 @@
 using BeninConnect.Modules.Notifications.Application;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
+using BeninConnect.Modules.Notifications.Application.Dtos;
+using BeninConnect.Modules.Notifications.Application.Push;
 
-namespace BeninConnect.Modules.Notifications.Infrastructure;
+namespace BeninConnect.Modules.Notifications.Infrastructure.PushInfrastructure;
 
 public sealed class LogPushSender(ILogger<LogPushSender> logger) : IPushSender
 {

@@ -1,8 +1,12 @@
 using BeninConnect.Modules.Administration.Contracts;
 using BeninConnect.Modules.AppVersionManagement.Domain;
 using BeninConnect.Shared.Application;
+using BeninConnect.Modules.AppVersionManagement.Application.Commands;
+using BeninConnect.Modules.AppVersionManagement.Application.Dtos;
+using BeninConnect.Shared.Application.Common;
+using BeninConnect.Shared.Application.Mediator;
 
-namespace BeninConnect.Modules.AppVersionManagement.Application;
+namespace BeninConnect.Modules.AppVersionManagement.Application.AdminAppVersions.Handlers;
 
 public sealed class DetectOutdatedHandler(OutdatedDetector detector, IAdminSession admin) : IRequestHandler<DetectOutdatedCommand, CampaignDto?>
 {

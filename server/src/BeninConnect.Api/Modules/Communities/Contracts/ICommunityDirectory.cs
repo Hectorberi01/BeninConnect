@@ -1,3 +1,5 @@
+using BeninConnect.Modules.Communities.Contracts.Dtos;
+
 namespace BeninConnect.Modules.Communities.Contracts;
 
 /// <summary>Communautés vues par les autres modules : informations, adhésions.</summary>

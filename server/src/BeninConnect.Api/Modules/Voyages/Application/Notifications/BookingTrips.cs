@@ -1,6 +1,7 @@
 using BeninConnect.Modules.Voyages.Domain;
+using BeninConnect.Modules.Voyages.Application.Abstractions;
 
-namespace BeninConnect.Modules.Voyages.Application;
+namespace BeninConnect.Modules.Voyages.Application.Notifications;
 
 // Notifications tirées des événements de domaine de Voyages, publiées dans la transaction de l'agrégat.
 

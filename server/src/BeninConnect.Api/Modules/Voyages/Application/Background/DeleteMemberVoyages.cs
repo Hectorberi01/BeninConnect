@@ -2,8 +2,12 @@ using BeninConnect.Modules.Identity.Contracts;
 using BeninConnect.Modules.Voyages.Domain;
 using BeninConnect.Shared.Application;
 using Microsoft.EntityFrameworkCore;
+using BeninConnect.Modules.Identity.Contracts.Events;
+using BeninConnect.Modules.Voyages.Application.Abstractions;
+using BeninConnect.Modules.Voyages.Domain.Enums;
+using BeninConnect.Shared.Application.IntegrationEvents;
 
-namespace BeninConnect.Modules.Voyages.Application;
+namespace BeninConnect.Modules.Voyages.Application.Background;
 
 /// <summary>Compte supprimé : ses trajets, réservations, avis, alertes et signalements sont effacés ; l'autre partie est prévenue.</summary>
 public sealed class DeleteMemberVoyages(IVoyagesDb db, TimeProvider clock, VoyagesNotifier voyagesNotifier) : IIntegrationEventHandler<MemberDeleted>

@@ -1,4 +1,6 @@
-namespace BeninConnect.Shared.Application;
+using BeninConnect.Shared.Application.Dtos;
+
+namespace BeninConnect.Shared.Application.Common;
 
 public static class ReactionMapping
 {

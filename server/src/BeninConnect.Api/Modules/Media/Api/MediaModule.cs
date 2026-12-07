@@ -7,6 +7,11 @@ using BeninConnect.Shared.Application;
 using BeninConnect.Shared.Infrastructure;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.FileProviders;
+using BeninConnect.Modules.Media.Application.Commands;
+using BeninConnect.Modules.Media.Application.Media;
+using BeninConnect.Modules.Media.Infrastructure.Storage;
+using BeninConnect.Shared.Application.Mediator;
+using BeninConnect.Shared.Application.ScheduledTasks;
 
 namespace BeninConnect.Modules.Media.Api;
 

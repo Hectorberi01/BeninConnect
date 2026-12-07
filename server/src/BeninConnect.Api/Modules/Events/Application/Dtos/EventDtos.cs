@@ -1,4 +1,4 @@
-namespace BeninConnect.Modules.Events.Application;
+namespace BeninConnect.Modules.Events.Application.Dtos;
 
 public sealed record EventDto(
     Guid Id, string Title, string Description, string Category, string City, string Country, string Address,

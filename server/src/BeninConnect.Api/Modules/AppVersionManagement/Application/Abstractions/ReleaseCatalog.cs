@@ -1,7 +1,8 @@
 using BeninConnect.Modules.AppVersionManagement.Domain;
 using Microsoft.EntityFrameworkCore;
+using BeninConnect.Modules.AppVersionManagement.Application.Dtos;
 
-namespace BeninConnect.Modules.AppVersionManagement.Application;
+namespace BeninConnect.Modules.AppVersionManagement.Application.Abstractions;
 
 /// <summary>Versions publiées par plateforme, avec le plancher commun MobileApp:MinimumVersion.</summary>
 public sealed class ReleaseCatalog(IAppVersionsDb db, AppVersionSettings settings)

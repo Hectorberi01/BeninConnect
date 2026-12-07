@@ -3,8 +3,15 @@ using BeninConnect.Modules.Media.Contracts;
 using BeninConnect.Modules.Services.Domain;
 using BeninConnect.Shared.Application;
 using Microsoft.EntityFrameworkCore;
+using BeninConnect.Modules.Media.Contracts.Events;
+using BeninConnect.Modules.Services.Application.Abstractions;
+using BeninConnect.Modules.Services.Application.Admin.AdminServicesSupport;
+using BeninConnect.Modules.Services.Application.Commands;
+using BeninConnect.Modules.Services.Domain.Enums;
+using BeninConnect.Shared.Application.IntegrationEvents;
+using BeninConnect.Shared.Application.Mediator;
 
-namespace BeninConnect.Modules.Services.Application;
+namespace BeninConnect.Modules.Services.Application.Admin.AdminProviders;
 
 public sealed class DeleteProviderHandler(IServicesDb db, IEventBus bus, IAdminSession admin, ServicesNotifier servicesNotifier, ProviderRemoval providerRemoval) : IRequestHandler<DeleteProviderCommand, bool>
 {

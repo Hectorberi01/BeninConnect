@@ -4,6 +4,7 @@ using System.Net.Http.Json;
 using System.Text.Json;
 using BeninConnect.Modules.Voyages.Application;
 using Microsoft.Extensions.DependencyInjection;
+using BeninConnect.Modules.Voyages.Application.Background;
 
 namespace BeninConnect.Api.Tests.Voyages;
 

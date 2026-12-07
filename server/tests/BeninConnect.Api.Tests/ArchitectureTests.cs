@@ -1,6 +1,9 @@
 using System.Text.RegularExpressions;
 using BeninConnect.Modules.Identity.Contracts;
 using BeninConnect.Shared.Application;
+using BeninConnect.Modules.Identity.Contracts.Events;
+using BeninConnect.Shared.Application.IntegrationEvents;
+using BeninConnect.Shared.Application.ScheduledTasks;
 
 namespace BeninConnect.Api.Tests;
 

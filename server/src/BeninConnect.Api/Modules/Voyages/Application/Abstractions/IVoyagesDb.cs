@@ -2,7 +2,7 @@ using BeninConnect.Modules.Voyages.Domain;
 using BeninConnect.Shared.Application;
 using Microsoft.EntityFrameworkCore;
 
-namespace BeninConnect.Modules.Voyages.Application;
+namespace BeninConnect.Modules.Voyages.Application.Abstractions;
 
 public interface IVoyagesDb : IModuleDb
 {

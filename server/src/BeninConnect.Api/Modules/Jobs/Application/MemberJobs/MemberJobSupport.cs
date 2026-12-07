@@ -1,8 +1,13 @@
 using BeninConnect.Modules.Jobs.Domain;
 using BeninConnect.Shared.Application;
 using Microsoft.EntityFrameworkCore;
+using BeninConnect.Modules.Jobs.Application.Abstractions;
+using BeninConnect.Modules.Jobs.Application.Dtos;
+using BeninConnect.Modules.Jobs.Domain.Enums;
+using BeninConnect.Modules.Jobs.Domain.Offer;
+using BeninConnect.Shared.Application.Common;
 
-namespace BeninConnect.Modules.Jobs.Application;
+namespace BeninConnect.Modules.Jobs.Application.MemberJobs;
 
 /// <summary>Rubrique Emploi des membres : offres visibles (actives, non masquées, hors doublons). Outils communs à ses handlers.</summary>
 public sealed class MemberJobSupport(IJobsDb db, ICurrentUser me)

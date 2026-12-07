@@ -1,4 +1,6 @@
-namespace BeninConnect.Modules.Messaging.Application;
+using BeninConnect.Modules.Messaging.Application.Dtos;
+
+namespace BeninConnect.Modules.Messaging.Application.Conversations;
 
 /// <summary>Diffusion en temps réel aux participants connectés (SignalR) ; sans effet pour les membres hors ligne.</summary>
 public interface IChatNotifier

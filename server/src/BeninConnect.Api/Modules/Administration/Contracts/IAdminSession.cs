@@ -1,4 +1,5 @@
 using Microsoft.AspNetCore.Builder;
+using BeninConnect.Modules.Administration.Contracts.Dtos;
 
 namespace BeninConnect.Modules.Administration.Contracts;
 

@@ -1,7 +1,13 @@
 using BeninConnect.Modules.Services.Domain;
 using BeninConnect.Shared.Application;
+using BeninConnect.Modules.Services.Application.Abstractions;
+using BeninConnect.Modules.Services.Application.Dtos;
+using BeninConnect.Modules.Services.Application.Queries;
+using BeninConnect.Modules.Services.Domain.Enums;
+using BeninConnect.Shared.Application.Common;
+using BeninConnect.Shared.Application.Mediator;
 
-namespace BeninConnect.Modules.Services.Application;
+namespace BeninConnect.Modules.Services.Application.ServiceRequests.Handlers;
 
 public sealed class GetServiceRequestHandler(IServicesDb db, ICurrentUser me, TimeProvider clock, ServiceRequestStore requestStore, ServiceRequestViews requestViews) : IRequestHandler<GetServiceRequestQuery, RequestDto>
 {

@@ -1,8 +1,9 @@
 using BeninConnect.Modules.Feed.Domain;
 using BeninConnect.Shared.Application;
 using Microsoft.EntityFrameworkCore;
+using BeninConnect.Modules.Feed.Domain.Posts;
 
-namespace BeninConnect.Modules.Feed.Application;
+namespace BeninConnect.Modules.Feed.Application.Posts;
 
 public interface IFeedDb : IModuleDb
 {

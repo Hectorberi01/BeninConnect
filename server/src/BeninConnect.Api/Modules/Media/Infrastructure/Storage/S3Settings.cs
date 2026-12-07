@@ -1,4 +1,4 @@
-namespace BeninConnect.Modules.Media.Infrastructure;
+namespace BeninConnect.Modules.Media.Infrastructure.Storage;
 
 /// <summary>Compatible AWS S3, Cloudflare R2, Hetzner Object Storage, Scaleway, OVHcloud, MinIO.</summary>
 public sealed class S3Settings

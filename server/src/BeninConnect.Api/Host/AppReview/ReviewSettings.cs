@@ -1,6 +1,6 @@
 using Microsoft.EntityFrameworkCore.Metadata;
 
-namespace BeninConnect.Host;
+namespace BeninConnect.Host.AppReview;
 
 /// <summary>
 /// Environnement de revue Apple / Google : API et base séparées, données de démonstration remises à zéro chaque nuit.

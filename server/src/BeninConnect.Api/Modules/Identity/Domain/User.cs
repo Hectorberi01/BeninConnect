@@ -1,4 +1,7 @@
 using BeninConnect.Shared.Domain;
+using BeninConnect.Modules.Identity.Domain.Events;
+using BeninConnect.Shared.Domain.DomainErrors;
+using BeninConnect.Shared.Domain.DomainEvents;
 
 namespace BeninConnect.Modules.Identity.Domain;
 

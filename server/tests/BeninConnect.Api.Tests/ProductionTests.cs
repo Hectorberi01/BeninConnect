@@ -8,6 +8,9 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
+using BeninConnect.Modules.Identity.Application.Abstractions;
+using BeninConnect.Modules.Identity.Infrastructure.EmailSenders;
+using BeninConnect.Shared.Infrastructure.Dtos;
 
 namespace BeninConnect.Api.Tests;
 

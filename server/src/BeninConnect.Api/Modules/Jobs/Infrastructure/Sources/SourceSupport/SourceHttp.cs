@@ -1,8 +1,9 @@
 using System.Net;
 using System.Text.Json;
 using BeninConnect.Modules.Jobs.Application;
+using BeninConnect.Modules.Jobs.Application.Abstractions;
 
-namespace BeninConnect.Modules.Jobs.Infrastructure.Sources;
+namespace BeninConnect.Modules.Jobs.Infrastructure.Sources.SourceSupport;
 
 /// <summary>Appels HTTP des sources : pause entre appels, 429/503 réessayés après Retry-After (3 fois au plus).</summary>
 public sealed class SourceHttp(JobsOptions options, TimeProvider clock)

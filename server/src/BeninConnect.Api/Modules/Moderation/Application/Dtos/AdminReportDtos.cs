@@ -1,6 +1,7 @@
 using BeninConnect.Modules.Moderation.Domain;
+using BeninConnect.Modules.Moderation.Domain.Reports;
 
-namespace BeninConnect.Modules.Moderation.Application;
+namespace BeninConnect.Modules.Moderation.Application.Dtos;
 
 public sealed record AdminReportDto(
     Guid Id, ReportTargetType TargetType, Guid TargetId, string TargetPreview, string? TargetAuthorName, Guid? PostId, bool TargetExists,

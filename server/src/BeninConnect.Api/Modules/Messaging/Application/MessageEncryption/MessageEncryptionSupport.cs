@@ -1,7 +1,8 @@
 using BeninConnect.Modules.Administration.Contracts;
 using BeninConnect.Shared.Application;
+using BeninConnect.Modules.Administration.Contracts.Dtos;
 
-namespace BeninConnect.Modules.Messaging.Application;
+namespace BeninConnect.Modules.Messaging.Application.MessageEncryption;
 
 /// <summary>Rôles SuperAdmin, Admin et Développeur ; le lancement est journalisé. Outils communs à ses handlers.</summary>
 public sealed class MessageEncryptionSupport(IAdminSession admin)

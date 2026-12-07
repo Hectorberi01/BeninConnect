@@ -1,6 +1,10 @@
 using BeninConnect.Shared.Application;
+using BeninConnect.Modules.Messaging.Application.Commands;
+using BeninConnect.Modules.Messaging.Application.Dtos;
+using BeninConnect.Shared.Application.Common;
+using BeninConnect.Shared.Application.Mediator;
 
-namespace BeninConnect.Modules.Messaging.Application;
+namespace BeninConnect.Modules.Messaging.Application.Conversations.Handlers;
 
 public sealed class SimulateReplyHandler(IMessagingDb db, IChatNotifier live, ICurrentUser me, TimeProvider clock, ConversationStore conversationStore) : IRequestHandler<SimulateReplyCommand, MessageDto>
 {

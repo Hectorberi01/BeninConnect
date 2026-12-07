@@ -4,6 +4,11 @@ using BeninConnect.Modules.Messaging.Domain;
 using BeninConnect.Shared.Application;
 using BeninConnect.Shared.Domain;
 using Microsoft.EntityFrameworkCore;
+using BeninConnect.Modules.Messaging.Application.Conversations;
+using BeninConnect.Modules.Messaging.Contracts.Events;
+using BeninConnect.Shared.Application.Common;
+using BeninConnect.Shared.Application.IntegrationEvents;
+using BeninConnect.Shared.Domain.DomainErrors;
 
 namespace BeninConnect.Modules.Messaging.Application;
 

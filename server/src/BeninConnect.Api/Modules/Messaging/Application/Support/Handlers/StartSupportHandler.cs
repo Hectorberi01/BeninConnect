@@ -2,8 +2,12 @@ using BeninConnect.Modules.Identity.Contracts;
 using BeninConnect.Modules.Messaging.Domain;
 using BeninConnect.Shared.Application;
 using Microsoft.EntityFrameworkCore;
+using BeninConnect.Modules.Messaging.Application.Commands;
+using BeninConnect.Modules.Messaging.Application.Conversations;
+using BeninConnect.Modules.Messaging.Application.Dtos;
+using BeninConnect.Shared.Application.Mediator;
 
-namespace BeninConnect.Modules.Messaging.Application;
+namespace BeninConnect.Modules.Messaging.Application.Support.Handlers;
 
 public sealed class StartSupportHandler(IMessagingDb db, IMemberDirectory memberDirectory, IOfficialAccount officialAccount, TimeProvider clock, SupportThreadReader threads, OfficialMessages officialMessages) : IRequestHandler<StartSupportCommand, SupportThreadDto>
 {

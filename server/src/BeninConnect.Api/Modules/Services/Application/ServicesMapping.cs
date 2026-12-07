@@ -1,4 +1,6 @@
 using BeninConnect.Modules.Services.Domain;
+using BeninConnect.Modules.Services.Application.Dtos;
+using BeninConnect.Modules.Services.Domain.Enums;
 
 namespace BeninConnect.Modules.Services.Application;
 

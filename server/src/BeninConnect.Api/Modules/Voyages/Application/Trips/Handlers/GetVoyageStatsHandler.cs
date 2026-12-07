@@ -2,8 +2,13 @@ using BeninConnect.Modules.Identity.Contracts;
 using BeninConnect.Modules.Voyages.Domain;
 using BeninConnect.Shared.Application;
 using Microsoft.EntityFrameworkCore;
+using BeninConnect.Modules.Voyages.Application.Abstractions;
+using BeninConnect.Modules.Voyages.Application.Queries;
+using BeninConnect.Modules.Voyages.Domain.Enums;
+using BeninConnect.Shared.Application.Common;
+using BeninConnect.Shared.Application.Mediator;
 
-namespace BeninConnect.Modules.Voyages.Application;
+namespace BeninConnect.Modules.Voyages.Application.Trips.Handlers;
 
 public sealed class GetVoyageStatsHandler(IVoyagesDb db, IMemberRelations memberRelations, ICurrentUser me, TimeProvider clock, TripViews tripViews, TravelerScores travelerScores) : IRequestHandler<GetVoyageStatsQuery, VoyageStatsDto>
 {

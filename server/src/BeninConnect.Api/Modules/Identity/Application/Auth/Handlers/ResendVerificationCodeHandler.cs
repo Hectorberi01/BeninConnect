@@ -1,8 +1,11 @@
 using BeninConnect.Modules.Identity.Domain;
 using BeninConnect.Shared.Application;
 using Microsoft.EntityFrameworkCore;
+using BeninConnect.Modules.Identity.Application.Abstractions;
+using BeninConnect.Modules.Identity.Application.Commands;
+using BeninConnect.Shared.Application.Mediator;
 
-namespace BeninConnect.Modules.Identity.Application;
+namespace BeninConnect.Modules.Identity.Application.Auth.Handlers;
 
 public sealed class ResendVerificationCodeHandler(IIdentityDb db, AuthSettings settings, IEmailSender email) : IRequestHandler<ResendVerificationCodeCommand, bool>
 {

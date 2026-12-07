@@ -1,7 +1,11 @@
 using BeninConnect.Shared.Application;
 using Microsoft.EntityFrameworkCore;
+using BeninConnect.Modules.Messaging.Application.Commands;
+using BeninConnect.Modules.Messaging.Application.Conversations;
+using BeninConnect.Shared.Application.Dtos;
+using BeninConnect.Shared.Application.Mediator;
 
-namespace BeninConnect.Modules.Messaging.Application;
+namespace BeninConnect.Modules.Messaging.Application.Support.Handlers;
 
 public sealed class MarkSupportReadHandler(IMessagingDb db, IChatNotifier live, SupportConversations supportConversations, OfficialMessages officialMessages) : IRequestHandler<MarkSupportReadCommand, CountDto>
 {

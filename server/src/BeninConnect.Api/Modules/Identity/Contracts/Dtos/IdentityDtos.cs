@@ -1,6 +1,7 @@
 using BeninConnect.Shared.Application;
+using BeninConnect.Shared.Application.Dtos;
 
-namespace BeninConnect.Modules.Identity.Contracts;
+namespace BeninConnect.Modules.Identity.Contracts.Dtos;
 
 public sealed record UserDto(
     Guid Id, string FirstName, string LastName, string Email, string Profession, string Country, string City,

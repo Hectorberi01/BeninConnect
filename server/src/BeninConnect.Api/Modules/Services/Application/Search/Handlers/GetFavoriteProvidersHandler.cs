@@ -1,8 +1,14 @@
 using BeninConnect.Modules.Services.Domain;
 using BeninConnect.Shared.Application;
 using Microsoft.EntityFrameworkCore;
+using BeninConnect.Modules.Services.Application.Abstractions;
+using BeninConnect.Modules.Services.Application.Dtos;
+using BeninConnect.Modules.Services.Application.Queries;
+using BeninConnect.Modules.Services.Domain.Enums;
+using BeninConnect.Shared.Application.Common;
+using BeninConnect.Shared.Application.Mediator;
 
-namespace BeninConnect.Modules.Services.Application;
+namespace BeninConnect.Modules.Services.Application.Search.Handlers;
 
 public sealed class GetFavoriteProvidersHandler(IServicesDb db, ICurrentUser me, ServiceCatalogQueries support) : IRequestHandler<GetFavoriteProvidersQuery, IReadOnlyList<ProviderCardDto>>
 {

@@ -1,6 +1,10 @@
 using BeninConnect.Shared.Application;
+using BeninConnect.Modules.Feed.Application.Commands;
+using BeninConnect.Modules.Feed.Application.Dtos;
+using BeninConnect.Shared.Application.Common;
+using BeninConnect.Shared.Application.Mediator;
 
-namespace BeninConnect.Modules.Feed.Application;
+namespace BeninConnect.Modules.Feed.Application.Posts.Handlers;
 
 public sealed class SharePostHandler(IFeedDb db, PostAccess access) : IRequestHandler<SharePostCommand, PostDto>
 {

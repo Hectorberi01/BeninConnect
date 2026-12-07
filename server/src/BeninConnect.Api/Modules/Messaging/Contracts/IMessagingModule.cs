@@ -1,4 +1,5 @@
 using BeninConnect.Shared.Application;
+using BeninConnect.Modules.Messaging.Contracts.Dtos;
 
 namespace BeninConnect.Modules.Messaging.Contracts;
 

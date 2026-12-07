@@ -1,7 +1,10 @@
 using BeninConnect.Modules.Administration.Contracts;
 using BeninConnect.Shared.Application;
+using BeninConnect.Modules.Editorial.Application.Commands;
+using BeninConnect.Modules.Editorial.Application.Dtos;
+using BeninConnect.Shared.Application.Mediator;
 
-namespace BeninConnect.Modules.Editorial.Application;
+namespace BeninConnect.Modules.Editorial.Application.AdminEditorial.Handlers;
 
 public sealed class RejectCandidateHandler(IAdminSession admin, TimeProvider clock, CandidateChanges candidateChanges) : IRequestHandler<RejectCandidateCommand, CandidateDto>
 {

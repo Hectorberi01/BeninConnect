@@ -2,8 +2,10 @@ using BeninConnect.Modules.Administration.Contracts;
 using BeninConnect.Modules.Editorial.Domain;
 using BeninConnect.Shared.Application;
 using Microsoft.EntityFrameworkCore;
+using BeninConnect.Modules.Editorial.Application.Abstractions;
+using BeninConnect.Modules.Editorial.Application.Dtos;
 
-namespace BeninConnect.Modules.Editorial.Application;
+namespace BeninConnect.Modules.Editorial.Application.AdminEditorial;
 
 /// <summary>Modification d'un contenu par la console, avec journal d'audit.</summary>
 public sealed class CandidateChanges(IEditorialDb db, IAdminSession admin, CandidateViews candidateViews)

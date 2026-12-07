@@ -1,4 +1,4 @@
-namespace BeninConnect.Modules.Identity.Infrastructure;
+namespace BeninConnect.Modules.Identity.Infrastructure.Tasks;
 
 /// <summary>Section « Identity:OrphanData ».</summary>
 public sealed class OrphanMemberDataSettings

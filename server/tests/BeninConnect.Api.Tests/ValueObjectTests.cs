@@ -1,4 +1,5 @@
 using BeninConnect.Shared.Domain;
+using BeninConnect.Shared.Domain.DomainErrors;
 
 namespace BeninConnect.Api.Tests;
 

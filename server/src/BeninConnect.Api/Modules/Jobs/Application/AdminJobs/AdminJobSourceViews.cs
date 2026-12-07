@@ -1,8 +1,12 @@
 using BeninConnect.Modules.Jobs.Domain;
 using BeninConnect.Shared.Application;
 using Microsoft.EntityFrameworkCore;
+using BeninConnect.Modules.Jobs.Application.Abstractions;
+using BeninConnect.Modules.Jobs.Application.Dtos;
+using BeninConnect.Modules.Jobs.Domain.Enums;
+using BeninConnect.Shared.Application.Common;
 
-namespace BeninConnect.Modules.Jobs.Application;
+namespace BeninConnect.Modules.Jobs.Application.AdminJobs;
 
 /// <summary>Sources vues par la console : offres actives et état du secret.</summary>
 public sealed class AdminJobSourceViews(IJobsDb db, ISecretProtector protector, JobsOptions options)

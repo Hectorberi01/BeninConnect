@@ -1,6 +1,6 @@
 using Microsoft.AspNetCore.SignalR;
 
-namespace BeninConnect.Modules.Messaging.Api;
+namespace BeninConnect.Modules.Messaging.Api.Requests;
 
 public sealed record StartConversationRequest(Guid OtherUserId);
 

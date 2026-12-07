@@ -1,8 +1,11 @@
 using BeninConnect.Modules.Feed.Contracts;
 using BeninConnect.Modules.Moderation.Domain;
 using BeninConnect.Shared.Application;
+using BeninConnect.Modules.Moderation.Application.Dtos;
+using BeninConnect.Modules.Moderation.Domain.Reports;
+using BeninConnect.Shared.Application.Common;
 
-namespace BeninConnect.Modules.Moderation.Application;
+namespace BeninConnect.Modules.Moderation.Application.Targets;
 
 public sealed class PostReportTarget(IFeedModeration feedModeration) : IHideableTarget, IDeletableTarget, ISuspendableTarget
 {

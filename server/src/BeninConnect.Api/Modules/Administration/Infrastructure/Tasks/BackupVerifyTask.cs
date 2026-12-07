@@ -2,8 +2,11 @@ using System.IO.Compression;
 using System.Text;
 using BeninConnect.Modules.Administration.Application;
 using BeninConnect.Shared.Application;
+using BeninConnect.Modules.Administration.Application.AdminBackups;
+using BeninConnect.Shared.Application.Dtos;
+using BeninConnect.Shared.Application.ScheduledTasks;
 
-namespace BeninConnect.Modules.Administration.Infrastructure;
+namespace BeninConnect.Modules.Administration.Infrastructure.Tasks;
 
 /// <summary>
 /// Contrôle de la dernière sauvegarde de la base : archive gzip lisible jusqu'au bout, dump terminé par pg_dump,

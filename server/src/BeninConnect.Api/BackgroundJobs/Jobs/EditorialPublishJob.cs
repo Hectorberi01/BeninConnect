@@ -1,5 +1,6 @@
 using BeninConnect.BackgroundJobs.Scheduling;
 using BeninConnect.Modules.Editorial.Contracts;
+using BeninConnect.BackgroundJobs.Scheduling.Dtos;
 
 namespace BeninConnect.BackgroundJobs.Jobs;
 

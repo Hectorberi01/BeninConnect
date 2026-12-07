@@ -3,6 +3,8 @@ using BeninConnect.Modules.Editorial.Domain;
 using BeninConnect.Modules.Editorial.Infrastructure.Persistence;
 using BeninConnect.Shared.Application;
 using Microsoft.EntityFrameworkCore;
+using BeninConnect.Shared.Application.Common;
+using BeninConnect.Shared.Application.Dtos;
 
 namespace BeninConnect.Modules.Editorial.Infrastructure;
 

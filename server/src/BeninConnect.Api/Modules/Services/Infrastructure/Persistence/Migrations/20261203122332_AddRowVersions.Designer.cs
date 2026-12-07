@@ -82,7 +82,7 @@ namespace BeninConnect.Api.Modules.Services.Infrastructure.Persistence.Migration
                     b.ToTable("provider_documents", "services");
                 });
 
-            modelBuilder.Entity("BeninConnect.Modules.Services.Domain.ProviderFavorite", b =>
+            modelBuilder.Entity("BeninConnect.Modules.Services.Domain.Reviews.ProviderFavorite", b =>
                 {
                     b.Property<Guid>("UserId")
                         .HasColumnType("uuid");
@@ -249,7 +249,7 @@ namespace BeninConnect.Api.Modules.Services.Infrastructure.Persistence.Migration
                     b.ToTable("providers", "services");
                 });
 
-            modelBuilder.Entity("BeninConnect.Modules.Services.Domain.Review", b =>
+            modelBuilder.Entity("BeninConnect.Modules.Services.Domain.Reviews.Review", b =>
                 {
                     b.Property<Guid>("Id")
                         .HasColumnType("uuid");
@@ -442,7 +442,7 @@ namespace BeninConnect.Api.Modules.Services.Infrastructure.Persistence.Migration
                     b.ToTable("offerings", "services");
                 });
 
-            modelBuilder.Entity("BeninConnect.Modules.Services.Domain.ServiceReport", b =>
+            modelBuilder.Entity("BeninConnect.Modules.Services.Domain.Reviews.ServiceReport", b =>
                 {
                     b.Property<Guid>("Id")
                         .HasColumnType("uuid");
@@ -564,7 +564,7 @@ namespace BeninConnect.Api.Modules.Services.Infrastructure.Persistence.Migration
                     b.ToTable("requests", "services");
                 });
 
-            modelBuilder.Entity("BeninConnect.Modules.Services.Domain.ServicesSettings", b =>
+            modelBuilder.Entity("BeninConnect.Modules.Services.Domain.Reviews.ServicesSettings", b =>
                 {
                     b.Property<int>("Id")
                         .HasColumnType("integer");

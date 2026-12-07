@@ -1,7 +1,9 @@
 using BeninConnect.Modules.Editorial.Domain;
 using BeninConnect.Shared.Application;
+using BeninConnect.Modules.Editorial.Application.Dtos;
+using BeninConnect.Shared.Application.Common;
 
-namespace BeninConnect.Modules.Editorial.Application;
+namespace BeninConnect.Modules.Editorial.Application.AdminEditorial;
 
 public static class EditorialMapping
 {

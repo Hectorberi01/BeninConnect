@@ -1,6 +1,7 @@
 using BeninConnect.Shared.Application;
+using BeninConnect.Shared.Application.Mediator;
 
-namespace BeninConnect.Modules.Identity.Application;
+namespace BeninConnect.Modules.Identity.Application.Commands;
 
 public sealed record BlockUserCommand(Guid UserId) : ICommand<bool>;
 

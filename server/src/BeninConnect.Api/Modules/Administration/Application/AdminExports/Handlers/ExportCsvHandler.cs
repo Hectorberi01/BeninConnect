@@ -1,8 +1,12 @@
 using BeninConnect.Modules.Administration.Contracts;
 using BeninConnect.Shared.Application;
 using BeninConnect.Shared.Domain;
+using BeninConnect.Modules.Administration.Application.Dtos;
+using BeninConnect.Modules.Administration.Application.Queries;
+using BeninConnect.Shared.Application.Mediator;
+using BeninConnect.Shared.Domain.DomainErrors;
 
-namespace BeninConnect.Modules.Administration.Application;
+namespace BeninConnect.Modules.Administration.Application.AdminExports.Handlers;
 
 public sealed class ExportCsvHandler(IAdminSession admin, TimeProvider clock, IEnumerable<IAdminExport> exports) : IRequestHandler<ExportCsvQuery, CsvFile>
 {

@@ -1,8 +1,9 @@
 using System.Net;
 using BeninConnect.Modules.Identity.Application;
 using Microsoft.Extensions.Logging;
+using BeninConnect.Modules.Identity.Application.Abstractions;
 
-namespace BeninConnect.Modules.Identity.Infrastructure;
+namespace BeninConnect.Modules.Identity.Infrastructure.EmailSenders;
 
 /// <summary>Développement : l'email est écrit dans les journaux (le code y est lisible).</summary>
 public sealed class LogEmailSender(ILogger<LogEmailSender> logger) : IEmailSender

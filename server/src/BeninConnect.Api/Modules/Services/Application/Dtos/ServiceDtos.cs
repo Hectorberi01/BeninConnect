@@ -1,6 +1,7 @@
 using BeninConnect.Modules.Services.Domain;
+using BeninConnect.Modules.Services.Domain.Enums;
 
-namespace BeninConnect.Modules.Services.Application;
+namespace BeninConnect.Modules.Services.Application.Dtos;
 
 public sealed record CategoryDto(
     Guid Id, string Slug, string Name, string Icon, Guid? ParentId, int SortOrder, bool IsActive, bool RequiresQualification, int ActiveProviders,

@@ -2,8 +2,14 @@ using BeninConnect.Modules.Feed.Domain;
 using BeninConnect.Modules.Identity.Contracts;
 using BeninConnect.Shared.Application;
 using Microsoft.EntityFrameworkCore;
+using BeninConnect.Modules.Feed.Application.Commands;
+using BeninConnect.Modules.Feed.Application.Dtos;
+using BeninConnect.Modules.Feed.Application.Posts;
+using BeninConnect.Modules.Feed.Domain.Posts;
+using BeninConnect.Shared.Application.Common;
+using BeninConnect.Shared.Application.Mediator;
 
-namespace BeninConnect.Modules.Feed.Application;
+namespace BeninConnect.Modules.Feed.Application.PostDeletion;
 
 public sealed class UpdatePostHandler(IFeedDb db, IMemberDirectory memberDirectory, IMemberRelations memberRelations, ICurrentUser me, TimeProvider clock) : IRequestHandler<UpdatePostCommand, PostDto>
 {

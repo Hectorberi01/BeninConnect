@@ -1,7 +1,12 @@
 using BeninConnect.Modules.Jobs.Domain;
 using BeninConnect.Shared.Application;
+using BeninConnect.Modules.Jobs.Application.AdminJobs;
+using BeninConnect.Modules.Jobs.Application.Dtos;
+using BeninConnect.Modules.Jobs.Domain.Enums;
+using BeninConnect.Shared.Application.Dtos;
+using BeninConnect.Shared.Application.Mediator;
 
-namespace BeninConnect.Modules.Jobs.Application;
+namespace BeninConnect.Modules.Jobs.Application.Queries;
 
 public sealed record GetJobsAdminOverviewQuery : IQuery<JobsAdminOverviewDto>;
 

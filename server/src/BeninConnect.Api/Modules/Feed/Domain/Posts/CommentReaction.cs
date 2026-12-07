@@ -1,6 +1,6 @@
 using BeninConnect.Shared.Domain;
 
-namespace BeninConnect.Modules.Feed.Domain;
+namespace BeninConnect.Modules.Feed.Domain.Posts;
 
 public sealed class CommentReaction : Reaction
 {

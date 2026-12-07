@@ -1,7 +1,8 @@
 using BeninConnect.Modules.Identity.Contracts;
 using BeninConnect.Modules.Voyages.Domain;
+using BeninConnect.Modules.Voyages.Domain.Enums;
 
-namespace BeninConnect.Modules.Voyages.Application;
+namespace BeninConnect.Modules.Voyages.Application.Abstractions;
 
 /// <summary>Aides de présentation (noms courts, trajets, dates, personnes).</summary>
 public static class VoyagesFormat

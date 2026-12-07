@@ -1,6 +1,7 @@
 using BeninConnect.Shared.Domain;
+using BeninConnect.Shared.Domain.DomainErrors;
 
-namespace BeninConnect.Modules.Administration.Domain;
+namespace BeninConnect.Modules.Administration.Domain.AdminUsers;
 
 /// <summary>Compte de la console d'administration : distinct des membres de l'application.</summary>
 public sealed class AdminUser

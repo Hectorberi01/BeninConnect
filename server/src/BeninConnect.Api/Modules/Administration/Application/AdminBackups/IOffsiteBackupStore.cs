@@ -1,4 +1,6 @@
-namespace BeninConnect.Modules.Administration.Application;
+using BeninConnect.Modules.Administration.Application.Dtos;
+
+namespace BeninConnect.Modules.Administration.Application.AdminBackups;
 
 /// <summary>Stockage distant des sauvegardes (S3, R2…). Clés relatives au préfixe configuré.</summary>
 public interface IOffsiteBackupStore

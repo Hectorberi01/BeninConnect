@@ -3,8 +3,10 @@ using System.Text.Json.Serialization;
 using BeninConnect.Modules.Notifications.Application;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
+using BeninConnect.Modules.Notifications.Application.Dtos;
+using BeninConnect.Modules.Notifications.Application.Push;
 
-namespace BeninConnect.Modules.Notifications.Infrastructure;
+namespace BeninConnect.Modules.Notifications.Infrastructure.PushInfrastructure;
 
 /// <summary>Service push d'Expo (relaie vers APNs et FCM). https://docs.expo.dev/push-notifications/sending-notifications/</summary>
 public sealed class ExpoPushSender(HttpClient http, PushSettings settings, ILogger<ExpoPushSender> logger) : IPushSender

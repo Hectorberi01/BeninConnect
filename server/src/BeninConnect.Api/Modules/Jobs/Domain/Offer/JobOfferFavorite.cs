@@ -1,4 +1,4 @@
-namespace BeninConnect.Modules.Jobs.Domain;
+namespace BeninConnect.Modules.Jobs.Domain.Offer;
 
 public sealed class JobOfferFavorite
 {

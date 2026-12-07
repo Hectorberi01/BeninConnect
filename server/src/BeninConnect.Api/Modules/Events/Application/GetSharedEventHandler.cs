@@ -2,6 +2,10 @@ using BeninConnect.Modules.Communities.Contracts;
 using BeninConnect.Modules.Media.Contracts;
 using BeninConnect.Shared.Application;
 using Microsoft.EntityFrameworkCore;
+using BeninConnect.Modules.Events.Application.CommunityEvents;
+using BeninConnect.Modules.Events.Application.Dtos;
+using BeninConnect.Modules.Events.Application.Queries;
+using BeninConnect.Shared.Application.Mediator;
 
 namespace BeninConnect.Modules.Events.Application;
 

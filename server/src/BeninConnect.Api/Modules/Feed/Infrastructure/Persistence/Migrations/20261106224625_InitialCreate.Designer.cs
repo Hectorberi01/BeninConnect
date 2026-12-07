@@ -26,7 +26,7 @@ namespace BeninConnect.Api.Modules.Feed.Infrastructure.Persistence.Migrations
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
 
-            modelBuilder.Entity("BeninConnect.Modules.Feed.Domain.Comment", b =>
+            modelBuilder.Entity("BeninConnect.Modules.Feed.Domain.Posts.Comment", b =>
                 {
                     b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
@@ -55,7 +55,7 @@ namespace BeninConnect.Api.Modules.Feed.Infrastructure.Persistence.Migrations
                     b.ToTable("comments", "feed");
                 });
 
-            modelBuilder.Entity("BeninConnect.Modules.Feed.Domain.CommentReaction", b =>
+            modelBuilder.Entity("BeninConnect.Modules.Feed.Domain.Posts.CommentReaction", b =>
                 {
                     b.Property<Guid>("CommentId")
                         .HasColumnType("uuid");
@@ -76,7 +76,7 @@ namespace BeninConnect.Api.Modules.Feed.Infrastructure.Persistence.Migrations
                     b.ToTable("comment_reactions", "feed");
                 });
 
-            modelBuilder.Entity("BeninConnect.Modules.Feed.Domain.Post", b =>
+            modelBuilder.Entity("BeninConnect.Modules.Feed.Domain.Posts.Post", b =>
                 {
                     b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
@@ -128,7 +128,7 @@ namespace BeninConnect.Api.Modules.Feed.Infrastructure.Persistence.Migrations
                     b.ToTable("posts", "feed");
                 });
 
-            modelBuilder.Entity("BeninConnect.Modules.Feed.Domain.PostLike", b =>
+            modelBuilder.Entity("BeninConnect.Modules.Feed.Domain.Posts.PostLike", b =>
                 {
                     b.Property<Guid>("PostId")
                         .HasColumnType("uuid");
@@ -144,39 +144,39 @@ namespace BeninConnect.Api.Modules.Feed.Infrastructure.Persistence.Migrations
                     b.ToTable("post_likes", "feed");
                 });
 
-            modelBuilder.Entity("BeninConnect.Modules.Feed.Domain.Comment", b =>
+            modelBuilder.Entity("BeninConnect.Modules.Feed.Domain.Posts.Comment", b =>
                 {
-                    b.HasOne("BeninConnect.Modules.Feed.Domain.Post", null)
+                    b.HasOne("BeninConnect.Modules.Feed.Domain.Posts.Post", null)
                         .WithMany()
                         .HasForeignKey("PostId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
                 });
 
-            modelBuilder.Entity("BeninConnect.Modules.Feed.Domain.CommentReaction", b =>
+            modelBuilder.Entity("BeninConnect.Modules.Feed.Domain.Posts.CommentReaction", b =>
                 {
-                    b.HasOne("BeninConnect.Modules.Feed.Domain.Comment", null)
+                    b.HasOne("BeninConnect.Modules.Feed.Domain.Posts.Comment", null)
                         .WithMany("Reactions")
                         .HasForeignKey("CommentId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
                 });
 
-            modelBuilder.Entity("BeninConnect.Modules.Feed.Domain.PostLike", b =>
+            modelBuilder.Entity("BeninConnect.Modules.Feed.Domain.Posts.PostLike", b =>
                 {
-                    b.HasOne("BeninConnect.Modules.Feed.Domain.Post", null)
+                    b.HasOne("BeninConnect.Modules.Feed.Domain.Posts.Post", null)
                         .WithMany("Likes")
                         .HasForeignKey("PostId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
                 });
 
-            modelBuilder.Entity("BeninConnect.Modules.Feed.Domain.Comment", b =>
+            modelBuilder.Entity("BeninConnect.Modules.Feed.Domain.Posts.Comment", b =>
                 {
                     b.Navigation("Reactions");
                 });
 
-            modelBuilder.Entity("BeninConnect.Modules.Feed.Domain.Post", b =>
+            modelBuilder.Entity("BeninConnect.Modules.Feed.Domain.Posts.Post", b =>
                 {
                     b.Navigation("Likes");
                 });

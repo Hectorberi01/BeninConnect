@@ -1,5 +1,6 @@
 using System.Security.Cryptography;
 using BeninConnect.Shared.Application;
+using BeninConnect.Shared.Application.Common;
 
 namespace BeninConnect.Shared.Infrastructure;
 

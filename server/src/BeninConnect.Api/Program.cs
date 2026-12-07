@@ -9,6 +9,13 @@ using BeninConnect.Shared.Api;
 using BeninConnect.Shared.Application;
 using BeninConnect.Shared.Infrastructure;
 using BeninConnect.Shared.Infrastructure.Outbox;
+using BeninConnect.Host.AppReview;
+using BeninConnect.Host.DemoData.Dtos;
+using BeninConnect.Modules.Identity.Application.Abstractions;
+using BeninConnect.Modules.Identity.Infrastructure.EmailSenders;
+using BeninConnect.Shared.Application.Common;
+using BeninConnect.Shared.Application.Mediator;
+using BeninConnect.Shared.Application.ScheduledTasks;
 
 var builder = WebApplication.CreateBuilder(args);
 

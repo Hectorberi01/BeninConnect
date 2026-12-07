@@ -1,4 +1,4 @@
-namespace BeninConnect.Modules.AppVersionManagement.Application;
+namespace BeninConnect.Modules.AppVersionManagement.Application.Abstractions;
 
 /// <summary>Section « AppVersions ».</summary>
 public sealed class AppVersionSettings

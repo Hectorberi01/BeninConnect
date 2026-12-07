@@ -1,6 +1,7 @@
 using BeninConnect.Shared.Domain;
+using BeninConnect.Shared.Domain.DomainErrors;
 
-namespace BeninConnect.Modules.Moderation.Domain;
+namespace BeninConnect.Modules.Moderation.Domain.Reports;
 
 /// <summary>Signalement d'un contenu ou d'un membre par un membre, traité par la modération.</summary>
 public sealed class Report

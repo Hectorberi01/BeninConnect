@@ -3,8 +3,13 @@ using BeninConnect.Modules.Voyages.Domain;
 using BeninConnect.Shared.Application;
 using BeninConnect.Shared.Domain;
 using Microsoft.EntityFrameworkCore;
+using BeninConnect.Modules.Voyages.Application.Abstractions;
+using BeninConnect.Modules.Voyages.Application.Commands;
+using BeninConnect.Shared.Application.Common;
+using BeninConnect.Shared.Application.Mediator;
+using BeninConnect.Shared.Domain.DomainErrors;
 
-namespace BeninConnect.Modules.Voyages.Application;
+namespace BeninConnect.Modules.Voyages.Application.Bookings.Handlers;
 
 public sealed class ReviewBookingHandler(IVoyagesDb db, IMemberDirectory memberDirectory, ICurrentUser me, TimeProvider clock, BookingStore bookingStore) : IRequestHandler<ReviewBookingCommand, VoyageReviewDto>
 {

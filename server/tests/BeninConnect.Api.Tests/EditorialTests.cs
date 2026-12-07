@@ -8,6 +8,8 @@ using BeninConnect.Modules.Editorial.Infrastructure;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
+using BeninConnect.Modules.Editorial.Application.Abstractions;
+using BeninConnect.Modules.Editorial.Application.Dtos;
 
 namespace BeninConnect.Api.Tests;
 

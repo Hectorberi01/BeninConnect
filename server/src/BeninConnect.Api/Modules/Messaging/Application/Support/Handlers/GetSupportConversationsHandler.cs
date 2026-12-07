@@ -2,8 +2,13 @@ using BeninConnect.Modules.Identity.Contracts;
 using BeninConnect.Shared.Application;
 using BeninConnect.Shared.Domain;
 using Microsoft.EntityFrameworkCore;
+using BeninConnect.Modules.Messaging.Application.Conversations;
+using BeninConnect.Modules.Messaging.Application.Dtos;
+using BeninConnect.Modules.Messaging.Application.Queries;
+using BeninConnect.Shared.Application.Common;
+using BeninConnect.Shared.Application.Mediator;
 
-namespace BeninConnect.Modules.Messaging.Application;
+namespace BeninConnect.Modules.Messaging.Application.Support.Handlers;
 
 public sealed class GetSupportConversationsHandler(IMessagingDb db, IMemberDirectory memberDirectory, IOfficialAccount officialAccount) : IRequestHandler<GetSupportConversationsQuery, IReadOnlyList<SupportConversationDto>>
 {

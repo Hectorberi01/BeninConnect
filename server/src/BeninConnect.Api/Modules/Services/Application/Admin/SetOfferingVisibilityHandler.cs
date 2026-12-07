@@ -2,8 +2,14 @@ using BeninConnect.Modules.Administration.Contracts;
 using BeninConnect.Modules.Services.Domain;
 using BeninConnect.Shared.Application;
 using Microsoft.EntityFrameworkCore;
+using BeninConnect.Modules.Services.Application.Abstractions;
+using BeninConnect.Modules.Services.Application.Admin.AdminServicesSupport;
+using BeninConnect.Modules.Services.Application.Commands;
+using BeninConnect.Modules.Services.Application.Dtos;
+using BeninConnect.Modules.Services.Domain.Enums;
+using BeninConnect.Shared.Application.Mediator;
 
-namespace BeninConnect.Modules.Services.Application;
+namespace BeninConnect.Modules.Services.Application.Admin;
 
 public sealed class SetOfferingVisibilityHandler(IServicesDb db, IAdminSession admin, ServiceReportsCloser reportsCloser, AdminServicesReader reader) : IRequestHandler<SetOfferingVisibilityCommand, AdminOfferingDto>
 {

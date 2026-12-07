@@ -1,7 +1,10 @@
 using BeninConnect.Modules.Editorial.Domain;
 using BeninConnect.Shared.Application;
+using BeninConnect.Modules.Editorial.Application.Dtos;
+using BeninConnect.Shared.Application.Dtos;
+using BeninConnect.Shared.Application.Mediator;
 
-namespace BeninConnect.Modules.Editorial.Application;
+namespace BeninConnect.Modules.Editorial.Application.Queries;
 
 public sealed record GetEditorialOverviewQuery : IQuery<EditorialOverviewDto>;
 

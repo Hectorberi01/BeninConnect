@@ -1,7 +1,12 @@
 using BeninConnect.Shared.Application;
 using Microsoft.EntityFrameworkCore;
+using BeninConnect.Modules.Services.Application.Abstractions;
+using BeninConnect.Modules.Services.Application.Dtos;
+using BeninConnect.Modules.Services.Application.Queries;
+using BeninConnect.Shared.Application.Common;
+using BeninConnect.Shared.Application.Mediator;
 
-namespace BeninConnect.Modules.Services.Application;
+namespace BeninConnect.Modules.Services.Application.ServiceRequests.Handlers;
 
 public sealed class GetServiceRequestsHandler(IServicesDb db, ICurrentUser me, ServiceRequestViews requestViews) : IRequestHandler<GetServiceRequestsQuery, IReadOnlyList<RequestDto>>
 {

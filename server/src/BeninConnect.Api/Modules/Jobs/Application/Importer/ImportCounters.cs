@@ -1,4 +1,4 @@
-namespace BeninConnect.Modules.Jobs.Application;
+namespace BeninConnect.Modules.Jobs.Application.Importer;
 
 /// <summary>Compteurs d'un import.</summary>
 public sealed class ImportCounters

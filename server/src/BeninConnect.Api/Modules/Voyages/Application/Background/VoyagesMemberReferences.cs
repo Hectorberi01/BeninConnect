@@ -1,7 +1,9 @@
 using BeninConnect.Shared.Application;
 using Microsoft.EntityFrameworkCore;
+using BeninConnect.Modules.Voyages.Application.Abstractions;
+using BeninConnect.Shared.Application.ScheduledTasks;
 
-namespace BeninConnect.Modules.Voyages.Application;
+namespace BeninConnect.Modules.Voyages.Application.Background;
 
 /// <summary>Membres encore présents dans ce module : mêmes colonnes que celles effacées par DeleteMemberVoyages.</summary>
 public sealed class VoyagesMemberReferences(IVoyagesDb db) : IMemberReferences

@@ -1,7 +1,9 @@
 using BeninConnect.Modules.Services.Domain;
 using Microsoft.EntityFrameworkCore;
+using BeninConnect.Modules.Services.Application.Abstractions;
+using BeninConnect.Modules.Services.Application.Dtos;
 
-namespace BeninConnect.Modules.Services.Application;
+namespace BeninConnect.Modules.Services.Application.ServiceRequests;
 
 /// <summary>Transition d'une demande : enregistrement, statistiques de réponse du prestataire, notification.</summary>
 public sealed class ServiceRequestChanges(IServicesDb db, ServiceRequestStore requestStore, ServiceRequestViews requestViews, ProviderStats providerStats)

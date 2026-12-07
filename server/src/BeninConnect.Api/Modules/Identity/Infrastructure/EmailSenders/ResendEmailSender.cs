@@ -2,8 +2,9 @@ using System.Net;
 using System.Net.Http.Json;
 using BeninConnect.Modules.Identity.Application;
 using Microsoft.Extensions.Logging;
+using BeninConnect.Modules.Identity.Application.Abstractions;
 
-namespace BeninConnect.Modules.Identity.Infrastructure;
+namespace BeninConnect.Modules.Identity.Infrastructure.EmailSenders;
 
 /// <summary>Production : API HTTP Resend (https://resend.com), port 443, pas de SMTP à ouvrir.</summary>
 public sealed class ResendEmailSender(HttpClient http, EmailSettings settings, ILogger<ResendEmailSender> logger) : IEmailSender

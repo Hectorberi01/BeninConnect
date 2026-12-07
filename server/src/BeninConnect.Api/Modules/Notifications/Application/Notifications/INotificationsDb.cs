@@ -1,8 +1,9 @@
 using BeninConnect.Modules.Notifications.Domain;
 using BeninConnect.Shared.Application;
 using Microsoft.EntityFrameworkCore;
+using BeninConnect.Modules.Notifications.Domain.Notifications;
 
-namespace BeninConnect.Modules.Notifications.Application;
+namespace BeninConnect.Modules.Notifications.Application.Notifications;
 
 public interface INotificationsDb : IModuleDb
 {

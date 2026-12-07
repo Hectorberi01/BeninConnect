@@ -3,6 +3,11 @@ using BeninConnect.Modules.Communities.Contracts;
 using BeninConnect.Modules.Communities.Domain;
 using BeninConnect.Shared.Application;
 using Microsoft.EntityFrameworkCore;
+using BeninConnect.Modules.Communities.Application.Commands;
+using BeninConnect.Modules.Communities.Application.Communities;
+using BeninConnect.Modules.Communities.Contracts.Events;
+using BeninConnect.Shared.Application.IntegrationEvents;
+using BeninConnect.Shared.Application.Mediator;
 
 namespace BeninConnect.Modules.Communities.Application;
 

@@ -1,6 +1,8 @@
 using BeninConnect.Shared.Application;
+using BeninConnect.Modules.AppVersionManagement.Application.Dtos;
+using BeninConnect.Shared.Application.Mediator;
 
-namespace BeninConnect.Modules.AppVersionManagement.Application;
+namespace BeninConnect.Modules.AppVersionManagement.Application.Commands;
 
 /// <summary>
 /// Version installée, envoyée au démarrage, après connexion et au retour au premier plan. Le membre vient du jeton,

@@ -133,7 +133,7 @@ namespace BeninConnect.Api.Modules.AppVersionManagement.Infrastructure.Persisten
                     b.ToTable("releases", "app_versions");
                 });
 
-            modelBuilder.Entity("BeninConnect.Modules.AppVersionManagement.Domain.CampaignRecipient", b =>
+            modelBuilder.Entity("BeninConnect.Modules.AppVersionManagement.Domain.UpdateCampaigns.CampaignRecipient", b =>
                 {
                     b.Property<Guid>("Id")
                         .HasColumnType("uuid");
@@ -179,7 +179,7 @@ namespace BeninConnect.Api.Modules.AppVersionManagement.Infrastructure.Persisten
                     b.ToTable("campaign_recipients", "app_versions");
                 });
 
-            modelBuilder.Entity("BeninConnect.Modules.AppVersionManagement.Domain.UpdateCampaign", b =>
+            modelBuilder.Entity("BeninConnect.Modules.AppVersionManagement.Domain.UpdateCampaigns.UpdateCampaign", b =>
                 {
                     b.Property<Guid>("Id")
                         .HasColumnType("uuid");
@@ -245,16 +245,16 @@ namespace BeninConnect.Api.Modules.AppVersionManagement.Infrastructure.Persisten
                     b.ToTable("campaigns", "app_versions");
                 });
 
-            modelBuilder.Entity("BeninConnect.Modules.AppVersionManagement.Domain.CampaignRecipient", b =>
+            modelBuilder.Entity("BeninConnect.Modules.AppVersionManagement.Domain.UpdateCampaigns.CampaignRecipient", b =>
                 {
-                    b.HasOne("BeninConnect.Modules.AppVersionManagement.Domain.UpdateCampaign", null)
+                    b.HasOne("BeninConnect.Modules.AppVersionManagement.Domain.UpdateCampaigns.UpdateCampaign", null)
                         .WithMany("Recipients")
                         .HasForeignKey("CampaignId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
                 });
 
-            modelBuilder.Entity("BeninConnect.Modules.AppVersionManagement.Domain.UpdateCampaign", b =>
+            modelBuilder.Entity("BeninConnect.Modules.AppVersionManagement.Domain.UpdateCampaigns.UpdateCampaign", b =>
                 {
                     b.Navigation("Recipients");
                 });

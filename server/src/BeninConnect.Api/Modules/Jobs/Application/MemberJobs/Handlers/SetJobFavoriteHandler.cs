@@ -1,8 +1,15 @@
 using BeninConnect.Modules.Jobs.Domain;
 using BeninConnect.Shared.Application;
 using Microsoft.EntityFrameworkCore;
+using BeninConnect.Modules.Jobs.Application.Abstractions;
+using BeninConnect.Modules.Jobs.Application.Commands;
+using BeninConnect.Modules.Jobs.Application.Dtos;
+using BeninConnect.Modules.Jobs.Domain.Enums;
+using BeninConnect.Modules.Jobs.Domain.Offer;
+using BeninConnect.Shared.Application.Common;
+using BeninConnect.Shared.Application.Mediator;
 
-namespace BeninConnect.Modules.Jobs.Application;
+namespace BeninConnect.Modules.Jobs.Application.MemberJobs.Handlers;
 
 public sealed class SetJobFavoriteHandler(IJobsDb db, ICurrentUser me, TimeProvider clock) : IRequestHandler<SetJobFavoriteCommand, FavoriteDto>
 {

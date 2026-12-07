@@ -1,4 +1,4 @@
-namespace BeninConnect.Shared.Application;
+namespace BeninConnect.Shared.Application.Dtos;
 
 public sealed record PagedResult<T>(IReadOnlyList<T> Items, int TotalCount, int Skip);
 

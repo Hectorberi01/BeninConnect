@@ -1,7 +1,10 @@
 using BeninConnect.Shared.Application;
 using Microsoft.EntityFrameworkCore;
+using BeninConnect.Modules.Administration.Application.AdminSessions;
+using BeninConnect.Shared.Application.Common;
+using BeninConnect.Shared.Application.Dtos;
 
-namespace BeninConnect.Modules.Administration.Application;
+namespace BeninConnect.Modules.Administration.Application.AdminExports;
 
 /// <summary>Nombre de lignes par table, fourni par chaque module (IModuleStatistics).</summary>
 public sealed class TableCounts(IAdministrationDb db, IEnumerable<IModuleStatistics> statistics)

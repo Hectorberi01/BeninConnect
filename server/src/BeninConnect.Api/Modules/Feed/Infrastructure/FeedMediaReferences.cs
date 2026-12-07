@@ -1,6 +1,8 @@
 using BeninConnect.Modules.Feed.Application;
 using BeninConnect.Shared.Application;
 using Microsoft.EntityFrameworkCore;
+using BeninConnect.Modules.Feed.Application.Posts;
+using BeninConnect.Shared.Application.ScheduledTasks;
 
 namespace BeninConnect.Modules.Feed.Infrastructure;
 

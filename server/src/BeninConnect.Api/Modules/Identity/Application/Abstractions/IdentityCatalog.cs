@@ -1,4 +1,4 @@
-namespace BeninConnect.Modules.Identity.Application;
+namespace BeninConnect.Modules.Identity.Application.Abstractions;
 
 public static class IdentityCatalog
 {

@@ -2,6 +2,7 @@ using BeninConnect.Modules.Administration.Application;
 using BeninConnect.Modules.Administration.Infrastructure;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Logging.Abstractions;
+using BeninConnect.Modules.Administration.Application.AdminBackups;
 
 namespace BeninConnect.Api.Tests;
 

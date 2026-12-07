@@ -1,4 +1,4 @@
-namespace BeninConnect.Modules.Notifications.Domain;
+namespace BeninConnect.Modules.Notifications.Domain.Notifications;
 
 public sealed class Notification
 {

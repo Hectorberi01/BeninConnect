@@ -1,3 +1,5 @@
+using BeninConnect.Modules.Voyages.Domain.Enums;
+
 namespace BeninConnect.Modules.Voyages.Domain;
 
 /// <summary>Signalement d'un trajet, d'une réservation ou d'un avis (un par membre et par cible).</summary>

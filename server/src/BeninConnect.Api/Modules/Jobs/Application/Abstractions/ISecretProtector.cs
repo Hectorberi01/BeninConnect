@@ -1,4 +1,4 @@
-namespace BeninConnect.Modules.Jobs.Application;
+namespace BeninConnect.Modules.Jobs.Application.Abstractions;
 
 /// <summary>Chiffrement des secrets saisis dans la console.</summary>
 public interface ISecretProtector

@@ -1,4 +1,6 @@
-namespace BeninConnect.Modules.Messaging.Application;
+using BeninConnect.Modules.Messaging.Application.Dtos;
+
+namespace BeninConnect.Modules.Messaging.Application.MessageEncryption;
 
 /// <summary>Tâche de fond : chiffre les messages enregistrés avant l'activation du chiffrement.</summary>
 public interface IMessageEncryptionJob

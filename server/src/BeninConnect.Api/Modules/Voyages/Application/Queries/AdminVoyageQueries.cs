@@ -1,6 +1,10 @@
 using BeninConnect.Shared.Application;
+using BeninConnect.Modules.Voyages.Application.AdminVoyages;
+using BeninConnect.Modules.Voyages.Application.Dtos;
+using BeninConnect.Shared.Application.Dtos;
+using BeninConnect.Shared.Application.Mediator;
 
-namespace BeninConnect.Modules.Voyages.Application;
+namespace BeninConnect.Modules.Voyages.Application.Queries;
 
 public sealed record GetVoyagesSettingsQuery : IQuery<VoyagesSettingsDto>;
 

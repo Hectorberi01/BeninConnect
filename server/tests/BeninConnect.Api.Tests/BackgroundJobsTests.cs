@@ -9,6 +9,11 @@ using BeninConnect.Modules.Notifications.Application;
 using BeninConnect.Modules.Notifications.Domain;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
+using BeninConnect.Modules.Administration.Application.AdminSessions;
+using BeninConnect.Modules.Feed.Application.Posts;
+using BeninConnect.Modules.Identity.Application.Abstractions;
+using BeninConnect.Modules.Notifications.Application.Notifications;
+using BeninConnect.Modules.Notifications.Domain.Notifications;
 
 namespace BeninConnect.Api.Tests;
 

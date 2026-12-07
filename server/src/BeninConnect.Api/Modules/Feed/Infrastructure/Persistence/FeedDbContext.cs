@@ -3,6 +3,8 @@ using BeninConnect.Modules.Feed.Domain;
 using BeninConnect.Shared.Infrastructure;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata;
+using BeninConnect.Modules.Feed.Application.Posts;
+using BeninConnect.Modules.Feed.Domain.Posts;
 
 namespace BeninConnect.Modules.Feed.Infrastructure.Persistence;
 

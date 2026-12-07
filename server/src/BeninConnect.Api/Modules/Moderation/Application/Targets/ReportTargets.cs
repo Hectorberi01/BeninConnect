@@ -1,7 +1,9 @@
 using BeninConnect.Modules.Moderation.Domain;
 using BeninConnect.Shared.Domain;
+using BeninConnect.Modules.Moderation.Domain.Reports;
+using BeninConnect.Shared.Domain.DomainErrors;
 
-namespace BeninConnect.Modules.Moderation.Application;
+namespace BeninConnect.Modules.Moderation.Application.Targets;
 
 /// <summary>Stratégies de cible, choisies par type ; une capacité absente donne le refus correspondant.</summary>
 public sealed class ReportTargets(IEnumerable<IReportTarget> targets)

@@ -1,6 +1,8 @@
 using System.Xml;
 using System.Xml.Linq;
 using BeninConnect.Modules.Editorial.Application;
+using BeninConnect.Modules.Editorial.Application.Abstractions;
+using BeninConnect.Modules.Editorial.Application.Dtos;
 
 namespace BeninConnect.Modules.Editorial.Infrastructure;
 

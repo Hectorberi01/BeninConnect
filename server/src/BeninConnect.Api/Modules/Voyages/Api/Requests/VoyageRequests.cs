@@ -1,6 +1,7 @@
 using BeninConnect.Modules.Voyages.Domain;
+using BeninConnect.Modules.Voyages.Domain.Enums;
 
-namespace BeninConnect.Modules.Voyages.Api;
+namespace BeninConnect.Modules.Voyages.Api.Requests;
 
 public sealed record BookingBody(decimal WeightKg, ParcelCategory Category, string Description, bool Certified);
 

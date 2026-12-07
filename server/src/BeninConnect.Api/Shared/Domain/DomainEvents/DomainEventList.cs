@@ -1,4 +1,4 @@
-namespace BeninConnect.Shared.Domain;
+namespace BeninConnect.Shared.Domain.DomainEvents;
 
 /// <summary>Liste d'événements à placer dans un champ privé de l'agrégat (jamais une propriété : EF la mapperait).</summary>
 public sealed class DomainEventList

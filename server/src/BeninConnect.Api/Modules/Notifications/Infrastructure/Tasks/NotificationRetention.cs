@@ -1,4 +1,4 @@
-namespace BeninConnect.Modules.Notifications.Infrastructure;
+namespace BeninConnect.Modules.Notifications.Infrastructure.Tasks;
 
 public sealed class NotificationRetention
 {

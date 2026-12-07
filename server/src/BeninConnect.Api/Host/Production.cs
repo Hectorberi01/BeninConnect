@@ -8,6 +8,10 @@ using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Diagnostics.HealthChecks;
 using Npgsql;
+using BeninConnect.Host.AppReview;
+using BeninConnect.Modules.Identity.Application.Abstractions;
+using BeninConnect.Modules.Identity.Infrastructure.EmailSenders;
+using BeninConnect.Modules.Media.Infrastructure.Storage;
 
 namespace BeninConnect.Host;
 

@@ -2,8 +2,13 @@ using BeninConnect.Modules.Identity.Application;
 using BeninConnect.Modules.Identity.Contracts;
 using BeninConnect.Shared.Application;
 using Microsoft.EntityFrameworkCore;
+using BeninConnect.Modules.Identity.Application.Abstractions;
+using BeninConnect.Modules.Identity.Contracts.Events;
+using BeninConnect.Shared.Application.Dtos;
+using BeninConnect.Shared.Application.IntegrationEvents;
+using BeninConnect.Shared.Application.ScheduledTasks;
 
-namespace BeninConnect.Modules.Identity.Infrastructure;
+namespace BeninConnect.Modules.Identity.Infrastructure.Tasks;
 
 /// <summary>
 /// Filet de la suppression de compte : MemberDeleted republié pour chaque membre absent d'Identity

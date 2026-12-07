@@ -1,8 +1,9 @@
 using BeninConnect.Modules.Services.Domain;
 using BeninConnect.Shared.Application;
 using Microsoft.EntityFrameworkCore;
+using BeninConnect.Modules.Services.Application.Abstractions;
 
-namespace BeninConnect.Modules.Services.Application;
+namespace BeninConnect.Modules.Services.Application.Admin.AdminServicesSupport;
 
 /// <summary>Prestataire chargé pour une décision de la console.</summary>
 public sealed class AdminProviderStore(IServicesDb db)

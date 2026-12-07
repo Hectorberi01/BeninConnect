@@ -1,4 +1,4 @@
-namespace BeninConnect.Shared.Application;
+namespace BeninConnect.Shared.Application.Common;
 
 /// <summary>Membre authentifié de la requête HTTP courante.</summary>
 public interface ICurrentUser

@@ -2,8 +2,10 @@ using BeninConnect.Modules.Identity.Contracts;
 using BeninConnect.Shared.Application;
 using BeninConnect.Shared.Domain;
 using Microsoft.EntityFrameworkCore;
+using BeninConnect.Modules.Messaging.Application.Conversations;
+using BeninConnect.Modules.Messaging.Application.Dtos;
 
-namespace BeninConnect.Modules.Messaging.Application;
+namespace BeninConnect.Modules.Messaging.Application.Support;
 
 /// <summary>Fil de support complet : membre, compte officiel, messages.</summary>
 public sealed class SupportThreadReader(IMessagingDb db, IMemberDirectory memberDirectory, SupportConversations supportConversations, MessageViews messageViews)

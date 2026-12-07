@@ -1,6 +1,6 @@
 using System.Net;
 
-namespace BeninConnect.Modules.Editorial.Application;
+namespace BeninConnect.Modules.Editorial.Application.Abstractions;
 
 /// <summary>Section « Editorial » : compte officiel, rythme et fournisseur de rédaction.</summary>
 public sealed class EditorialSettings

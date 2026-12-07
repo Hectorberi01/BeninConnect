@@ -1,6 +1,9 @@
 using BeninConnect.Modules.Identity.Contracts;
 using BeninConnect.Modules.Identity.Domain;
 using BeninConnect.Shared.Application;
+using BeninConnect.Modules.Identity.Contracts.Events;
+using BeninConnect.Modules.Identity.Domain.Events;
+using BeninConnect.Shared.Application.IntegrationEvents;
 
 namespace BeninConnect.Modules.Identity.Application;
 

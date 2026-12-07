@@ -1,6 +1,8 @@
 using System.Text.Json;
 using BeninConnect.Modules.Jobs.Domain;
 using BeninConnect.Modules.Jobs.Infrastructure.Sources;
+using BeninConnect.Modules.Jobs.Domain.Enums;
+using BeninConnect.Modules.Jobs.Domain.Offer;
 
 namespace BeninConnect.Api.Tests.Jobs;
 
@@ -115,29 +117,29 @@ public sealed class JobsUnitTests
     public void Source_configuration_is_validated()
     {
         var config = JobSourceConfig.CreateDefault(JobSource.ReliefWeb);
-        Assert.Throws<BeninConnect.Shared.Domain.DomainException>(() => config.Configure(true, 360, null, config.Searches));
-        Assert.Throws<BeninConnect.Shared.Domain.DomainException>(() => config.Configure(false, 10, "x", config.Searches));
-        Assert.Throws<BeninConnect.Shared.Domain.DomainException>(() => config.Configure(false, 360, "x", [new("Mauvaise Clé")]));
+        Assert.Throws<BeninConnect.Shared.Domain.DomainErrors.DomainException>(() => config.Configure(true, 360, null, config.Searches));
+        Assert.Throws<BeninConnect.Shared.Domain.DomainErrors.DomainException>(() => config.Configure(false, 10, "x", config.Searches));
+        Assert.Throws<BeninConnect.Shared.Domain.DomainErrors.DomainException>(() => config.Configure(false, 360, "x", [new("Mauvaise Clé")]));
         config.Configure(true, 360, "beninconnect-x", config.Searches);
         Assert.True(config.IsEnabled);
-        Assert.Throws<BeninConnect.Shared.Domain.DomainException>(() =>
+        Assert.Throws<BeninConnect.Shared.Domain.DomainErrors.DomainException>(() =>
             JobSourceConfig.CreateDefault(JobSource.Remotive).Configure(true, 360, null, [new("dev", Category: "software-dev")]));
     }
 
     [Fact]
     public void Secrets_and_manual_imports_follow_the_source_rules()
     {
-        Assert.Throws<BeninConnect.Shared.Domain.DomainException>(() => JobSourceConfig.CreateDefault(JobSource.ReliefWeb).SetSecret("x", Now));
+        Assert.Throws<BeninConnect.Shared.Domain.DomainErrors.DomainException>(() => JobSourceConfig.CreateDefault(JobSource.ReliefWeb).SetSecret("x", Now));
         var adzuna = JobSourceConfig.CreateDefault(JobSource.Adzuna);
         adzuna.SetSecret("chiffré", Now);
         Assert.Equal(Now, adzuna.SecretUpdatedAt);
 
-        Assert.Throws<BeninConnect.Shared.Domain.DomainException>(JobSourceConfig.CreateDefault(JobSource.Remotive).EnsureImportable);
+        Assert.Throws<BeninConnect.Shared.Domain.DomainErrors.DomainException>(JobSourceConfig.CreateDefault(JobSource.Remotive).EnsureImportable);
         var reliefWeb = JobSourceConfig.CreateDefault(JobSource.ReliefWeb);
-        Assert.Throws<BeninConnect.Shared.Domain.DomainException>(reliefWeb.EnsureImportable); // pas d'identifiant (appname)
+        Assert.Throws<BeninConnect.Shared.Domain.DomainErrors.DomainException>(reliefWeb.EnsureImportable); // pas d'identifiant (appname)
         reliefWeb.Configure(false, 360, "beninconnect", reliefWeb.Searches);
         reliefWeb.EnsureImportable();
         reliefWeb.Configure(false, 360, "beninconnect", []);
-        Assert.Throws<BeninConnect.Shared.Domain.DomainException>(reliefWeb.EnsureImportable); // aucune recherche
+        Assert.Throws<BeninConnect.Shared.Domain.DomainErrors.DomainException>(reliefWeb.EnsureImportable); // aucune recherche
     }
 }

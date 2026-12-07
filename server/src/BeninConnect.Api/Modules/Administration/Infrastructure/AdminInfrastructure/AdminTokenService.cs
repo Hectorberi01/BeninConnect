@@ -4,8 +4,10 @@ using BeninConnect.Modules.Administration.Domain;
 using BeninConnect.Shared.Infrastructure;
 using Microsoft.Extensions.Configuration;
 using Microsoft.IdentityModel.JsonWebTokens;
+using BeninConnect.Modules.Administration.Application.AdminSessions;
+using BeninConnect.Modules.Administration.Domain.AdminUsers;
 
-namespace BeninConnect.Modules.Administration.Infrastructure;
+namespace BeninConnect.Modules.Administration.Infrastructure.AdminInfrastructure;
 
 public sealed class AdminTokenService(JwtOptions options, TimeProvider clock) : IAdminTokenService
 {

@@ -1,6 +1,7 @@
 using BeninConnect.Shared.Application;
+using BeninConnect.Shared.Application.IntegrationEvents;
 
-namespace BeninConnect.Modules.Communities.Contracts;
+namespace BeninConnect.Modules.Communities.Contracts.Events;
 
 public sealed record CommunityJoined(Guid CommunityId, string CommunityName, Guid UserId) : IIntegrationEvent;
 

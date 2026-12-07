@@ -1,7 +1,10 @@
 using BeninConnect.Modules.Identity.Contracts;
 using BeninConnect.Shared.Application;
+using BeninConnect.Modules.Identity.Application.Abstractions;
+using BeninConnect.Modules.Identity.Contracts.Dtos;
+using BeninConnect.Shared.Application.Mediator;
 
-namespace BeninConnect.Modules.Identity.Application;
+namespace BeninConnect.Modules.Identity.Application.Commands;
 
 public sealed record UpdateProfileCommand(
     string FirstName, string LastName, string Profession, string Country, string City, string Bio, IReadOnlyList<string> Interests,

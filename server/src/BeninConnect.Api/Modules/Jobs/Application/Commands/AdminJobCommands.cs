@@ -1,7 +1,10 @@
 using BeninConnect.Modules.Jobs.Domain;
 using BeninConnect.Shared.Application;
+using BeninConnect.Modules.Jobs.Application.Dtos;
+using BeninConnect.Modules.Jobs.Domain.Enums;
+using BeninConnect.Shared.Application.Mediator;
 
-namespace BeninConnect.Modules.Jobs.Application;
+namespace BeninConnect.Modules.Jobs.Application.Commands;
 
 public sealed record UpdateJobSourceCommand(JobSource Source, bool IsEnabled, int ImportIntervalMinutes, string? ClientId, IReadOnlyList<JobSearchDefinition>? Searches)
     : ICommand<JobSourceDto>;

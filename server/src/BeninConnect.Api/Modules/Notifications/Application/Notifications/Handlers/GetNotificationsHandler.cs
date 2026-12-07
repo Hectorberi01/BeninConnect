@@ -1,7 +1,11 @@
 using BeninConnect.Shared.Application;
 using Microsoft.EntityFrameworkCore;
+using BeninConnect.Modules.Notifications.Application.Dtos;
+using BeninConnect.Modules.Notifications.Application.Queries;
+using BeninConnect.Shared.Application.Common;
+using BeninConnect.Shared.Application.Mediator;
 
-namespace BeninConnect.Modules.Notifications.Application;
+namespace BeninConnect.Modules.Notifications.Application.Notifications.Handlers;
 
 public sealed class GetNotificationsHandler(INotificationsDb db, ICurrentUser me) : IRequestHandler<GetNotificationsQuery, IReadOnlyList<NotificationDto>>
 {

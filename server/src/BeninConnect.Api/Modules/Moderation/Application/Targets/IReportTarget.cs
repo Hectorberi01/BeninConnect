@@ -1,6 +1,8 @@
 using BeninConnect.Modules.Moderation.Domain;
+using BeninConnect.Modules.Moderation.Application.Dtos;
+using BeninConnect.Modules.Moderation.Domain.Reports;
 
-namespace BeninConnect.Modules.Moderation.Application;
+namespace BeninConnect.Modules.Moderation.Application.Targets;
 
 /// <summary>Ce que toute cible de signalement sait faire. Un nouveau type = une nouvelle classe, sans toucher aux handlers.</summary>
 public interface IReportTarget

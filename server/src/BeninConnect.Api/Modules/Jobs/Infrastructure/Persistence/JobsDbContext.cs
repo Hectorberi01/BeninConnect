@@ -4,6 +4,8 @@ using BeninConnect.Modules.Jobs.Domain;
 using BeninConnect.Shared.Infrastructure;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.ChangeTracking;
+using BeninConnect.Modules.Jobs.Application.Abstractions;
+using BeninConnect.Modules.Jobs.Domain.Offer;
 
 namespace BeninConnect.Modules.Jobs.Infrastructure.Persistence;
 

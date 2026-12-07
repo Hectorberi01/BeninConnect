@@ -1,7 +1,9 @@
 using Microsoft.AspNetCore.Mvc;
 using BeninConnect.Modules.Services.Domain;
+using BeninConnect.Modules.Services.Domain.Enums;
+using BeninConnect.Modules.Services.Domain.ValueObjects;
 
-namespace BeninConnect.Modules.Services.Api;
+namespace BeninConnect.Modules.Services.Api.Requests;
 
 public sealed record ProviderRequest(ProviderDetails Profile, bool QualificationDeclared);
 

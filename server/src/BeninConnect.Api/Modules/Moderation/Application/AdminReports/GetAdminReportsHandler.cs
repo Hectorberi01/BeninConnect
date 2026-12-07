@@ -1,7 +1,12 @@
 using BeninConnect.Shared.Application;
 using Microsoft.EntityFrameworkCore;
+using BeninConnect.Modules.Moderation.Application.Dtos;
+using BeninConnect.Modules.Moderation.Application.Queries;
+using BeninConnect.Shared.Application.Common;
+using BeninConnect.Shared.Application.Dtos;
+using BeninConnect.Shared.Application.Mediator;
 
-namespace BeninConnect.Modules.Moderation.Application;
+namespace BeninConnect.Modules.Moderation.Application.AdminReports;
 
 public sealed class GetAdminReportsHandler(IModerationDb db, AdminReportViews reportViews) : IRequestHandler<GetAdminReportsQuery, PagedResult<AdminReportDto>>
 {

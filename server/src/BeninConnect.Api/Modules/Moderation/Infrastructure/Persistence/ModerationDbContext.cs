@@ -2,6 +2,7 @@ using BeninConnect.Modules.Moderation.Application;
 using BeninConnect.Modules.Moderation.Domain;
 using BeninConnect.Shared.Infrastructure;
 using Microsoft.EntityFrameworkCore;
+using BeninConnect.Modules.Moderation.Domain.Reports;
 
 namespace BeninConnect.Modules.Moderation.Infrastructure.Persistence;
 

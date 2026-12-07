@@ -1,6 +1,6 @@
 using Microsoft.Extensions.DependencyInjection;
 
-namespace BeninConnect.Shared.Infrastructure.Outbox;
+namespace BeninConnect.Shared.Infrastructure.Outbox.Dtos;
 
 /// <summary>Base de l'outbox : un module sur la même base écrit ses événements dans sa propre transaction.</summary>
 public sealed record OutboxDatabase(string ConnectionString);

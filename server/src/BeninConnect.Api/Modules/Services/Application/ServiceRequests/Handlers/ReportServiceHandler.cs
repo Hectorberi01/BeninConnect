@@ -2,8 +2,16 @@ using BeninConnect.Modules.Services.Domain;
 using BeninConnect.Shared.Application;
 using BeninConnect.Shared.Domain;
 using Microsoft.EntityFrameworkCore;
+using BeninConnect.Modules.Services.Application.Abstractions;
+using BeninConnect.Modules.Services.Application.Commands;
+using BeninConnect.Modules.Services.Domain.Enums;
+using BeninConnect.Modules.Services.Domain.Reviews;
+using BeninConnect.Shared.Application.Common;
+using BeninConnect.Shared.Application.Dtos;
+using BeninConnect.Shared.Application.Mediator;
+using BeninConnect.Shared.Domain.DomainErrors;
 
-namespace BeninConnect.Modules.Services.Application;
+namespace BeninConnect.Modules.Services.Application.ServiceRequests.Handlers;
 
 /// <summary>Un signalement par membre et par cible ; au seuil, la cible est masquée en attendant la revue.</summary>
 public sealed class ReportServiceHandler(IServicesDb db, ICurrentUser me, TimeProvider clock, OwnContentCheck ownContent, ServicesConfiguration servicesConfig, ProviderStats providerStats) : IRequestHandler<ReportServiceCommand, CountDto>

@@ -1,4 +1,4 @@
-namespace BeninConnect.Modules.Events.Contracts;
+namespace BeninConnect.Modules.Events.Contracts.Dtos;
 
 public sealed record EventStats(int Upcoming, int Participations);
 

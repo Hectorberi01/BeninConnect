@@ -1,8 +1,12 @@
 using BeninConnect.Modules.Media.Contracts;
 using BeninConnect.Shared.Application;
 using Microsoft.EntityFrameworkCore;
+using BeninConnect.Modules.Messaging.Application.Dtos;
+using BeninConnect.Modules.Messaging.Application.Queries;
+using BeninConnect.Shared.Application.Common;
+using BeninConnect.Shared.Application.Mediator;
 
-namespace BeninConnect.Modules.Messaging.Application;
+namespace BeninConnect.Modules.Messaging.Application.Conversations.Handlers;
 
 public sealed class GetAttachmentHandler(IMessagingDb db, IMediaModule media, IAttachmentLinks links, ICurrentUser me, ConversationStore conversationStore) : IRequestHandler<GetAttachmentQuery, AttachmentDownload>
 {

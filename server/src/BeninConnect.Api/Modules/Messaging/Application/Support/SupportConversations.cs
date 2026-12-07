@@ -2,8 +2,9 @@ using BeninConnect.Modules.Identity.Contracts;
 using BeninConnect.Modules.Messaging.Domain;
 using BeninConnect.Shared.Application;
 using Microsoft.EntityFrameworkCore;
+using BeninConnect.Modules.Messaging.Application.Conversations;
 
-namespace BeninConnect.Modules.Messaging.Application;
+namespace BeninConnect.Modules.Messaging.Application.Support;
 
 /// <summary>Discussions du compte officiel (support) et membre concerné.</summary>
 public sealed class SupportConversations(IMessagingDb db, IOfficialAccount officialAccount)

@@ -1,7 +1,9 @@
 using BeninConnect.Modules.Voyages.Domain;
 using Microsoft.EntityFrameworkCore;
+using BeninConnect.Modules.Voyages.Application.Abstractions;
+using BeninConnect.Modules.Voyages.Domain.Enums;
 
-namespace BeninConnect.Modules.Voyages.Application;
+namespace BeninConnect.Modules.Voyages.Application.AdminVoyages;
 
 /// <summary>Signalements d'un contenu clos d'un coup (décision de la console).</summary>
 public sealed class VoyageReportsCloser(IVoyagesDb db)

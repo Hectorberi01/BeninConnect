@@ -5,6 +5,8 @@ using System.Net.Http.Json;
 using BeninConnect.Modules.Notifications.Application;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
+using BeninConnect.Modules.Notifications.Application.Dtos;
+using BeninConnect.Modules.Notifications.Application.Push;
 
 namespace BeninConnect.Api.Tests;
 

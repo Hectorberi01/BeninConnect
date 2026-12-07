@@ -1,4 +1,4 @@
-namespace BeninConnect.Modules.Services.Domain;
+namespace BeninConnect.Modules.Services.Domain.Reviews;
 
 public sealed class ProviderFavorite
 {

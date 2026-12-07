@@ -1,8 +1,13 @@
 using BeninConnect.Modules.Identity.Contracts;
 using BeninConnect.Modules.Voyages.Domain;
 using BeninConnect.Shared.Application;
+using BeninConnect.Modules.Voyages.Application.Abstractions;
+using BeninConnect.Modules.Voyages.Application.Bookings;
+using BeninConnect.Modules.Voyages.Application.Dtos;
+using BeninConnect.Modules.Voyages.Domain.Enums;
+using BeninConnect.Shared.Application.Common;
 
-namespace BeninConnect.Modules.Voyages.Application;
+namespace BeninConnect.Modules.Voyages.Application.Trips;
 
 /// <summary>Trajets vus par le membre connecté : cartes et fiche détaillée.</summary>
 public sealed class TripViews(IMemberDirectory memberDirectory, ICurrentUser me, TimeProvider clock, TravelerScores travelerScores, BookingViews bookingViews)

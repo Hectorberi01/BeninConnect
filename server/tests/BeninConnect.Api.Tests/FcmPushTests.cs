@@ -5,6 +5,8 @@ using System.Text.Json;
 using BeninConnect.Modules.Notifications.Application;
 using BeninConnect.Modules.Notifications.Domain;
 using BeninConnect.Modules.Notifications.Infrastructure;
+using BeninConnect.Modules.Notifications.Application.Dtos;
+using BeninConnect.Modules.Notifications.Infrastructure.Dtos;
 
 namespace BeninConnect.Api.Tests;
 

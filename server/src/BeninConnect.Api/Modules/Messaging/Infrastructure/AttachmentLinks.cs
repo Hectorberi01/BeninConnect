@@ -2,6 +2,8 @@ using System.Security.Cryptography;
 using System.Text;
 using BeninConnect.Modules.Messaging.Application;
 using Microsoft.AspNetCore.WebUtilities;
+using BeninConnect.Modules.Messaging.Application.Conversations;
+using BeninConnect.Modules.Messaging.Application.Dtos;
 
 namespace BeninConnect.Modules.Messaging.Infrastructure;
 

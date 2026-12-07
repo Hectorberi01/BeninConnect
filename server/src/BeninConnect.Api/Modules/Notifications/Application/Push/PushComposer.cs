@@ -1,6 +1,8 @@
 using Microsoft.EntityFrameworkCore;
+using BeninConnect.Modules.Notifications.Application.Dtos;
+using BeninConnect.Modules.Notifications.Application.Notifications;
 
-namespace BeninConnect.Modules.Notifications.Application;
+namespace BeninConnect.Modules.Notifications.Application.Push;
 
 /// <summary>Construit les messages d'une notification : téléphones du membre qui acceptent la catégorie, pastille = non lues.</summary>
 public sealed class PushComposer(INotificationsDb db, IPushSender sender)

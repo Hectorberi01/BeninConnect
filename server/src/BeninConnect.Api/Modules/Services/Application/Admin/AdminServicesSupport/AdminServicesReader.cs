@@ -2,8 +2,13 @@ using BeninConnect.Modules.Identity.Contracts;
 using BeninConnect.Modules.Services.Domain;
 using BeninConnect.Shared.Application;
 using Microsoft.EntityFrameworkCore;
+using BeninConnect.Modules.Services.Application.Abstractions;
+using BeninConnect.Modules.Services.Application.Dtos;
+using BeninConnect.Modules.Services.Domain.Enums;
+using BeninConnect.Modules.Services.Domain.Reviews;
+using BeninConnect.Shared.Application.Common;
 
-namespace BeninConnect.Modules.Services.Application;
+namespace BeninConnect.Modules.Services.Application.Admin.AdminServicesSupport;
 
 /// <summary>Vues de la console des services (prestataires, offres, avis, signalements, justificatifs) : lecture seule.</summary>
 public sealed class AdminServicesReader(IServicesDb db, IMemberDirectory memberDirectory)

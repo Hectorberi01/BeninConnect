@@ -1,4 +1,4 @@
-namespace BeninConnect.Modules.Administration.Application;
+namespace BeninConnect.Modules.Administration.Application.Dtos;
 
 /// <summary>Kind : Manual, Daily, Weekly, Monthly, Media (photos). Offsite : copie présente dans le stockage distant.</summary>
 public sealed record BackupFileDto(string Kind, string Name, long Size, DateTimeOffset CreatedAt, bool CanDelete, bool Offsite = false);

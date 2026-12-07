@@ -2,8 +2,13 @@ using BeninConnect.Modules.AppVersionManagement.Domain;
 using BeninConnect.Modules.Identity.Contracts;
 using BeninConnect.Shared.Application;
 using Microsoft.EntityFrameworkCore;
+using BeninConnect.Modules.AppVersionManagement.Application.Abstractions;
+using BeninConnect.Modules.AppVersionManagement.Application.Dtos;
+using BeninConnect.Modules.AppVersionManagement.Application.Queries;
+using BeninConnect.Shared.Application.Dtos;
+using BeninConnect.Shared.Application.Mediator;
 
-namespace BeninConnect.Modules.AppVersionManagement.Application;
+namespace BeninConnect.Modules.AppVersionManagement.Application.AdminAppVersions.Handlers;
 
 public sealed class GetInstallationsHandler(IAppVersionsDb db, AppVersionSettings settings, IMemberDirectory memberDirectory, AdminAppVersionSupport support, ReleaseCatalog releaseCatalog) : IRequestHandler<GetInstallationsQuery, PagedResult<AdminInstallationDto>>
 {

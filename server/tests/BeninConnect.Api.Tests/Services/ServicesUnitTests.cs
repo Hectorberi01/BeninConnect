@@ -1,6 +1,10 @@
 using BeninConnect.Modules.Media.Infrastructure;
 using BeninConnect.Modules.Services.Domain;
 using BeninConnect.Shared.Domain;
+using BeninConnect.Modules.Services.Domain.Enums;
+using BeninConnect.Modules.Services.Domain.Reviews;
+using BeninConnect.Modules.Services.Domain.ValueObjects;
+using BeninConnect.Shared.Domain.DomainErrors;
 
 namespace BeninConnect.Api.Tests.Services;
 

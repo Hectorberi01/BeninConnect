@@ -3,8 +3,15 @@ using BeninConnect.Modules.Feed.Domain;
 using BeninConnect.Modules.Moderation.Contracts;
 using BeninConnect.Shared.Application;
 using Microsoft.EntityFrameworkCore;
+using BeninConnect.Modules.Feed.Application.Posts;
+using BeninConnect.Modules.Feed.Application.Queries;
+using BeninConnect.Modules.Feed.Contracts.Dtos;
+using BeninConnect.Modules.Feed.Domain.Posts;
+using BeninConnect.Shared.Application.Common;
+using BeninConnect.Shared.Application.Dtos;
+using BeninConnect.Shared.Application.Mediator;
 
-namespace BeninConnect.Modules.Feed.Application;
+namespace BeninConnect.Modules.Feed.Application.AdminFeed.Handlers;
 
 public sealed class GetAdminPostsHandler(IFeedDb db, AdminPostReader reader, IModerationModule moderation) : IRequestHandler<GetAdminPostsQuery, PagedResult<AdminPostDto>>
 {

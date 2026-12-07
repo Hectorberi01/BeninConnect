@@ -1,4 +1,6 @@
-namespace BeninConnect.Modules.Administration.Application;
+using BeninConnect.Modules.Administration.Application.Dtos;
+
+namespace BeninConnect.Modules.Administration.Application.AdminBackups;
 
 public interface IBackupStore
 {

@@ -2,8 +2,12 @@ using BeninConnect.Modules.Administration.Contracts;
 using BeninConnect.Modules.Voyages.Domain;
 using BeninConnect.Shared.Application;
 using Microsoft.EntityFrameworkCore;
+using BeninConnect.Modules.Voyages.Application.Abstractions;
+using BeninConnect.Modules.Voyages.Application.Commands;
+using BeninConnect.Modules.Voyages.Application.Dtos;
+using BeninConnect.Shared.Application.Mediator;
 
-namespace BeninConnect.Modules.Voyages.Application;
+namespace BeninConnect.Modules.Voyages.Application.AdminVoyages.Handlers;
 
 public sealed class CloseVoyageReportHandler(IVoyagesDb db, IAdminSession admin, AdminVoyageViews adminViews) : IRequestHandler<CloseVoyageReportCommand, AdminVoyageReportDto>
 {

@@ -1,3 +1,5 @@
+using BeninConnect.Shared.Domain.DomainErrors;
+
 namespace BeninConnect.Shared.Domain;
 
 /// <summary>Réactions autorisées sur les commentaires et les messages (une par membre).</summary>

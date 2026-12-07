@@ -1,4 +1,4 @@
-namespace BeninConnect.Shared.Application;
+namespace BeninConnect.Shared.Application.IntegrationEvents;
 
 /// <summary>Lot d'événements d'un cas d'usage, ouvert et fermé par ISender.</summary>
 public interface IEventBatch

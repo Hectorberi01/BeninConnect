@@ -1,8 +1,12 @@
 using BeninConnect.Modules.Identity.Contracts;
 using BeninConnect.Shared.Application;
 using Microsoft.EntityFrameworkCore;
+using BeninConnect.Modules.Voyages.Application.Abstractions;
+using BeninConnect.Modules.Voyages.Application.Queries;
+using BeninConnect.Shared.Application.Common;
+using BeninConnect.Shared.Application.Mediator;
 
-namespace BeninConnect.Modules.Voyages.Application;
+namespace BeninConnect.Modules.Voyages.Application.Trips.Handlers;
 
 public sealed class GetVoyageReviewsHandler(IVoyagesDb db, IMemberRelations memberRelations, IMemberDirectory memberDirectory, ICurrentUser me) : IRequestHandler<GetVoyageReviewsQuery, VoyageReviewPageDto>
 {

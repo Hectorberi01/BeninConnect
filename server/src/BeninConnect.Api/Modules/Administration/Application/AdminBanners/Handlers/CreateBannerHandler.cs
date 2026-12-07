@@ -3,8 +3,14 @@ using BeninConnect.Modules.Administration.Domain;
 using BeninConnect.Shared.Application;
 using BeninConnect.Shared.Domain;
 using Microsoft.EntityFrameworkCore;
+using BeninConnect.Modules.Administration.Application.AdminSessions;
+using BeninConnect.Modules.Administration.Application.Commands;
+using BeninConnect.Modules.Administration.Application.Dtos;
+using BeninConnect.Shared.Application.Common;
+using BeninConnect.Shared.Application.Mediator;
+using BeninConnect.Shared.Domain.DomainErrors;
 
-namespace BeninConnect.Modules.Administration.Application;
+namespace BeninConnect.Modules.Administration.Application.AdminBanners.Handlers;
 
 public sealed class CreateBannerHandler(IAdministrationDb db, IAdminSession admin, TimeProvider clock, BannerSupport support) : IRequestHandler<CreateBannerCommand, BannerDto>
 {

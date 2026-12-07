@@ -1,7 +1,10 @@
 using BeninConnect.Modules.Administration.Contracts;
 using BeninConnect.Modules.Services.Domain;
+using BeninConnect.Modules.Services.Application.Abstractions;
+using BeninConnect.Modules.Services.Application.Dtos;
+using BeninConnect.Modules.Services.Domain.Enums;
 
-namespace BeninConnect.Modules.Services.Application;
+namespace BeninConnect.Modules.Services.Application.Admin.AdminServicesSupport;
 
 /// <summary>Décision de la console sur un prestataire : signalements clos, journal d'audit, notification, fiche à jour.</summary>
 public sealed class ProviderDecisions(IServicesDb db, IAdminSession admin, AdminServicesReader reader, AdminProviderStore providerStore, ServiceReportsCloser reportsCloser)

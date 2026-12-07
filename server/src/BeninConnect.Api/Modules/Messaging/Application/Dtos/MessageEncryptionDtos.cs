@@ -1,4 +1,4 @@
-namespace BeninConnect.Modules.Messaging.Application;
+namespace BeninConnect.Modules.Messaging.Application.Dtos;
 
 /// <summary>État du chiffrement des messages existants (console).</summary>
 public sealed record MessageEncryptionStatusDto(

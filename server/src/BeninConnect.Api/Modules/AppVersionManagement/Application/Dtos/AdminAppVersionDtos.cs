@@ -1,6 +1,7 @@
 using BeninConnect.Modules.AppVersionManagement.Domain;
+using BeninConnect.Modules.AppVersionManagement.Domain.UpdateCampaigns;
 
-namespace BeninConnect.Modules.AppVersionManagement.Application;
+namespace BeninConnect.Modules.AppVersionManagement.Application.Dtos;
 
 public sealed record ReleaseDto(string Platform, string? LatestVersion, string? MinimumSupportedVersion, string StoreUrl, DateTimeOffset? UpdatedAt, string? UpdatedBy);
 

@@ -1,8 +1,12 @@
 using BeninConnect.Modules.Identity.Contracts;
 using BeninConnect.Shared.Application;
 using Microsoft.EntityFrameworkCore;
+using BeninConnect.Modules.Messaging.Application.Conversations;
+using BeninConnect.Modules.Messaging.Application.Queries;
+using BeninConnect.Shared.Application.Dtos;
+using BeninConnect.Shared.Application.Mediator;
 
-namespace BeninConnect.Modules.Messaging.Application;
+namespace BeninConnect.Modules.Messaging.Application.Support.Handlers;
 
 public sealed class GetSupportUnreadCountHandler(IMessagingDb db, IOfficialAccount officialAccount) : IRequestHandler<GetSupportUnreadCountQuery, CountDto>
 {

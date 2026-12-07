@@ -1,8 +1,10 @@
 using BeninConnect.Modules.Identity.Contracts;
 using BeninConnect.Modules.Voyages.Domain;
 using Microsoft.EntityFrameworkCore;
+using BeninConnect.Modules.Voyages.Application.Abstractions;
+using BeninConnect.Modules.Voyages.Domain.Enums;
 
-namespace BeninConnect.Modules.Voyages.Application;
+namespace BeninConnect.Modules.Voyages.Application.Background;
 
 /// <summary>Tâche horaire : rappels de la veille, trajets partis, trajets des voyageurs suspendus masqués.</summary>
 public sealed class TripLifecycle(IVoyagesDb db, IMemberAdministration memberAdmin, TimeProvider clock)

@@ -1,7 +1,9 @@
 using BeninConnect.Modules.Services.Domain;
 using Microsoft.EntityFrameworkCore;
+using BeninConnect.Modules.Services.Application.Abstractions;
+using BeninConnect.Modules.Services.Domain.Enums;
 
-namespace BeninConnect.Modules.Services.Application;
+namespace BeninConnect.Modules.Services.Application.Admin.AdminServicesSupport;
 
 /// <summary>Signalements d'un contenu clos d'un coup.</summary>
 public sealed class ServiceReportsCloser(IServicesDb db)

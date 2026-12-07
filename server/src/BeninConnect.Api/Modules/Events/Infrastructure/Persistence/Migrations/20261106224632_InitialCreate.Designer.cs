@@ -26,7 +26,7 @@ namespace BeninConnect.Api.Modules.Events.Infrastructure.Persistence.Migrations
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
 
-            modelBuilder.Entity("BeninConnect.Modules.Events.Domain.CommunityEvent", b =>
+            modelBuilder.Entity("BeninConnect.Modules.Events.Domain.CommunityEvents.CommunityEvent", b =>
                 {
                     b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
@@ -85,7 +85,7 @@ namespace BeninConnect.Api.Modules.Events.Infrastructure.Persistence.Migrations
                     b.ToTable("events", "events");
                 });
 
-            modelBuilder.Entity("BeninConnect.Modules.Events.Domain.EventParticipant", b =>
+            modelBuilder.Entity("BeninConnect.Modules.Events.Domain.CommunityEvents.EventParticipant", b =>
                 {
                     b.Property<Guid>("EventId")
                         .HasColumnType("uuid");
@@ -103,16 +103,16 @@ namespace BeninConnect.Api.Modules.Events.Infrastructure.Persistence.Migrations
                     b.ToTable("participants", "events");
                 });
 
-            modelBuilder.Entity("BeninConnect.Modules.Events.Domain.EventParticipant", b =>
+            modelBuilder.Entity("BeninConnect.Modules.Events.Domain.CommunityEvents.EventParticipant", b =>
                 {
-                    b.HasOne("BeninConnect.Modules.Events.Domain.CommunityEvent", null)
+                    b.HasOne("BeninConnect.Modules.Events.Domain.CommunityEvents.CommunityEvent", null)
                         .WithMany("Participants")
                         .HasForeignKey("EventId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
                 });
 
-            modelBuilder.Entity("BeninConnect.Modules.Events.Domain.CommunityEvent", b =>
+            modelBuilder.Entity("BeninConnect.Modules.Events.Domain.CommunityEvents.CommunityEvent", b =>
                 {
                     b.Navigation("Participants");
                 });

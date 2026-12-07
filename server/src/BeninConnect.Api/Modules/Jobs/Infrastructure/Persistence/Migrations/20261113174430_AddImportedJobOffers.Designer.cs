@@ -27,7 +27,7 @@ namespace BeninConnect.Api.Modules.Jobs.Infrastructure.Persistence.Migrations
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
 
-            modelBuilder.Entity("BeninConnect.Modules.Jobs.Domain.JobOffer", b =>
+            modelBuilder.Entity("BeninConnect.Modules.Jobs.Domain.Offer.JobOffer", b =>
                 {
                     b.Property<Guid>("Id")
                         .HasColumnType("uuid");
@@ -190,7 +190,7 @@ namespace BeninConnect.Api.Modules.Jobs.Infrastructure.Persistence.Migrations
                     b.ToTable("imported_job_offers", "jobs");
                 });
 
-            modelBuilder.Entity("BeninConnect.Modules.Jobs.Domain.JobOfferFavorite", b =>
+            modelBuilder.Entity("BeninConnect.Modules.Jobs.Domain.Offer.JobOfferFavorite", b =>
                 {
                     b.Property<Guid>("UserId")
                         .HasColumnType("uuid");
@@ -208,7 +208,7 @@ namespace BeninConnect.Api.Modules.Jobs.Infrastructure.Persistence.Migrations
                     b.ToTable("job_offer_favorites", "jobs");
                 });
 
-            modelBuilder.Entity("BeninConnect.Modules.Jobs.Domain.JobOfferReport", b =>
+            modelBuilder.Entity("BeninConnect.Modules.Jobs.Domain.Offer.JobOfferReport", b =>
                 {
                     b.Property<Guid>("Id")
                         .HasColumnType("uuid");
@@ -314,18 +314,18 @@ namespace BeninConnect.Api.Modules.Jobs.Infrastructure.Persistence.Migrations
                     b.ToTable("sources", "jobs");
                 });
 
-            modelBuilder.Entity("BeninConnect.Modules.Jobs.Domain.JobOfferFavorite", b =>
+            modelBuilder.Entity("BeninConnect.Modules.Jobs.Domain.Offer.JobOfferFavorite", b =>
                 {
-                    b.HasOne("BeninConnect.Modules.Jobs.Domain.JobOffer", null)
+                    b.HasOne("BeninConnect.Modules.Jobs.Domain.Offer.JobOffer", null)
                         .WithMany()
                         .HasForeignKey("OfferId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
                 });
 
-            modelBuilder.Entity("BeninConnect.Modules.Jobs.Domain.JobOfferReport", b =>
+            modelBuilder.Entity("BeninConnect.Modules.Jobs.Domain.Offer.JobOfferReport", b =>
                 {
-                    b.HasOne("BeninConnect.Modules.Jobs.Domain.JobOffer", null)
+                    b.HasOne("BeninConnect.Modules.Jobs.Domain.Offer.JobOffer", null)
                         .WithMany()
                         .HasForeignKey("OfferId")
                         .OnDelete(DeleteBehavior.Cascade)

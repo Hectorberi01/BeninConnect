@@ -1,4 +1,4 @@
-namespace BeninConnect.Modules.Administration.Infrastructure;
+namespace BeninConnect.Modules.Administration.Infrastructure.Tasks;
 
 /// <summary>Section « Audit ».</summary>
 public sealed class AuditSettings

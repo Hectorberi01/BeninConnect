@@ -1,4 +1,7 @@
 using BeninConnect.Shared.Domain;
+using BeninConnect.Modules.Voyages.Domain.Enums;
+using BeninConnect.Shared.Domain.DomainErrors;
+using BeninConnect.Shared.Domain.DomainEvents;
 
 namespace BeninConnect.Modules.Voyages.Domain;
 

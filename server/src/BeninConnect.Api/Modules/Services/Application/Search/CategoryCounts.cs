@@ -1,7 +1,9 @@
 using BeninConnect.Modules.Services.Domain;
 using Microsoft.EntityFrameworkCore;
+using BeninConnect.Modules.Services.Application.Abstractions;
+using BeninConnect.Modules.Services.Domain.Enums;
 
-namespace BeninConnect.Modules.Services.Application;
+namespace BeninConnect.Modules.Services.Application.Search;
 
 /// <summary>Comptages du catalogue (lecture seule).</summary>
 public sealed class CategoryCounts(IServicesDb db)

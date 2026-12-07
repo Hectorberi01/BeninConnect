@@ -1,7 +1,10 @@
 using BeninConnect.Modules.Jobs.Domain;
 using Microsoft.EntityFrameworkCore;
+using BeninConnect.Modules.Jobs.Application.Abstractions;
+using BeninConnect.Modules.Jobs.Application.Dtos;
+using BeninConnect.Modules.Jobs.Domain.Enums;
 
-namespace BeninConnect.Modules.Jobs.Application;
+namespace BeninConnect.Modules.Jobs.Application.Importer;
 
 /// <summary>Configuration des sources : création au besoin, secrets, sources dues ou activées, fenêtre d'import.</summary>
 public sealed class JobSourceConfigs(IJobsDb db, ISecretProtector protector, JobsOptions options, TimeProvider clock)

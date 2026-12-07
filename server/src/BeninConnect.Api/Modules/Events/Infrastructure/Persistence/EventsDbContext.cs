@@ -2,6 +2,8 @@ using BeninConnect.Modules.Events.Application;
 using BeninConnect.Modules.Events.Domain;
 using BeninConnect.Shared.Infrastructure;
 using Microsoft.EntityFrameworkCore;
+using BeninConnect.Modules.Events.Application.CommunityEvents;
+using BeninConnect.Modules.Events.Domain.CommunityEvents;
 
 namespace BeninConnect.Modules.Events.Infrastructure.Persistence;
 

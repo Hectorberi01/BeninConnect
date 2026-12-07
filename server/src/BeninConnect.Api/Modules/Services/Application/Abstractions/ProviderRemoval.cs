@@ -1,7 +1,9 @@
 using BeninConnect.Modules.Services.Domain;
 using Microsoft.EntityFrameworkCore;
+using BeninConnect.Modules.Services.Domain.Enums;
+using BeninConnect.Modules.Services.Domain.Reviews;
 
-namespace BeninConnect.Modules.Services.Application;
+namespace BeninConnect.Modules.Services.Application.Abstractions;
 
 /// <summary>Suppression d'un prestataire et de tout ce qui s'y rattache.</summary>
 public sealed class ProviderRemoval(IServicesDb db)

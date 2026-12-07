@@ -1,7 +1,7 @@
 using BeninConnect.Modules.Feed.Contracts;
 using BeninConnect.Shared.Application;
 
-namespace BeninConnect.Modules.Editorial.Application;
+namespace BeninConnect.Modules.Editorial.Application.AdminEditorial;
 
 public static class EditorialRules
 {

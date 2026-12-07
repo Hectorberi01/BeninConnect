@@ -3,6 +3,7 @@ using BeninConnect.Modules.Feed.Contracts;
 using BeninConnect.Modules.Identity.Contracts;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
+using BeninConnect.Modules.Editorial.Application.Abstractions;
 
 namespace BeninConnect.Modules.Editorial.Application;
 

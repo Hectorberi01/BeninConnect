@@ -2,6 +2,9 @@ using BeninConnect.Modules.Notifications.Contracts;
 using BeninConnect.Modules.Notifications.Infrastructure.Persistence;
 using BeninConnect.Shared.Application;
 using Microsoft.EntityFrameworkCore;
+using BeninConnect.Modules.Notifications.Contracts.Dtos;
+using BeninConnect.Shared.Application.Common;
+using BeninConnect.Shared.Application.Dtos;
 
 namespace BeninConnect.Modules.Notifications.Infrastructure;
 

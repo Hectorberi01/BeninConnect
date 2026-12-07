@@ -1,6 +1,7 @@
 using BeninConnect.Shared.Application;
+using BeninConnect.Shared.Application.Mediator;
 
-namespace BeninConnect.Modules.Identity.Application;
+namespace BeninConnect.Modules.Identity.Application.Commands;
 
 /// <summary>Suppression définitive du compte connecté, confirmée par le mot de passe.</summary>
 public sealed record DeleteAccountCommand(string Password) : ICommand<bool>, IValidatable

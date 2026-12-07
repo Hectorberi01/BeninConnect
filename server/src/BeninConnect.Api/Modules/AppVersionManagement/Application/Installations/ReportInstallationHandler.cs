@@ -1,8 +1,13 @@
 using BeninConnect.Modules.AppVersionManagement.Domain;
 using BeninConnect.Shared.Application;
 using Microsoft.EntityFrameworkCore;
+using BeninConnect.Modules.AppVersionManagement.Application.Abstractions;
+using BeninConnect.Modules.AppVersionManagement.Application.Commands;
+using BeninConnect.Modules.AppVersionManagement.Application.Dtos;
+using BeninConnect.Shared.Application.Common;
+using BeninConnect.Shared.Application.Mediator;
 
-namespace BeninConnect.Modules.AppVersionManagement.Application;
+namespace BeninConnect.Modules.AppVersionManagement.Application.Installations;
 
 public sealed class ReportInstallationHandler(IAppVersionsDb db, AppVersionSettings settings, ICurrentUser me, TimeProvider clock, ReleaseCatalog releaseCatalog) : IRequestHandler<ReportInstallationCommand, AppVersionStatusDto>
 {
@@ -10,7 +15,7 @@ public sealed class ReportInstallationHandler(IAppVersionsDb db, AppVersionSetti
     {
         if (c.InstallationId == Guid.Empty)
         {
-            throw new Shared.Domain.DomainException("Identifiant d'installation manquant.");
+            throw new BeninConnect.Shared.Domain.DomainErrors.DomainException("Identifiant d'installation manquant.");
         }
 
         var appCode = c.AppCode is null ? settings.AppCode : VersionRules.AppCode(c.AppCode);

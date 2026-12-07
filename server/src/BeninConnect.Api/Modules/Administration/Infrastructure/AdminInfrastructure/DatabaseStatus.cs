@@ -4,7 +4,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.IdentityModel.JsonWebTokens;
 
-namespace BeninConnect.Modules.Administration.Infrastructure;
+namespace BeninConnect.Modules.Administration.Infrastructure.AdminInfrastructure;
 
 /// <summary>Connexion et nom de la base, lus par le DbContext du module.</summary>
 public sealed class DatabaseStatus(AdministrationDbContext db) : IDatabaseStatus

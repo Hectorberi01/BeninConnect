@@ -1,6 +1,6 @@
 using BeninConnect.Modules.AppVersionManagement.Domain;
 
-namespace BeninConnect.Modules.AppVersionManagement.Application;
+namespace BeninConnect.Modules.AppVersionManagement.Application.Abstractions;
 
 /// <summary>Fonctions pures partagées par les cas d'usage.</summary>
 public static class AppVersionsData

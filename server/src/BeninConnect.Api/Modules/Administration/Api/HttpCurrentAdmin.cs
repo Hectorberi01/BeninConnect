@@ -4,6 +4,7 @@ using BeninConnect.Modules.Administration.Contracts;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.IdentityModel.Tokens;
+using BeninConnect.Modules.Administration.Application.AdminSessions;
 
 namespace BeninConnect.Modules.Administration.Api;
 

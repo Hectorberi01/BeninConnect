@@ -1,3 +1,5 @@
+using BeninConnect.Modules.Media.Contracts.Dtos;
+
 namespace BeninConnect.Modules.Media.Contracts;
 
 public interface IMediaModule

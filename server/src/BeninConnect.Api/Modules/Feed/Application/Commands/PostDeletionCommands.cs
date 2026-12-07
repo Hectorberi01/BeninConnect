@@ -1,7 +1,11 @@
 using BeninConnect.Modules.Feed.Domain;
 using BeninConnect.Shared.Application;
+using BeninConnect.Modules.Feed.Application.Dtos;
+using BeninConnect.Modules.Feed.Application.Posts;
+using BeninConnect.Modules.Feed.Domain.Posts;
+using BeninConnect.Shared.Application.Mediator;
 
-namespace BeninConnect.Modules.Feed.Application;
+namespace BeninConnect.Modules.Feed.Application.Commands;
 
 /// <summary>Suppression d'une publication par son auteur (commentaires et j'aime inclus).</summary>
 public sealed record DeleteMyPostCommand(Guid Id) : ICommand<bool>;

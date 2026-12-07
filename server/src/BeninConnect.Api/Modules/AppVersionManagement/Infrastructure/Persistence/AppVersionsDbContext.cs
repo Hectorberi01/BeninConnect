@@ -2,6 +2,8 @@ using BeninConnect.Modules.AppVersionManagement.Application;
 using BeninConnect.Modules.AppVersionManagement.Domain;
 using BeninConnect.Shared.Infrastructure;
 using Microsoft.EntityFrameworkCore;
+using BeninConnect.Modules.AppVersionManagement.Application.Abstractions;
+using BeninConnect.Modules.AppVersionManagement.Domain.UpdateCampaigns;
 
 namespace BeninConnect.Modules.AppVersionManagement.Infrastructure.Persistence;
 

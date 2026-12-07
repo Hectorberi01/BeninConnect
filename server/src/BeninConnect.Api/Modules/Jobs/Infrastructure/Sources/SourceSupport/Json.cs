@@ -1,7 +1,7 @@
 using System.Net;
 using System.Text.Json;
 
-namespace BeninConnect.Modules.Jobs.Infrastructure.Sources;
+namespace BeninConnect.Modules.Jobs.Infrastructure.Sources.SourceSupport;
 
 /// <summary>Lecture tolérante du JSON des sources (champ absent ou de mauvais type : null).</summary>
 internal static class Json

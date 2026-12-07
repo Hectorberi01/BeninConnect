@@ -1,6 +1,8 @@
 using BeninConnect.Shared.Application;
+using BeninConnect.Modules.AppVersionManagement.Application.Dtos;
+using BeninConnect.Shared.Application.Mediator;
 
-namespace BeninConnect.Modules.AppVersionManagement.Application;
+namespace BeninConnect.Modules.AppVersionManagement.Application.Commands;
 
 public sealed record UpdateReleaseCommand(string Platform, string? LatestVersion, string? MinimumSupportedVersion, string StoreUrl) : ICommand<ReleaseDto>;
 

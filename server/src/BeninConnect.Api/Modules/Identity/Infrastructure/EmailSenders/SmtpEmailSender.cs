@@ -2,8 +2,9 @@ using System.Net;
 using System.Net.Mail;
 using BeninConnect.Modules.Identity.Application;
 using Microsoft.Extensions.Logging;
+using BeninConnect.Modules.Identity.Application.Abstractions;
 
-namespace BeninConnect.Modules.Identity.Infrastructure;
+namespace BeninConnect.Modules.Identity.Infrastructure.EmailSenders;
 
 /// <summary>Production : SMTP authentifié (Brevo, Mailjet, OVH, Gmail Workspace…), STARTTLS sur 587.</summary>
 public sealed class SmtpEmailSender(EmailSettings settings, ILogger<SmtpEmailSender> logger) : IEmailSender

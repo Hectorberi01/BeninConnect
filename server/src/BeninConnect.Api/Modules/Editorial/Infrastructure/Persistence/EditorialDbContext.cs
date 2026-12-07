@@ -2,6 +2,7 @@ using BeninConnect.Modules.Editorial.Application;
 using BeninConnect.Modules.Editorial.Domain;
 using BeninConnect.Shared.Infrastructure;
 using Microsoft.EntityFrameworkCore;
+using BeninConnect.Modules.Editorial.Application.Abstractions;
 
 namespace BeninConnect.Modules.Editorial.Infrastructure.Persistence;
 

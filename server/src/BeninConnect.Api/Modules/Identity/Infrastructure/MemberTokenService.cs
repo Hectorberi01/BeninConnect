@@ -3,6 +3,7 @@ using BeninConnect.Modules.Identity.Application;
 using BeninConnect.Modules.Identity.Domain;
 using BeninConnect.Shared.Infrastructure;
 using Microsoft.IdentityModel.JsonWebTokens;
+using BeninConnect.Modules.Identity.Application.Abstractions;
 
 namespace BeninConnect.Modules.Identity.Infrastructure;
 

@@ -1,8 +1,12 @@
 using BeninConnect.Modules.Administration.Contracts;
 using BeninConnect.Shared.Application;
 using BeninConnect.Shared.Domain;
+using BeninConnect.Modules.Messaging.Application.Commands;
+using BeninConnect.Modules.Messaging.Application.Dtos;
+using BeninConnect.Shared.Application.Mediator;
+using BeninConnect.Shared.Domain.DomainErrors;
 
-namespace BeninConnect.Modules.Messaging.Application;
+namespace BeninConnect.Modules.Messaging.Application.MessageEncryption;
 
 public sealed class StartMessageEncryptionHandler(IMessageEncryptionJob job, IAdminSession admin, MessageEncryptionSupport support) : IRequestHandler<StartMessageEncryptionCommand, MessageEncryptionStatusDto>
 {

@@ -1,6 +1,7 @@
 using BeninConnect.Shared.Application;
+using BeninConnect.Shared.Application.IntegrationEvents;
 
-namespace BeninConnect.Modules.Feed.Contracts;
+namespace BeninConnect.Modules.Feed.Contracts.Events;
 
 /// <summary>Publication du compte officiel : tous les membres sont prévenus.</summary>
 public sealed record OfficialPostPublished(Guid PostId, Guid AuthorId, string Excerpt) : IIntegrationEvent;

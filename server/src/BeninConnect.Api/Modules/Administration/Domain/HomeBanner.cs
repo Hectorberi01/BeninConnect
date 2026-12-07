@@ -1,3 +1,5 @@
+using BeninConnect.Modules.Administration.Domain.ValueObjects;
+
 namespace BeninConnect.Modules.Administration.Domain;
 
 /// <summary>

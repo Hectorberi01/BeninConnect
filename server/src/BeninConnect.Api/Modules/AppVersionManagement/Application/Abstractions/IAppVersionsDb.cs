@@ -1,8 +1,9 @@
 using BeninConnect.Modules.AppVersionManagement.Domain;
 using Microsoft.EntityFrameworkCore;
 using BeninConnect.Shared.Application;
+using BeninConnect.Modules.AppVersionManagement.Domain.UpdateCampaigns;
 
-namespace BeninConnect.Modules.AppVersionManagement.Application;
+namespace BeninConnect.Modules.AppVersionManagement.Application.Abstractions;
 
 public interface IAppVersionsDb : IModuleDb
 {

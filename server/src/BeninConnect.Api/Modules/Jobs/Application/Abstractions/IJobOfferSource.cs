@@ -1,6 +1,8 @@
 using BeninConnect.Modules.Jobs.Domain;
+using BeninConnect.Modules.Jobs.Application.Dtos;
+using BeninConnect.Modules.Jobs.Domain.Enums;
 
-namespace BeninConnect.Modules.Jobs.Application;
+namespace BeninConnect.Modules.Jobs.Application.Abstractions;
 
 /// <summary>Adaptateur d'une API d'offres d'emploi.</summary>
 public interface IJobOfferSource

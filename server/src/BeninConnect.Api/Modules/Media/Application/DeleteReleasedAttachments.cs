@@ -1,5 +1,7 @@
 using BeninConnect.Modules.Media.Contracts;
 using BeninConnect.Shared.Application;
+using BeninConnect.Modules.Media.Contracts.Events;
+using BeninConnect.Shared.Application.IntegrationEvents;
 
 namespace BeninConnect.Modules.Media.Application;
 

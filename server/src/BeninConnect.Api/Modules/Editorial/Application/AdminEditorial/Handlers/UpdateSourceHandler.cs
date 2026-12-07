@@ -2,8 +2,13 @@ using BeninConnect.Modules.Administration.Contracts;
 using BeninConnect.Modules.Editorial.Domain;
 using BeninConnect.Shared.Application;
 using Microsoft.EntityFrameworkCore;
+using BeninConnect.Modules.Editorial.Application.Abstractions;
+using BeninConnect.Modules.Editorial.Application.Commands;
+using BeninConnect.Modules.Editorial.Application.Dtos;
+using BeninConnect.Shared.Application.Common;
+using BeninConnect.Shared.Application.Mediator;
 
-namespace BeninConnect.Modules.Editorial.Application;
+namespace BeninConnect.Modules.Editorial.Application.AdminEditorial.Handlers;
 
 public sealed class UpdateSourceHandler(IEditorialDb db, IAdminSession admin) : IRequestHandler<UpdateSourceCommand, SourceDto>
 {

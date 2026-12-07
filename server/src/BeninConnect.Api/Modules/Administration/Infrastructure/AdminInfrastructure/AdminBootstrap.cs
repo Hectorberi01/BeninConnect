@@ -5,8 +5,10 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.IdentityModel.JsonWebTokens;
+using BeninConnect.Modules.Administration.Domain.AdminUsers;
+using BeninConnect.Shared.Application.Common;
 
-namespace BeninConnect.Modules.Administration.Infrastructure;
+namespace BeninConnect.Modules.Administration.Infrastructure.AdminInfrastructure;
 
 /// <summary>Premier SuperAdmin hors démonstration : créé depuis la configuration si aucun compte n'existe.</summary>
 public static class AdminBootstrap

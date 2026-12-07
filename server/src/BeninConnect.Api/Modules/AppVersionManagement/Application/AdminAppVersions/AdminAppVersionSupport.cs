@@ -1,7 +1,11 @@
 using BeninConnect.Modules.AppVersionManagement.Domain;
 using BeninConnect.Shared.Application;
+using BeninConnect.Modules.AppVersionManagement.Application.Abstractions;
+using BeninConnect.Modules.AppVersionManagement.Application.Dtos;
+using BeninConnect.Modules.AppVersionManagement.Domain.UpdateCampaigns;
+using BeninConnect.Shared.Application.Common;
 
-namespace BeninConnect.Modules.AppVersionManagement.Application;
+namespace BeninConnect.Modules.AppVersionManagement.Application.AdminAppVersions;
 
 /// <summary>Console (permission AppVersionsManage) : versions de référence, parc installé, relances à valider. Chaque décision est journalisée. Outils communs à ses handlers.</summary>
 public sealed class AdminAppVersionSupport(AppVersionSettings settings, TimeProvider clock)

@@ -1,8 +1,11 @@
 using BeninConnect.Modules.Administration.Domain;
 using BeninConnect.Shared.Application;
 using Microsoft.EntityFrameworkCore;
+using BeninConnect.Modules.Administration.Application.AdminSessions;
+using BeninConnect.Modules.Administration.Application.Dtos;
+using BeninConnect.Shared.Application.Common;
 
-namespace BeninConnect.Modules.Administration.Application;
+namespace BeninConnect.Modules.Administration.Application.AdminBanners;
 
 /// <summary>Outils partagés par les handlers des bannières (console).</summary>
 public sealed class BannerSupport(IAdministrationDb db, TimeProvider clock)

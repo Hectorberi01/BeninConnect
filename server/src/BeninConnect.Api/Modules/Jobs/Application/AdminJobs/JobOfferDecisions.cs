@@ -2,8 +2,11 @@ using BeninConnect.Modules.Administration.Contracts;
 using BeninConnect.Modules.Jobs.Domain;
 using BeninConnect.Shared.Application;
 using Microsoft.EntityFrameworkCore;
+using BeninConnect.Modules.Jobs.Application.Abstractions;
+using BeninConnect.Modules.Jobs.Application.Dtos;
+using BeninConnect.Modules.Jobs.Domain.Offer;
 
-namespace BeninConnect.Modules.Jobs.Application;
+namespace BeninConnect.Modules.Jobs.Application.AdminJobs;
 
 /// <summary>Décision de la console sur une offre (masquer, rétablir) : signalements traités, journal d'audit.</summary>
 public sealed class JobOfferDecisions(IJobsDb db, IAdminSession admin, AdminJobOfferViews offerViews)

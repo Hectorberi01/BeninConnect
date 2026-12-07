@@ -1,7 +1,10 @@
 using BeninConnect.Modules.Notifications.Domain;
 using BeninConnect.Shared.Application;
+using BeninConnect.Modules.Notifications.Application.Dtos;
+using BeninConnect.Modules.Notifications.Domain.Notifications;
+using BeninConnect.Shared.Application.Common;
 
-namespace BeninConnect.Modules.Notifications.Application;
+namespace BeninConnect.Modules.Notifications.Application.Notifications;
 
 public static class NotificationMapping
 {

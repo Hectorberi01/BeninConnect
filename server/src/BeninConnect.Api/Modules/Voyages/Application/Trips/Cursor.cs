@@ -1,7 +1,8 @@
 using System.Text;
 using BeninConnect.Shared.Domain;
+using BeninConnect.Shared.Domain.DomainErrors;
 
-namespace BeninConnect.Modules.Voyages.Application;
+namespace BeninConnect.Modules.Voyages.Application.Trips;
 
 /// <summary>Curseur opaque de pagination (position dans la liste triée).</summary>
 public static class Cursor

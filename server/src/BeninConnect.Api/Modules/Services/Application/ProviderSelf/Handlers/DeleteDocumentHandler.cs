@@ -1,8 +1,14 @@
 using BeninConnect.Modules.Media.Contracts;
 using BeninConnect.Shared.Application;
 using Microsoft.EntityFrameworkCore;
+using BeninConnect.Modules.Media.Contracts.Events;
+using BeninConnect.Modules.Services.Application.Abstractions;
+using BeninConnect.Modules.Services.Application.Commands;
+using BeninConnect.Shared.Application.Dtos;
+using BeninConnect.Shared.Application.IntegrationEvents;
+using BeninConnect.Shared.Application.Mediator;
 
-namespace BeninConnect.Modules.Services.Application;
+namespace BeninConnect.Modules.Services.Application.ProviderSelf.Handlers;
 
 public sealed class DeleteDocumentHandler(IServicesDb db, IEventBus bus, MyProviderStore providerStore) : IRequestHandler<DeleteDocumentCommand, CountDto>
 {

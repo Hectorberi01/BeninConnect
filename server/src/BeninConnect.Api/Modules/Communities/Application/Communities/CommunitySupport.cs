@@ -1,8 +1,9 @@
 using BeninConnect.Modules.Communities.Domain;
 using BeninConnect.Shared.Application;
 using Microsoft.EntityFrameworkCore;
+using BeninConnect.Modules.Communities.Domain.Communities;
 
-namespace BeninConnect.Modules.Communities.Application;
+namespace BeninConnect.Modules.Communities.Application.Communities;
 
 /// <summary>Outils partagés par les handlers des communautés.</summary>
 public sealed class CommunitySupport(ICommunitiesDb db)

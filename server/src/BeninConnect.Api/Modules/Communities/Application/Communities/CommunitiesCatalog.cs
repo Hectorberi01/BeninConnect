@@ -1,7 +1,10 @@
 using BeninConnect.Modules.Communities.Domain;
 using BeninConnect.Shared.Application;
+using BeninConnect.Modules.Communities.Application.Dtos;
+using BeninConnect.Modules.Communities.Domain.Communities;
+using BeninConnect.Shared.Application.Common;
 
-namespace BeninConnect.Modules.Communities.Application;
+namespace BeninConnect.Modules.Communities.Application.Communities;
 
 public static class CommunitiesCatalog
 {

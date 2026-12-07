@@ -1,4 +1,6 @@
-namespace BeninConnect.Modules.Notifications.Application;
+using BeninConnect.Modules.Notifications.Application.Dtos;
+
+namespace BeninConnect.Modules.Notifications.Application.Push;
 
 public interface IPushSender
 {

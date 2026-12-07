@@ -1,6 +1,9 @@
 using BeninConnect.Shared.Domain;
+using BeninConnect.Modules.Editorial.Application.Abstractions;
+using BeninConnect.Modules.Editorial.Application.Dtos;
+using BeninConnect.Shared.Domain.DomainErrors;
 
-namespace BeninConnect.Modules.Editorial.Application;
+namespace BeninConnect.Modules.Editorial.Application.AdminEditorial;
 
 /// <summary>Étapes de la chaîne lancées depuis la console : collecte, rédaction, publication.</summary>
 public sealed class EditorialSteps(EditorialCollector collector, EditorialDrafter drafter, EditorialPublisher publisher, ILlmClient llm)

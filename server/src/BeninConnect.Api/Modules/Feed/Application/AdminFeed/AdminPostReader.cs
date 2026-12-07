@@ -3,8 +3,10 @@ using BeninConnect.Modules.Feed.Contracts;
 using BeninConnect.Modules.Feed.Domain;
 using BeninConnect.Modules.Identity.Contracts;
 using BeninConnect.Modules.Moderation.Contracts;
+using BeninConnect.Modules.Feed.Contracts.Dtos;
+using BeninConnect.Modules.Feed.Domain.Posts;
 
-namespace BeninConnect.Modules.Feed.Application;
+namespace BeninConnect.Modules.Feed.Application.AdminFeed;
 
 /// <summary>Publications vues par la console : noms et nombre de signalements obtenus via les contrats des autres modules.</summary>
 public sealed class AdminPostReader(IMemberDirectory memberDirectory, ICommunityDirectory communityDirectory, IModerationModule moderation)

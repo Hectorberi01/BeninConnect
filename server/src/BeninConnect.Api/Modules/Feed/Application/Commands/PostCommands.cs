@@ -1,7 +1,11 @@
 using BeninConnect.Modules.Feed.Domain;
 using BeninConnect.Shared.Application;
+using BeninConnect.Modules.Feed.Application.Dtos;
+using BeninConnect.Modules.Feed.Application.Posts;
+using BeninConnect.Modules.Feed.Domain.Posts;
+using BeninConnect.Shared.Application.Mediator;
 
-namespace BeninConnect.Modules.Feed.Application;
+namespace BeninConnect.Modules.Feed.Application.Commands;
 
 public sealed record CreatePostCommand(
     Guid? CommunityId, string Content, string? ImagePath, PostVisibility Visibility, string? VideoPath = null,

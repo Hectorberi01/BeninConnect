@@ -1,5 +1,6 @@
 using BeninConnect.Modules.Administration.Contracts;
 using BeninConnect.Modules.Administration.Domain;
+using BeninConnect.Modules.Administration.Domain.AdminUsers;
 
 namespace BeninConnect.Modules.Administration.Application;
 

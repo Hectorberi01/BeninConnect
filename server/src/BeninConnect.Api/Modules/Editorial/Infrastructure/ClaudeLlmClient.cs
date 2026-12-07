@@ -1,6 +1,7 @@
 using System.Net.Http.Json;
 using System.Text.Json.Serialization;
 using BeninConnect.Modules.Editorial.Application;
+using BeninConnect.Modules.Editorial.Application.Abstractions;
 
 namespace BeninConnect.Modules.Editorial.Infrastructure;
 

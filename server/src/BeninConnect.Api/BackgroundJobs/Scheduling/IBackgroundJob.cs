@@ -1,3 +1,5 @@
+using BeninConnect.BackgroundJobs.Scheduling.Dtos;
+
 namespace BeninConnect.BackgroundJobs.Scheduling;
 
 /// <summary>

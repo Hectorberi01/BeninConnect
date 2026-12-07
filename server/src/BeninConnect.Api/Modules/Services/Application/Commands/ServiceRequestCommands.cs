@@ -1,7 +1,11 @@
 using BeninConnect.Modules.Services.Domain;
 using BeninConnect.Shared.Application;
+using BeninConnect.Modules.Services.Application.Dtos;
+using BeninConnect.Modules.Services.Domain.Enums;
+using BeninConnect.Shared.Application.Dtos;
+using BeninConnect.Shared.Application.Mediator;
 
-namespace BeninConnect.Modules.Services.Application;
+namespace BeninConnect.Modules.Services.Application.Commands;
 
 public sealed record CreateServiceRequestCommand(Guid OfferingId, string Message, DateOnly? PreferredDate, string? City) : ICommand<RequestDto>;
 

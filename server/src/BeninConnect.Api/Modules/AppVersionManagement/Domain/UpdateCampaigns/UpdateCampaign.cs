@@ -1,6 +1,7 @@
 using BeninConnect.Shared.Domain;
+using BeninConnect.Shared.Domain.DomainErrors;
 
-namespace BeninConnect.Modules.AppVersionManagement.Domain;
+namespace BeninConnect.Modules.AppVersionManagement.Domain.UpdateCampaigns;
 
 /// <summary>Relance des membres dont l'application n'est pas à jour (push + email), envoyée après validation.</summary>
 public sealed class UpdateCampaign

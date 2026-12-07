@@ -2,8 +2,10 @@ using BeninConnect.Modules.Messaging.Domain;
 using BeninConnect.Shared.Application;
 using BeninConnect.Shared.Domain;
 using Microsoft.EntityFrameworkCore;
+using BeninConnect.Modules.Messaging.Application.Dtos;
+using BeninConnect.Shared.Application.IntegrationEvents;
 
-namespace BeninConnect.Modules.Messaging.Application;
+namespace BeninConnect.Modules.Messaging.Application.Conversations;
 
 /// <summary>Modification d'un message existant (réaction, édition, suppression) puis diffusion aux participants connectés.</summary>
 public sealed class MessageEditor(IMessagingDb db, IEventBus bus, ConversationStore conversationStore, IChatNotifier live, MessageViews messageViews)

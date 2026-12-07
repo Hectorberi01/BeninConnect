@@ -3,8 +3,9 @@ using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using BeninConnect.Modules.Notifications.Infrastructure.PushInfrastructure;
 
-namespace BeninConnect.Modules.Notifications.Infrastructure;
+namespace BeninConnect.Modules.Notifications.Infrastructure.Dtos;
 
 /// <summary>Compte de service Firebase (extrait du JSON téléchargé dans la console).</summary>
 public sealed record GoogleServiceAccount(

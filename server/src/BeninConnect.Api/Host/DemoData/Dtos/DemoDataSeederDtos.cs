@@ -1,7 +1,7 @@
 using System.Globalization;
 using System.Text;
 
-namespace BeninConnect.Host.DemoData;
+namespace BeninConnect.Host.DemoData.Dtos;
 
 /// <summary>
 /// Compte principal du jeu de démonstration (index 0) ; mot de passe commun à tous les membres de démo.

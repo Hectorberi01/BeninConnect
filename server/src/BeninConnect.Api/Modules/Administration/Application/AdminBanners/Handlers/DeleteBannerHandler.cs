@@ -2,8 +2,13 @@ using BeninConnect.Modules.Administration.Contracts;
 using BeninConnect.Modules.Media.Contracts;
 using BeninConnect.Shared.Application;
 using Microsoft.EntityFrameworkCore;
+using BeninConnect.Modules.Administration.Application.AdminSessions;
+using BeninConnect.Modules.Administration.Application.Commands;
+using BeninConnect.Modules.Media.Contracts.Events;
+using BeninConnect.Shared.Application.IntegrationEvents;
+using BeninConnect.Shared.Application.Mediator;
 
-namespace BeninConnect.Modules.Administration.Application;
+namespace BeninConnect.Modules.Administration.Application.AdminBanners.Handlers;
 
 public sealed class DeleteBannerHandler(IAdministrationDb db, IAdminSession admin, IEventBus bus) : IRequestHandler<DeleteBannerCommand, bool>
 {

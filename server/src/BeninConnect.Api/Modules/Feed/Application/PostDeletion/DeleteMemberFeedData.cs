@@ -3,8 +3,11 @@ using BeninConnect.Modules.Identity.Contracts;
 using BeninConnect.Shared.Application;
 using BeninConnect.Shared.Domain;
 using Microsoft.EntityFrameworkCore;
+using BeninConnect.Modules.Feed.Application.Posts;
+using BeninConnect.Modules.Identity.Contracts.Events;
+using BeninConnect.Shared.Application.IntegrationEvents;
 
-namespace BeninConnect.Modules.Feed.Application;
+namespace BeninConnect.Modules.Feed.Application.PostDeletion;
 
 /// <summary>Compte supprimé : publications, commentaires, j'aime, réactions et enregistrements du membre effacés.</summary>
 public sealed class DeleteMemberFeedData(IFeedDb db, TimeProvider clock) : IIntegrationEventHandler<MemberDeleted>

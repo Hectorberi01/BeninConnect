@@ -1,6 +1,9 @@
 using BeninConnect.Shared.Application;
+using BeninConnect.Modules.Administration.Application.AdminSessions;
+using BeninConnect.Modules.Administration.Application.Commands;
+using BeninConnect.Shared.Application.Mediator;
 
-namespace BeninConnect.Modules.Administration.Application;
+namespace BeninConnect.Modules.Administration.Application.AdminBackups.Handlers;
 
 public sealed class DeleteBackupHandler(IBackupStore store, AdminSession admin) : IRequestHandler<DeleteBackupCommand, bool>
 {

@@ -1,7 +1,7 @@
 using System.Text.Json;
 using Microsoft.EntityFrameworkCore.Metadata;
 
-namespace BeninConnect.Host;
+namespace BeninConnect.Host.AppReview;
 
 public static class ReviewEnvironment
 {

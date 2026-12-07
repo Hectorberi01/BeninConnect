@@ -1,8 +1,10 @@
 using BeninConnect.Modules.Feed.Domain;
 using BeninConnect.Shared.Application;
 using Microsoft.EntityFrameworkCore;
+using BeninConnect.Modules.Feed.Application.Posts;
+using BeninConnect.Modules.Feed.Domain.Posts;
 
-namespace BeninConnect.Modules.Feed.Application;
+namespace BeninConnect.Modules.Feed.Application.AdminFeed;
 
 /// <summary>Outils partagés par les handlers de modération du fil (console).</summary>
 public sealed class AdminFeedSupport(IFeedDb db)

@@ -1,8 +1,11 @@
 using BeninConnect.Modules.Jobs.Domain;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
+using BeninConnect.Modules.Jobs.Application.Abstractions;
+using BeninConnect.Modules.Jobs.Domain.Enums;
+using BeninConnect.Modules.Jobs.Domain.Offer;
 
-namespace BeninConnect.Modules.Jobs.Application;
+namespace BeninConnect.Modules.Jobs.Application.Importer;
 
 /// <summary>Enregistrement d'une page d'offres : mise à jour ou création, mots-clés d'alerte, doublons.</summary>
 public sealed class JobOfferPages(IJobsDb db, JobDuplicates duplicates, TimeProvider clock, ILogger<JobOfferPages> log)
@@ -39,7 +42,7 @@ public sealed class JobOfferPages(IJobsDb db, JobDuplicates duplicates, TimeProv
                 created.Add(offer);
                 counters.Added++;
             }
-            catch (Exception ex) when (ex is Shared.Domain.DomainException)
+            catch (Exception ex) when (ex is BeninConnect.Shared.Domain.DomainErrors.DomainException)
             {
                 log.LogDebug("Emploi : offre {Source}/{Id} ignorée ({Reason})", source, item.ExternalId, ex.Message);
             }

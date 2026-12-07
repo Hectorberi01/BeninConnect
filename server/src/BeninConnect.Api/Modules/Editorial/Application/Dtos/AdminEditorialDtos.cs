@@ -1,7 +1,9 @@
 using BeninConnect.Modules.Editorial.Domain;
 using BeninConnect.Shared.Application;
+using BeninConnect.Modules.Editorial.Application.Abstractions;
+using BeninConnect.Shared.Application.Dtos;
 
-namespace BeninConnect.Modules.Editorial.Application;
+namespace BeninConnect.Modules.Editorial.Application.Dtos;
 
 public sealed record CandidateDto(
     Guid Id, CandidateStatus Status, bool IsManual, string SourceName, string SourceUrl, string SourceTitle, string SourceExcerpt,

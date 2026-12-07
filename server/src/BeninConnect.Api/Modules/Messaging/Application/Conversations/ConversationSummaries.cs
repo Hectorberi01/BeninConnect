@@ -2,8 +2,10 @@ using BeninConnect.Modules.Identity.Contracts;
 using BeninConnect.Modules.Messaging.Domain;
 using BeninConnect.Shared.Application;
 using Microsoft.EntityFrameworkCore;
+using BeninConnect.Modules.Messaging.Application.Dtos;
+using BeninConnect.Shared.Application.Common;
 
-namespace BeninConnect.Modules.Messaging.Application;
+namespace BeninConnect.Modules.Messaging.Application.Conversations;
 
 /// <summary>Liste des discussions vue par le membre connecté : interlocuteur, dernier message, non lus, présence.</summary>
 public sealed class ConversationSummaries(IMessagingDb db, IMemberDirectory memberDirectory, IMemberRelations memberRelations, IPresence presence, ICurrentUser me)

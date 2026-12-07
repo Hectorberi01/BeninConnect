@@ -3,6 +3,7 @@ using BeninConnect.Modules.Messaging.Domain;
 using BeninConnect.Modules.Messaging.Infrastructure;
 using BeninConnect.Shared.Infrastructure;
 using Microsoft.EntityFrameworkCore;
+using BeninConnect.Modules.Messaging.Application.Conversations;
 
 namespace BeninConnect.Modules.Messaging.Infrastructure.Persistence;
 

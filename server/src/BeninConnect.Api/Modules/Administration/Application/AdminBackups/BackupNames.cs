@@ -1,6 +1,7 @@
 using BeninConnect.Shared.Domain;
+using BeninConnect.Shared.Domain.DomainErrors;
 
-namespace BeninConnect.Modules.Administration.Application;
+namespace BeninConnect.Modules.Administration.Application.AdminBackups;
 
 /// <summary>Noms acceptés : pas de chemin, extensions de sauvegarde uniquement.</summary>
 public static class BackupNames

@@ -2,8 +2,11 @@ using BeninConnect.Modules.Identity.Contracts;
 using BeninConnect.Modules.Messaging.Domain;
 using BeninConnect.Shared.Application;
 using BeninConnect.Shared.Domain;
+using BeninConnect.Modules.Identity.Contracts.Dtos;
+using BeninConnect.Modules.Messaging.Application.Conversations;
+using BeninConnect.Shared.Application.Dtos;
 
-namespace BeninConnect.Modules.Messaging.Application;
+namespace BeninConnect.Modules.Messaging.Application.Dtos;
 
 public sealed record ConversationDto(Guid Id, IReadOnlyList<Guid> ParticipantIds, DateTimeOffset CreatedAt);
 

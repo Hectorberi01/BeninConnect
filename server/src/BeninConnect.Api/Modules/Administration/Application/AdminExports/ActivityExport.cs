@@ -3,7 +3,7 @@ using BeninConnect.Modules.Feed.Contracts;
 using BeninConnect.Modules.Identity.Contracts;
 using BeninConnect.Modules.Messaging.Contracts;
 
-namespace BeninConnect.Modules.Administration.Application;
+namespace BeninConnect.Modules.Administration.Application.AdminExports;
 
 /// <summary>Activité des 90 derniers jours, par jour.</summary>
 public sealed class ActivityExport(IMemberAdministration memberAdmin, IFeedStatistics feedStatistics, IMessagingModule messaging, TimeProvider clock) : IAdminExport

@@ -1,6 +1,7 @@
 using BeninConnect.Shared.Domain;
+using BeninConnect.Shared.Domain.DomainErrors;
 
-namespace BeninConnect.Modules.Services.Application;
+namespace BeninConnect.Modules.Services.Application.Admin.AdminServicesSupport;
 
 /// <summary>Motif obligatoire d'une décision de modération.</summary>
 public static class ModerationReason

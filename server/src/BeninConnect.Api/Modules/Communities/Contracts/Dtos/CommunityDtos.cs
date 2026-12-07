@@ -1,6 +1,7 @@
 using BeninConnect.Shared.Application;
+using BeninConnect.Shared.Application.Dtos;
 
-namespace BeninConnect.Modules.Communities.Contracts;
+namespace BeninConnect.Modules.Communities.Contracts.Dtos;
 
 public sealed record CommunityInfo(Guid Id, string Name, Guid OwnerId, bool IsPrivate = false);
 

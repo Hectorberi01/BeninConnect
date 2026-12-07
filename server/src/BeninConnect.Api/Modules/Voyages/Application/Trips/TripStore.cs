@@ -3,8 +3,11 @@ using BeninConnect.Modules.Voyages.Domain;
 using BeninConnect.Shared.Application;
 using BeninConnect.Shared.Domain;
 using Microsoft.EntityFrameworkCore;
+using BeninConnect.Modules.Voyages.Application.Abstractions;
+using BeninConnect.Shared.Application.Common;
+using BeninConnect.Shared.Domain.DomainErrors;
 
-namespace BeninConnect.Modules.Voyages.Application;
+namespace BeninConnect.Modules.Voyages.Application.Trips;
 
 /// <summary>Chargement des trajets (visibles ou à soi) et enregistrement avec conflit de version.</summary>
 public sealed class TripStore(IVoyagesDb db, IMemberRelations memberRelations, ICurrentUser me)

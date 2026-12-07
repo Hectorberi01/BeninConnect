@@ -1,6 +1,6 @@
 using BeninConnect.Modules.Events.Contracts;
 
-namespace BeninConnect.Modules.Administration.Application;
+namespace BeninConnect.Modules.Administration.Application.AdminExports;
 
 public sealed class EventsExport(IEventsModule events) : IAdminExport
 {

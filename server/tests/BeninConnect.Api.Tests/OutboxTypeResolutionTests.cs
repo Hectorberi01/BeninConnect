@@ -1,5 +1,6 @@
 using BeninConnect.Modules.Identity.Contracts;
 using BeninConnect.Shared.Infrastructure.Outbox;
+using BeninConnect.Modules.Identity.Contracts.Events;
 
 namespace BeninConnect.Api.Tests;
 

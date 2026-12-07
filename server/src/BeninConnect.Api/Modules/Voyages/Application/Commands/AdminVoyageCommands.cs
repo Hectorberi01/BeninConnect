@@ -1,7 +1,10 @@
 using BeninConnect.Modules.Voyages.Domain;
 using BeninConnect.Shared.Application;
+using BeninConnect.Modules.Voyages.Application.Dtos;
+using BeninConnect.Modules.Voyages.Domain.Enums;
+using BeninConnect.Shared.Application.Mediator;
 
-namespace BeninConnect.Modules.Voyages.Application;
+namespace BeninConnect.Modules.Voyages.Application.Commands;
 
 /// <summary>Afficher ou masquer le module dans l'application (rôles Admin et SuperAdmin).</summary>
 public sealed record SetVoyagesEnabledCommand(bool Enabled) : ICommand<VoyagesSettingsDto>;

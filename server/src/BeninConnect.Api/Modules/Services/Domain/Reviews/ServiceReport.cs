@@ -1,6 +1,8 @@
 using BeninConnect.Shared.Domain;
+using BeninConnect.Modules.Services.Domain.Enums;
+using BeninConnect.Shared.Domain.DomainErrors;
 
-namespace BeninConnect.Modules.Services.Domain;
+namespace BeninConnect.Modules.Services.Domain.Reviews;
 
 /// <summary>Signalement d'un profil, d'une offre ou d'un avis (un par membre et par cible).</summary>
 public sealed class ServiceReport

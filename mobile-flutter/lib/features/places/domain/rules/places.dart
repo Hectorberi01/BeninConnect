@@ -28,10 +28,11 @@ abstract final class Places {
         .firstOrNull;
   }
 
-  /// Position de la ville si elle est connue, sinon celle de la ville principale du pays.
+  /// Position de la ville si elle est connue dans ce pays, sinon celle de la ville principale du pays ; null sans pays.
   static GeoPoint? coordinates(String city, String? country) {
+    if (country == null) return null;
     if (matchCity(city, country: country) case final known?) return (lat: known.lat, lng: known.lng);
-    final info = country == null ? null : PlaceCatalog.countries[country];
+    final info = PlaceCatalog.countries[country];
     return info == null ? null : (lat: info.lat, lng: info.lng);
   }
 

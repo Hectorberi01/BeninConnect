@@ -1,6 +1,7 @@
 using BeninConnect.Shared.Domain;
+using BeninConnect.Shared.Domain.DomainErrors;
 
-namespace BeninConnect.Modules.Communities.Domain;
+namespace BeninConnect.Modules.Communities.Domain.Communities;
 
 public sealed class Community
 {

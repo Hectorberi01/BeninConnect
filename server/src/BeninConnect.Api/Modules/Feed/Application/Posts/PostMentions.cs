@@ -1,8 +1,10 @@
 using BeninConnect.Modules.Feed.Domain;
 using BeninConnect.Modules.Identity.Contracts;
 using BeninConnect.Shared.Application;
+using BeninConnect.Modules.Feed.Domain.Posts;
+using BeninConnect.Shared.Application.Common;
 
-namespace BeninConnect.Modules.Feed.Application;
+namespace BeninConnect.Modules.Feed.Application.Posts;
 
 /// <summary>Mentions d'une publication ou d'un commentaire : membres valides (l'annonce part des événements de domaine).</summary>
 public sealed class PostMentions(IMemberDirectory memberDirectory, IMemberRelations memberRelations, ICurrentUser me)

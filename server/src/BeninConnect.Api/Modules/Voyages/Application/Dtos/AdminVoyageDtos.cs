@@ -1,7 +1,9 @@
 using BeninConnect.Modules.Voyages.Domain;
 using BeninConnect.Shared.Application;
+using BeninConnect.Modules.Voyages.Domain.Enums;
+using BeninConnect.Shared.Application.Dtos;
 
-namespace BeninConnect.Modules.Voyages.Application;
+namespace BeninConnect.Modules.Voyages.Application.Dtos;
 
 public sealed record VoyagesOverviewDto(
     int OpenTrips, int UpcomingTrips, int PendingBookings, int AcceptedBookings, int DeliveredBookings, int Disputes, int OpenReports, int HiddenTrips,

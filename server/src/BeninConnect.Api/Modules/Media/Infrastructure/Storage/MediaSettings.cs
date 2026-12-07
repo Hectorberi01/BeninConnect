@@ -1,4 +1,4 @@
-namespace BeninConnect.Modules.Media.Infrastructure;
+namespace BeninConnect.Modules.Media.Infrastructure.Storage;
 
 /// <summary>Section « Media » : disque local (développement, VPS simple) ou stockage objet S3.</summary>
 public sealed class MediaSettings

@@ -1,6 +1,6 @@
 using BeninConnect.Modules.Jobs.Domain;
 
-namespace BeninConnect.Modules.Jobs.Api;
+namespace BeninConnect.Modules.Jobs.Api.Requests;
 
 public sealed record JobSourceRequest(bool IsEnabled, int ImportIntervalMinutes, string? ClientId, IReadOnlyList<JobSearchDefinition>? Searches);
 

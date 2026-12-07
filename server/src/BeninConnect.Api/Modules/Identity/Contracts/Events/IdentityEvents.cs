@@ -1,6 +1,7 @@
 using BeninConnect.Shared.Application;
+using BeninConnect.Shared.Application.IntegrationEvents;
 
-namespace BeninConnect.Modules.Identity.Contracts;
+namespace BeninConnect.Modules.Identity.Contracts.Events;
 
 /// <summary>Email vérifié pour la première fois (message de bienvenue).</summary>
 public sealed record MemberVerified(Guid UserId) : IIntegrationEvent;

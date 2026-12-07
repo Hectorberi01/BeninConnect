@@ -1,6 +1,6 @@
 using System.Net;
 
-namespace BeninConnect.Modules.Identity.Infrastructure;
+namespace BeninConnect.Modules.Identity.Infrastructure.EmailSenders;
 
 /// <summary>Section « Email ». Provider : log (développement), resend ou smtp (production).</summary>
 public sealed class EmailSettings

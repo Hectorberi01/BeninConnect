@@ -1,7 +1,8 @@
 using BeninConnect.Modules.Identity.Contracts;
 using BeninConnect.Modules.Identity.Domain;
+using BeninConnect.Modules.Identity.Contracts.Dtos;
 
-namespace BeninConnect.Modules.Identity.Application;
+namespace BeninConnect.Modules.Identity.Application.Privacy;
 
 public static class PrivacyMapping
 {

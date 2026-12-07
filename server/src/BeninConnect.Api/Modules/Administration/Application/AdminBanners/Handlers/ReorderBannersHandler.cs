@@ -2,8 +2,13 @@ using BeninConnect.Modules.Administration.Contracts;
 using BeninConnect.Shared.Application;
 using BeninConnect.Shared.Domain;
 using Microsoft.EntityFrameworkCore;
+using BeninConnect.Modules.Administration.Application.AdminSessions;
+using BeninConnect.Modules.Administration.Application.Commands;
+using BeninConnect.Modules.Administration.Application.Dtos;
+using BeninConnect.Shared.Application.Mediator;
+using BeninConnect.Shared.Domain.DomainErrors;
 
-namespace BeninConnect.Modules.Administration.Application;
+namespace BeninConnect.Modules.Administration.Application.AdminBanners.Handlers;
 
 public sealed class ReorderBannersHandler(IAdministrationDb db, IAdminSession admin, BannerSupport support) : IRequestHandler<ReorderBannersCommand, IReadOnlyList<BannerDto>>
 {

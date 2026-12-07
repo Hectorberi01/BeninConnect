@@ -1,7 +1,10 @@
 using BeninConnect.Modules.AppVersionManagement.Domain;
 using BeninConnect.Shared.Application;
+using BeninConnect.Modules.AppVersionManagement.Application.Dtos;
+using BeninConnect.Shared.Application.Dtos;
+using BeninConnect.Shared.Application.Mediator;
 
-namespace BeninConnect.Modules.AppVersionManagement.Application;
+namespace BeninConnect.Modules.AppVersionManagement.Application.Queries;
 
 public sealed record GetAppVersionsOverviewQuery : IQuery<AppVersionsOverviewDto>;
 

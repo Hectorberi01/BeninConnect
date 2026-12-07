@@ -1,7 +1,8 @@
 using BeninConnect.Modules.Services.Domain;
 using Microsoft.EntityFrameworkCore;
+using BeninConnect.Modules.Services.Domain.Enums;
 
-namespace BeninConnect.Modules.Services.Application;
+namespace BeninConnect.Modules.Services.Application.Abstractions;
 
 /// <summary>Statistiques recalculées d'un prestataire : note, taux et délai de réponse.</summary>
 public sealed class ProviderStats(IServicesDb db)

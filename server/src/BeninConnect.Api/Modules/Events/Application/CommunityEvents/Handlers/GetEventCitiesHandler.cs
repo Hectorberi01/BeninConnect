@@ -1,7 +1,9 @@
 using BeninConnect.Shared.Application;
 using Microsoft.EntityFrameworkCore;
+using BeninConnect.Modules.Events.Application.Queries;
+using BeninConnect.Shared.Application.Mediator;
 
-namespace BeninConnect.Modules.Events.Application;
+namespace BeninConnect.Modules.Events.Application.CommunityEvents.Handlers;
 
 public sealed class GetEventCitiesHandler(IEventsDb db) : IRequestHandler<GetEventCitiesQuery, IReadOnlyList<string>>
 {

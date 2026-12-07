@@ -1,6 +1,6 @@
 using System.Net;
 
-namespace BeninConnect.Modules.Editorial.Application;
+namespace BeninConnect.Modules.Editorial.Application.Abstractions;
 
 public sealed class LlmSettings
 {

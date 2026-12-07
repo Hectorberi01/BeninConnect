@@ -1,8 +1,11 @@
 using BeninConnect.Modules.Administration.Contracts;
 using BeninConnect.Modules.Communities.Contracts;
 using BeninConnect.Shared.Application;
+using BeninConnect.Modules.Editorial.Application.Commands;
+using BeninConnect.Modules.Editorial.Application.Dtos;
+using BeninConnect.Shared.Application.Mediator;
 
-namespace BeninConnect.Modules.Editorial.Application;
+namespace BeninConnect.Modules.Editorial.Application.AdminEditorial.Handlers;
 
 public sealed class ApproveCandidateHandler(ICommunityDirectory communityDirectory, IAdminSession admin, TimeProvider clock, CandidateChanges candidateChanges) : IRequestHandler<ApproveCandidateCommand, CandidateDto>
 {

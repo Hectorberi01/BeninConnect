@@ -2,6 +2,7 @@ using BeninConnect.Modules.Identity.Application;
 using BeninConnect.Modules.Identity.Domain;
 using BeninConnect.Shared.Infrastructure;
 using Microsoft.EntityFrameworkCore;
+using BeninConnect.Modules.Identity.Application.Abstractions;
 
 namespace BeninConnect.Modules.Identity.Infrastructure.Persistence;
 

@@ -1,6 +1,8 @@
 using BeninConnect.Modules.Administration.Domain;
 using BeninConnect.Modules.Identity.Domain;
 using BeninConnect.Shared.Domain;
+using BeninConnect.Modules.Administration.Domain.AdminUsers;
+using BeninConnect.Shared.Domain.DomainErrors;
 
 namespace BeninConnect.Api.Tests;
 

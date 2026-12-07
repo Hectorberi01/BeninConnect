@@ -1,7 +1,11 @@
 using BeninConnect.Modules.Communities.Domain;
 using BeninConnect.Shared.Application;
+using BeninConnect.Modules.Communities.Application.Communities;
+using BeninConnect.Modules.Communities.Application.Dtos;
+using BeninConnect.Modules.Communities.Domain.Communities;
+using BeninConnect.Shared.Application.Mediator;
 
-namespace BeninConnect.Modules.Communities.Application;
+namespace BeninConnect.Modules.Communities.Application.Commands;
 
 public sealed record CreateCommunityCommand(
     string Name, string Description, string Category, string Country, string City, CommunityVisibility Visibility, string? CoverImage)

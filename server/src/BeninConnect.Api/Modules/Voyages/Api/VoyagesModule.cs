@@ -7,6 +7,22 @@ using BeninConnect.Modules.Voyages.Infrastructure.Persistence;
 using BeninConnect.Shared.Api;
 using BeninConnect.Shared.Application;
 using BeninConnect.Shared.Infrastructure;
+using BeninConnect.Modules.Voyages.Api.Requests;
+using BeninConnect.Modules.Voyages.Application.Abstractions;
+using BeninConnect.Modules.Voyages.Application.AdminVoyages;
+using BeninConnect.Modules.Voyages.Application.Alerts;
+using BeninConnect.Modules.Voyages.Application.Background;
+using BeninConnect.Modules.Voyages.Application.Bookings;
+using BeninConnect.Modules.Voyages.Application.Commands;
+using BeninConnect.Modules.Voyages.Application.Notifications;
+using BeninConnect.Modules.Voyages.Application.Queries;
+using BeninConnect.Modules.Voyages.Application.Trips;
+using BeninConnect.Modules.Voyages.Domain.Enums;
+using BeninConnect.Modules.Voyages.Domain.ValueObjects;
+using BeninConnect.Shared.Api.Requests;
+using BeninConnect.Shared.Application.Common;
+using BeninConnect.Shared.Application.Mediator;
+using BeninConnect.Shared.Application.ScheduledTasks;
 
 namespace BeninConnect.Modules.Voyages.Api;
 

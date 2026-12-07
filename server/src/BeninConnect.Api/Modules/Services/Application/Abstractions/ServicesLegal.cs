@@ -1,4 +1,4 @@
-namespace BeninConnect.Modules.Services.Application;
+namespace BeninConnect.Modules.Services.Application.Abstractions;
 
 /// <summary>
 /// Textes d'information affichés par l'application et la console (mise en relation, avis, obligations des prestataires).

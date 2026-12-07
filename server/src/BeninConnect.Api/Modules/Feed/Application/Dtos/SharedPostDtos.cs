@@ -1,4 +1,4 @@
-namespace BeninConnect.Modules.Feed.Application;
+namespace BeninConnect.Modules.Feed.Application.Dtos;
 
 /// <summary>Publication affichée sur la page de partage (hors application) : publique, non masquée, auteur existant. URL d'images absolues.</summary>
 public sealed record SharedPostDto(

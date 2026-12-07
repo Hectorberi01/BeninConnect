@@ -1,5 +1,8 @@
 using BeninConnect.Modules.Voyages.Domain;
 using BeninConnect.Shared.Domain;
+using BeninConnect.Modules.Voyages.Domain.Enums;
+using BeninConnect.Modules.Voyages.Domain.ValueObjects;
+using BeninConnect.Shared.Domain.DomainErrors;
 
 namespace BeninConnect.Api.Tests.Voyages;
 

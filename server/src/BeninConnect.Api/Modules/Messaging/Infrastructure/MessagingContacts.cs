@@ -1,6 +1,7 @@
 using BeninConnect.Modules.Identity.Contracts;
 using BeninConnect.Modules.Messaging.Application;
 using Microsoft.EntityFrameworkCore;
+using BeninConnect.Modules.Messaging.Application.Conversations;
 
 namespace BeninConnect.Modules.Messaging.Infrastructure;
 

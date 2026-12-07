@@ -1,7 +1,10 @@
 using BeninConnect.Modules.Communities.Contracts;
 using BeninConnect.Modules.Editorial.Domain;
+using BeninConnect.Modules.Communities.Contracts.Dtos;
+using BeninConnect.Modules.Editorial.Application.Abstractions;
+using BeninConnect.Modules.Editorial.Application.Dtos;
 
-namespace BeninConnect.Modules.Editorial.Application;
+namespace BeninConnect.Modules.Editorial.Application.AdminEditorial;
 
 /// <summary>Contenus vus par la console (nom de la communauté cible).</summary>
 public sealed class CandidateViews(ICommunityDirectory communityDirectory)

@@ -1,8 +1,11 @@
 using BeninConnect.Modules.Notifications.Application;
 using BeninConnect.Shared.Application;
 using Microsoft.EntityFrameworkCore;
+using BeninConnect.Modules.Notifications.Application.Notifications;
+using BeninConnect.Shared.Application.Dtos;
+using BeninConnect.Shared.Application.ScheduledTasks;
 
-namespace BeninConnect.Modules.Notifications.Infrastructure;
+namespace BeninConnect.Modules.Notifications.Infrastructure.Tasks;
 
 /// <summary>Purge : notifications lues anciennes, toutes les notifications très anciennes, appareils push inactifs.</summary>
 public sealed class NotificationsPurgeTask(INotificationsDb db, NotificationRetention retention, TimeProvider clock) : IScheduledTask

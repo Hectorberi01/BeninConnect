@@ -7,6 +7,14 @@ using BeninConnect.Modules.Communities.Infrastructure.Persistence;
 using BeninConnect.Shared.Api;
 using BeninConnect.Shared.Application;
 using BeninConnect.Shared.Infrastructure;
+using BeninConnect.Modules.Communities.Api.Requests;
+using BeninConnect.Modules.Communities.Application.Commands;
+using BeninConnect.Modules.Communities.Application.Communities;
+using BeninConnect.Modules.Communities.Application.Queries;
+using BeninConnect.Shared.Api.Requests;
+using BeninConnect.Shared.Application.Common;
+using BeninConnect.Shared.Application.Mediator;
+using BeninConnect.Shared.Application.ScheduledTasks;
 
 namespace BeninConnect.Modules.Communities.Api;
 

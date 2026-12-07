@@ -2,8 +2,13 @@ using BeninConnect.Modules.Administration.Contracts;
 using BeninConnect.Modules.AppVersionManagement.Domain;
 using BeninConnect.Shared.Application;
 using Microsoft.EntityFrameworkCore;
+using BeninConnect.Modules.AppVersionManagement.Application.Abstractions;
+using BeninConnect.Modules.AppVersionManagement.Application.Commands;
+using BeninConnect.Modules.AppVersionManagement.Application.Dtos;
+using BeninConnect.Shared.Application.Common;
+using BeninConnect.Shared.Application.Mediator;
 
-namespace BeninConnect.Modules.AppVersionManagement.Application;
+namespace BeninConnect.Modules.AppVersionManagement.Application.AdminAppVersions.Handlers;
 
 public sealed class RejectCampaignHandler(IAppVersionsDb db, IAdminSession admin, TimeProvider clock) : IRequestHandler<RejectCampaignCommand, CampaignDto>
 {

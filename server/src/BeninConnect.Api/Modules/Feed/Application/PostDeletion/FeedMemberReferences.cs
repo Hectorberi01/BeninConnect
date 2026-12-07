@@ -1,8 +1,10 @@
 using BeninConnect.Shared.Application;
 using BeninConnect.Shared.Domain;
 using Microsoft.EntityFrameworkCore;
+using BeninConnect.Modules.Feed.Application.Posts;
+using BeninConnect.Shared.Application.ScheduledTasks;
 
-namespace BeninConnect.Modules.Feed.Application;
+namespace BeninConnect.Modules.Feed.Application.PostDeletion;
 
 /// <summary>Membres encore présents dans ce module : mêmes colonnes que celles effacées par DeleteMemberFeedData.</summary>
 public sealed class FeedMemberReferences(IFeedDb db) : IMemberReferences

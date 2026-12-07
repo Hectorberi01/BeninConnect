@@ -1,8 +1,12 @@
 using BeninConnect.Modules.Messaging.Contracts;
 using BeninConnect.Modules.Messaging.Domain;
 using BeninConnect.Shared.Application;
+using BeninConnect.Modules.Messaging.Application.Dtos;
+using BeninConnect.Modules.Messaging.Contracts.Events;
+using BeninConnect.Shared.Application.Common;
+using BeninConnect.Shared.Application.IntegrationEvents;
 
-namespace BeninConnect.Modules.Messaging.Application;
+namespace BeninConnect.Modules.Messaging.Application.Conversations;
 
 /// <summary>Diffusion d'un nouveau message : temps réel et notification.</summary>
 public sealed class ConversationBroadcaster(IEventBus bus, IChatNotifier live, ICurrentUser me, MessageViews messageViews)

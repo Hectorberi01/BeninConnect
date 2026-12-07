@@ -1,7 +1,10 @@
 using BeninConnect.Modules.Messaging.Domain;
 using BeninConnect.Shared.Application;
+using BeninConnect.Modules.Messaging.Application.Dtos;
+using BeninConnect.Shared.Application.Dtos;
+using BeninConnect.Shared.Application.Mediator;
 
-namespace BeninConnect.Modules.Messaging.Application;
+namespace BeninConnect.Modules.Messaging.Application.Commands;
 
 /// <summary>PostId : publication partagée (texte facultatif).</summary>
 public sealed record SendMessageCommand(Guid ConversationId, string Content, Guid? PostId = null, Guid? ReplyToId = null) : ICommand<MessageDto>, IValidatable

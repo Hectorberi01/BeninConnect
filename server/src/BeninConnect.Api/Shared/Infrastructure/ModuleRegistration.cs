@@ -2,6 +2,9 @@ using BeninConnect.Shared.Application;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using BeninConnect.Shared.Application.IntegrationEvents;
+using BeninConnect.Shared.Application.Mediator;
+using BeninConnect.Shared.Infrastructure.Dtos;
 
 namespace BeninConnect.Shared.Infrastructure;
 

@@ -1,7 +1,9 @@
 using BeninConnect.Shared.Application;
 using Microsoft.EntityFrameworkCore;
+using BeninConnect.Modules.AppVersionManagement.Application.Abstractions;
+using BeninConnect.Shared.Application.ScheduledTasks;
 
-namespace BeninConnect.Modules.AppVersionManagement.Application;
+namespace BeninConnect.Modules.AppVersionManagement.Application.Installations;
 
 /// <summary>Membres encore présents dans ce module : mêmes colonnes que celles effacées par DeleteMemberInstallations.</summary>
 public sealed class AppVersionsMemberReferences(IAppVersionsDb db) : IMemberReferences

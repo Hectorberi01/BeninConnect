@@ -2,8 +2,11 @@ using BeninConnect.Modules.Identity.Contracts;
 using BeninConnect.Modules.Moderation.Domain;
 using BeninConnect.Shared.Application;
 using BeninConnect.Shared.Domain;
+using BeninConnect.Modules.Moderation.Application.Targets;
+using BeninConnect.Modules.Moderation.Domain.Reports;
+using BeninConnect.Shared.Domain.DomainErrors;
 
-namespace BeninConnect.Modules.Moderation.Application;
+namespace BeninConnect.Modules.Moderation.Application.AdminReports;
 
 /// <summary>Effets d'une décision de modération, délégués à la capacité de la cible (refus si elle ne l'a pas).</summary>
 public sealed class ReportActions(ReportTargets targets, IMemberAdministration memberAdmin)

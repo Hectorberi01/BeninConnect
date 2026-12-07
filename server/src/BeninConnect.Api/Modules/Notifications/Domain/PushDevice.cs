@@ -1,3 +1,5 @@
+using BeninConnect.Modules.Notifications.Domain.Notifications;
+
 namespace BeninConnect.Modules.Notifications.Domain;
 
 /// <summary>Téléphone d'un membre qui reçoit les notifications push (jeton Expo ou jeton FCM de l'app Flutter).</summary>

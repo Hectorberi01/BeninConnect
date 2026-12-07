@@ -1,8 +1,15 @@
 using BeninConnect.Modules.Voyages.Domain;
 using BeninConnect.Shared.Application;
 using Microsoft.EntityFrameworkCore;
+using BeninConnect.Modules.Voyages.Application.Abstractions;
+using BeninConnect.Modules.Voyages.Application.Dtos;
+using BeninConnect.Modules.Voyages.Application.Queries;
+using BeninConnect.Modules.Voyages.Domain.Enums;
+using BeninConnect.Shared.Application.Common;
+using BeninConnect.Shared.Application.Dtos;
+using BeninConnect.Shared.Application.Mediator;
 
-namespace BeninConnect.Modules.Voyages.Application;
+namespace BeninConnect.Modules.Voyages.Application.AdminVoyages.Handlers;
 
 public sealed class GetDisputesHandler(IVoyagesDb db, AdminVoyageViews adminViews) : IRequestHandler<GetDisputesQuery, PagedResult<AdminBookingDto>>
 {

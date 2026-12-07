@@ -1,7 +1,9 @@
 using BeninConnect.Modules.Voyages.Domain;
 using BeninConnect.Shared.Application;
+using BeninConnect.Modules.Voyages.Application.Abstractions;
+using BeninConnect.Shared.Application.IntegrationEvents;
 
-namespace BeninConnect.Modules.Voyages.Application;
+namespace BeninConnect.Modules.Voyages.Application.Notifications.EventHandlers;
 
 public sealed class NotifyDisputeResolved(VoyagesNotifier notifier) : IDomainEventHandler<DisputeResolved>
 {

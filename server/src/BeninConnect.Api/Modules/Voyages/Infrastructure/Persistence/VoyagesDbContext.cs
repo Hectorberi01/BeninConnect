@@ -2,6 +2,7 @@ using BeninConnect.Modules.Voyages.Application;
 using BeninConnect.Modules.Voyages.Domain;
 using BeninConnect.Shared.Infrastructure;
 using Microsoft.EntityFrameworkCore;
+using BeninConnect.Modules.Voyages.Application.Abstractions;
 
 namespace BeninConnect.Modules.Voyages.Infrastructure.Persistence;
 

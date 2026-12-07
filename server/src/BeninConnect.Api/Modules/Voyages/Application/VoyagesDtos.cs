@@ -1,4 +1,5 @@
 using BeninConnect.Modules.Voyages.Domain;
+using BeninConnect.Modules.Voyages.Domain.Enums;
 
 namespace BeninConnect.Modules.Voyages.Application;
 

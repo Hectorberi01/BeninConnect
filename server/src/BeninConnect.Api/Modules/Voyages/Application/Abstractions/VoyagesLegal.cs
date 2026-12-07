@@ -1,4 +1,4 @@
-namespace BeninConnect.Modules.Voyages.Application;
+namespace BeninConnect.Modules.Voyages.Application.Abstractions;
 
 /// <summary>
 /// Règles affichées dans l'application et la console.

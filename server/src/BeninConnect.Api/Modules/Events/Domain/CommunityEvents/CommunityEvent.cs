@@ -1,6 +1,7 @@
 using BeninConnect.Shared.Domain;
+using BeninConnect.Shared.Domain.DomainErrors;
 
-namespace BeninConnect.Modules.Events.Domain;
+namespace BeninConnect.Modules.Events.Domain.CommunityEvents;
 
 public sealed class CommunityEvent
 {

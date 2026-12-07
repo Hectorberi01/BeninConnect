@@ -1,4 +1,6 @@
-namespace BeninConnect.Shared.Application;
+using BeninConnect.Shared.Application.Dtos;
+
+namespace BeninConnect.Shared.Application.ScheduledTasks;
 
 /// <summary>
 /// Tâche de fond d'un module. Le module l'enregistre sous une clé (services.AddKeyedScoped&lt;IScheduledTask, X&gt;(clé)) ;

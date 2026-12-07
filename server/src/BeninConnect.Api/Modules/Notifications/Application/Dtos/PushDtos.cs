@@ -1,6 +1,7 @@
 using BeninConnect.Modules.Notifications.Domain;
+using BeninConnect.Modules.Notifications.Domain.Notifications;
 
-namespace BeninConnect.Modules.Notifications.Application;
+namespace BeninConnect.Modules.Notifications.Application.Dtos;
 
 /// <summary>Notification à pousser vers les téléphones du membre (traitée en arrière-plan).</summary>
 public sealed record PushRequest(Guid NotificationId, Guid UserId, NotificationCategory Category, string Title, string Body, NotificationTarget Target, Guid? TargetId);

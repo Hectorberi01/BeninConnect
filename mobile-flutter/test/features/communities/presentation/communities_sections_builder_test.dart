@@ -5,7 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import '../community_fixture.dart';
 
 void main() {
-  final lyon = communityFixture(id: 'lyon', memberIds: ['owner', 'me']);
+  final lyon = communityFixture(id: 'lyon', name: 'Diaspora Lyon', memberIds: ['owner', 'me']);
   final paris = communityFixture(id: 'paris', name: 'Diaspora Paris', city: 'Paris', category: 'Entrepreneuriat');
   final cotonou = communityFixture(id: 'cotonou', name: 'Tech Cotonou', city: 'Cotonou', country: 'Bénin');
   final all = [lyon, paris, cotonou];

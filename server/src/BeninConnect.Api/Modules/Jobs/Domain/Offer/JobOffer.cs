@@ -1,6 +1,8 @@
 using BeninConnect.Shared.Domain;
+using BeninConnect.Modules.Jobs.Domain.Enums;
+using BeninConnect.Shared.Domain.DomainErrors;
 
-namespace BeninConnect.Modules.Jobs.Domain;
+namespace BeninConnect.Modules.Jobs.Domain.Offer;
 
 /// <summary>Offre importée d'une API externe. La candidature se fait chez la source (ApplyUrl).</summary>
 public sealed class JobOffer

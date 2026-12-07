@@ -1,7 +1,10 @@
 using BeninConnect.Modules.Services.Domain;
 using BeninConnect.Shared.Application;
+using BeninConnect.Modules.Services.Application.Abstractions;
+using BeninConnect.Modules.Services.Application.ServiceRequests;
+using BeninConnect.Shared.Application.IntegrationEvents;
 
-namespace BeninConnect.Modules.Services.Application;
+namespace BeninConnect.Modules.Services.Application.Notifications;
 
 public sealed class NotifyServiceRequestDeclined(ServiceRequestViews views, ServicesNotifier notifier) : IDomainEventHandler<ServiceRequestDeclined>
 {

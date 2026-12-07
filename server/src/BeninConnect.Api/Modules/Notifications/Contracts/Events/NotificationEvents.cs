@@ -1,6 +1,7 @@
 using BeninConnect.Shared.Application;
+using BeninConnect.Shared.Application.IntegrationEvents;
 
-namespace BeninConnect.Modules.Notifications.Contracts;
+namespace BeninConnect.Modules.Notifications.Contracts.Events;
 
 /// <summary>
 /// Notification libre demandée par un module (le module Notifications réagit aussi aux événements des autres modules).

@@ -2,6 +2,8 @@ using System.Collections;
 using System.Reflection;
 using BeninConnect.Shared.Application;
 using Microsoft.EntityFrameworkCore;
+using BeninConnect.Shared.Application.IntegrationEvents;
+using BeninConnect.Shared.Application.Mediator;
 
 namespace BeninConnect.Api.Tests;
 

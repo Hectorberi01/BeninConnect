@@ -1,7 +1,11 @@
 using BeninConnect.Shared.Application;
 using Microsoft.EntityFrameworkCore;
+using BeninConnect.Modules.Communities.Application.Dtos;
+using BeninConnect.Modules.Communities.Application.Queries;
+using BeninConnect.Shared.Application.Common;
+using BeninConnect.Shared.Application.Mediator;
 
-namespace BeninConnect.Modules.Communities.Application;
+namespace BeninConnect.Modules.Communities.Application.Communities.Handlers;
 
 public sealed class GetCommunitiesByIdsHandler(CommunitySupport support) : IRequestHandler<GetCommunitiesByIdsQuery, IReadOnlyList<CommunityDto>>
 {

@@ -1,8 +1,10 @@
 using BeninConnect.Modules.AppVersionManagement.Infrastructure.Persistence;
 using BeninConnect.Shared.Application;
 using Microsoft.EntityFrameworkCore;
+using BeninConnect.Shared.Application.Common;
+using BeninConnect.Shared.Application.Dtos;
 
-namespace BeninConnect.Modules.AppVersionManagement.Infrastructure;
+namespace BeninConnect.Modules.AppVersionManagement.Infrastructure.AppVersionsInfrastructure;
 
 public sealed class AppVersionsModuleService(AppVersionsDbContext db) : IModuleStatistics
 {

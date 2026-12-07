@@ -3,6 +3,7 @@ using System.Text.Json;
 using BeninConnect.Shared.Application;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
+using BeninConnect.Shared.Application.IntegrationEvents;
 
 namespace BeninConnect.Shared.Infrastructure.Outbox;
 

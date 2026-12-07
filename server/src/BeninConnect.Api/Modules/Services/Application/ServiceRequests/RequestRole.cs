@@ -1,4 +1,4 @@
-namespace BeninConnect.Modules.Services.Application;
+namespace BeninConnect.Modules.Services.Application.ServiceRequests;
 
 public enum RequestRole
 {

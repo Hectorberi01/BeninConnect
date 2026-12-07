@@ -3,8 +3,14 @@ using BeninConnect.Modules.Services.Domain;
 using BeninConnect.Shared.Application;
 using BeninConnect.Shared.Domain;
 using Microsoft.EntityFrameworkCore;
+using BeninConnect.Modules.Services.Application.Abstractions;
+using BeninConnect.Modules.Services.Application.Commands;
+using BeninConnect.Modules.Services.Application.Dtos;
+using BeninConnect.Modules.Services.Application.Search;
+using BeninConnect.Shared.Application.Mediator;
+using BeninConnect.Shared.Domain.DomainErrors;
 
-namespace BeninConnect.Modules.Services.Application;
+namespace BeninConnect.Modules.Services.Application.Admin.AdminCatalog;
 
 public sealed class SaveCategoryHandler(IServicesDb db, IAdminSession admin, ServicesConfiguration servicesConfig, CategoryCounts categoryCounts) : IRequestHandler<SaveCategoryCommand, CategoryDto>
 {

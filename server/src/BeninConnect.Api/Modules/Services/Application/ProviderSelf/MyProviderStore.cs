@@ -2,8 +2,11 @@ using BeninConnect.Modules.Services.Domain;
 using BeninConnect.Shared.Application;
 using BeninConnect.Shared.Domain;
 using Microsoft.EntityFrameworkCore;
+using BeninConnect.Modules.Services.Application.Abstractions;
+using BeninConnect.Shared.Application.Common;
+using BeninConnect.Shared.Domain.DomainErrors;
 
-namespace BeninConnect.Modules.Services.Application;
+namespace BeninConnect.Modules.Services.Application.ProviderSelf;
 
 /// <summary>Profil prestataire du membre connecté.</summary>
 public sealed class MyProviderStore(IServicesDb db, ICurrentUser me)

@@ -1,6 +1,10 @@
 using BeninConnect.Modules.Identity.Contracts;
 using BeninConnect.Modules.Notifications.Domain;
 using Microsoft.EntityFrameworkCore;
+using BeninConnect.Modules.Notifications.Application.Dtos;
+using BeninConnect.Modules.Notifications.Application.Notifications;
+using BeninConnect.Modules.Notifications.Application.Push;
+using BeninConnect.Modules.Notifications.Domain.Notifications;
 
 namespace BeninConnect.Modules.Notifications.Application;
 

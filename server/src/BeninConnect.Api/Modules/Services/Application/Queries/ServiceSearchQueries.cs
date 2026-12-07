@@ -1,6 +1,9 @@
 using BeninConnect.Shared.Application;
+using BeninConnect.Modules.Services.Application.Dtos;
+using BeninConnect.Modules.Services.Application.Search;
+using BeninConnect.Shared.Application.Mediator;
 
-namespace BeninConnect.Modules.Services.Application;
+namespace BeninConnect.Modules.Services.Application.Queries;
 
 public sealed record SearchServicesQuery(
     Guid? CategoryId, string? Q, double? Lat, double? Lng, double? RadiusKm, string? City, bool? AtHome, double? MinRating, decimal? PriceMax,

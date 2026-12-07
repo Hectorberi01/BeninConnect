@@ -1,3 +1,5 @@
+using BeninConnect.Modules.Identity.Contracts.Dtos;
+
 namespace BeninConnect.Modules.Identity.Contracts;
 
 /// <summary>Console : suspension, statistiques, export des membres.</summary>

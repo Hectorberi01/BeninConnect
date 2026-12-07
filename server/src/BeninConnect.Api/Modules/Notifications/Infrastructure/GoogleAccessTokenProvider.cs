@@ -4,6 +4,7 @@ using System.Text;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using Microsoft.Extensions.Logging;
+using BeninConnect.Modules.Notifications.Infrastructure.Dtos;
 
 namespace BeninConnect.Modules.Notifications.Infrastructure;
 

@@ -1,6 +1,9 @@
 using BeninConnect.Shared.Application;
+using BeninConnect.Modules.Administration.Application.AdminAuth;
+using BeninConnect.Modules.Administration.Application.Dtos;
+using BeninConnect.Shared.Application.Mediator;
 
-namespace BeninConnect.Modules.Administration.Application;
+namespace BeninConnect.Modules.Administration.Application.Commands;
 
 public sealed record AdminLoginCommand(string Email, string Password) : ICommand<AdminAuthResponse>, IValidatable
 {

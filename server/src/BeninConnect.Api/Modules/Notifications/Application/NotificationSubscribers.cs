@@ -6,6 +6,16 @@ using BeninConnect.Modules.Notifications.Contracts;
 using BeninConnect.Modules.Notifications.Domain;
 using BeninConnect.Shared.Application;
 using Microsoft.EntityFrameworkCore;
+using BeninConnect.Modules.Communities.Contracts.Events;
+using BeninConnect.Modules.Feed.Contracts.Events;
+using BeninConnect.Modules.Identity.Contracts.Events;
+using BeninConnect.Modules.Messaging.Contracts.Events;
+using BeninConnect.Modules.Notifications.Application.Dtos;
+using BeninConnect.Modules.Notifications.Application.Notifications;
+using BeninConnect.Modules.Notifications.Application.Push;
+using BeninConnect.Modules.Notifications.Contracts.Events;
+using BeninConnect.Modules.Notifications.Domain.Notifications;
+using BeninConnect.Shared.Application.IntegrationEvents;
 
 namespace BeninConnect.Modules.Notifications.Application;
 

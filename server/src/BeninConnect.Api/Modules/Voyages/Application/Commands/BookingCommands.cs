@@ -1,8 +1,11 @@
 using System.Security.Cryptography;
 using BeninConnect.Modules.Voyages.Domain;
 using BeninConnect.Shared.Application;
+using BeninConnect.Modules.Voyages.Domain.Enums;
+using BeninConnect.Shared.Application.Dtos;
+using BeninConnect.Shared.Application.Mediator;
 
-namespace BeninConnect.Modules.Voyages.Application;
+namespace BeninConnect.Modules.Voyages.Application.Commands;
 
 public sealed record RequestBookingCommand(Guid TripId, decimal WeightKg, ParcelCategory Category, string Description, bool Certified) : ICommand<BookingDto>;
 

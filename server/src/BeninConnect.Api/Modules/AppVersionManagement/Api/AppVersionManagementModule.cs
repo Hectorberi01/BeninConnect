@@ -7,6 +7,17 @@ using BeninConnect.Modules.AppVersionManagement.Infrastructure.Persistence;
 using BeninConnect.Shared.Api;
 using BeninConnect.Shared.Application;
 using BeninConnect.Shared.Infrastructure;
+using BeninConnect.Modules.AppVersionManagement.Api.Requests;
+using BeninConnect.Modules.AppVersionManagement.Application.Abstractions;
+using BeninConnect.Modules.AppVersionManagement.Application.AdminAppVersions;
+using BeninConnect.Modules.AppVersionManagement.Application.Commands;
+using BeninConnect.Modules.AppVersionManagement.Application.Installations;
+using BeninConnect.Modules.AppVersionManagement.Application.Queries;
+using BeninConnect.Modules.AppVersionManagement.Infrastructure.AppVersionsInfrastructure;
+using BeninConnect.Shared.Api.Requests;
+using BeninConnect.Shared.Application.Common;
+using BeninConnect.Shared.Application.Mediator;
+using BeninConnect.Shared.Application.ScheduledTasks;
 
 namespace BeninConnect.Modules.AppVersionManagement.Api;
 

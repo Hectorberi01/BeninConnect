@@ -4,6 +4,10 @@ using System.Runtime.CompilerServices;
 using System.Text.Json;
 using BeninConnect.Modules.Jobs.Application;
 using BeninConnect.Modules.Jobs.Domain;
+using BeninConnect.Modules.Jobs.Application.Abstractions;
+using BeninConnect.Modules.Jobs.Application.Dtos;
+using BeninConnect.Modules.Jobs.Domain.Enums;
+using BeninConnect.Modules.Jobs.Infrastructure.Sources.SourceSupport;
 
 namespace BeninConnect.Modules.Jobs.Infrastructure.Sources;
 

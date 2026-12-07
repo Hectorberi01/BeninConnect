@@ -1,3 +1,5 @@
+using BeninConnect.Modules.Feed.Contracts.Dtos;
+
 namespace BeninConnect.Modules.Feed.Contracts;
 
 /// <summary>Compteurs et statistiques des publications (console).</summary>

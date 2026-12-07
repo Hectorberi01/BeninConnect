@@ -1,8 +1,14 @@
 using BeninConnect.Modules.AppVersionManagement.Domain;
 using BeninConnect.Shared.Application;
 using Microsoft.EntityFrameworkCore;
+using BeninConnect.Modules.AppVersionManagement.Application.Abstractions;
+using BeninConnect.Modules.AppVersionManagement.Application.Dtos;
+using BeninConnect.Modules.AppVersionManagement.Application.Queries;
+using BeninConnect.Modules.AppVersionManagement.Domain.UpdateCampaigns;
+using BeninConnect.Shared.Application.Common;
+using BeninConnect.Shared.Application.Mediator;
 
-namespace BeninConnect.Modules.AppVersionManagement.Application;
+namespace BeninConnect.Modules.AppVersionManagement.Application.AdminAppVersions.Handlers;
 
 public sealed class GetAppVersionsOverviewHandler(IAppVersionsDb db, AppVersionSettings settings, AdminAppVersionSupport support, ReleaseCatalog releaseCatalog) : IRequestHandler<GetAppVersionsOverviewQuery, AppVersionsOverviewDto>
 {

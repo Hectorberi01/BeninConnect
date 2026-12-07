@@ -6,6 +6,7 @@ using BeninConnect.Modules.Identity.Contracts;
 using BeninConnect.Modules.Notifications.Application;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
+using BeninConnect.Modules.Notifications.Application.Notifications;
 
 namespace BeninConnect.Api.Tests;
 

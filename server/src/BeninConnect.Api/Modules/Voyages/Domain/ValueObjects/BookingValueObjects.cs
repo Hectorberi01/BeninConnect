@@ -1,4 +1,4 @@
-namespace BeninConnect.Modules.Voyages.Domain;
+namespace BeninConnect.Modules.Voyages.Domain.ValueObjects;
 
 /// <summary>Résultat d'une saisie du code de remise. JustLocked : cet essai vient de bloquer le code.</summary>
 public sealed record DeliveryAttempt(bool Delivered, bool JustLocked, int AttemptsLeft)

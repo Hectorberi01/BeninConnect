@@ -1,8 +1,12 @@
 using BeninConnect.Modules.Identity.Contracts;
 using BeninConnect.Shared.Application;
 using Microsoft.EntityFrameworkCore;
+using BeninConnect.Modules.Feed.Application.Dtos;
+using BeninConnect.Modules.Feed.Application.Posts;
+using BeninConnect.Modules.Feed.Application.Queries;
+using BeninConnect.Shared.Application.Mediator;
 
-namespace BeninConnect.Modules.Feed.Application;
+namespace BeninConnect.Modules.Feed.Application.AdminFeed.Handlers;
 
 public sealed class GetAdminCommentsHandler(IFeedDb db, IMemberDirectory memberDirectory) : IRequestHandler<GetAdminCommentsQuery, IReadOnlyList<AdminCommentDto>>
 {

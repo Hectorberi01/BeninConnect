@@ -1,7 +1,11 @@
 using BeninConnect.Shared.Application;
 using Microsoft.EntityFrameworkCore;
+using BeninConnect.Modules.Events.Application.Dtos;
+using BeninConnect.Modules.Events.Application.Queries;
+using BeninConnect.Shared.Application.Common;
+using BeninConnect.Shared.Application.Mediator;
 
-namespace BeninConnect.Modules.Events.Application;
+namespace BeninConnect.Modules.Events.Application.CommunityEvents.Handlers;
 
 public sealed class GetEventHandler(IEventsDb db) : IRequestHandler<GetEventQuery, EventDto>
 {

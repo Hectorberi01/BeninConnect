@@ -1,4 +1,5 @@
 using BeninConnect.Modules.Communities.Domain;
+using BeninConnect.Modules.Communities.Domain.Communities;
 
 namespace BeninConnect.Host.DemoData;
 

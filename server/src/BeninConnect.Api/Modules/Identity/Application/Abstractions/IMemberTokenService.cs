@@ -1,6 +1,6 @@
 using BeninConnect.Modules.Identity.Domain;
 
-namespace BeninConnect.Modules.Identity.Application;
+namespace BeninConnect.Modules.Identity.Application.Abstractions;
 
 public interface IMemberTokenService
 {

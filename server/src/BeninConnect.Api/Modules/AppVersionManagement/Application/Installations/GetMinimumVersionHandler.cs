@@ -1,7 +1,10 @@
 using BeninConnect.Modules.AppVersionManagement.Domain;
 using BeninConnect.Shared.Application;
+using BeninConnect.Modules.AppVersionManagement.Application.Abstractions;
+using BeninConnect.Modules.AppVersionManagement.Application.Queries;
+using BeninConnect.Shared.Application.Mediator;
 
-namespace BeninConnect.Modules.AppVersionManagement.Application;
+namespace BeninConnect.Modules.AppVersionManagement.Application.Installations;
 
 public sealed class GetMinimumVersionHandler(ReleaseCatalog releaseCatalog) : IRequestHandler<GetMinimumVersionQuery, string?>
 {

@@ -1,6 +1,6 @@
 using System.Text.RegularExpressions;
 
-namespace BeninConnect.Modules.Feed.Domain;
+namespace BeninConnect.Modules.Feed.Domain.Posts;
 
 /// <summary>Hashtags (#Cotonou) et mentions (identifiants de membres) d'un texte.</summary>
 public static partial class SocialText

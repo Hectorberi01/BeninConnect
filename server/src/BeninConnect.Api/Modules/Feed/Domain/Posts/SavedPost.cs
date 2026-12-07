@@ -1,4 +1,4 @@
-namespace BeninConnect.Modules.Feed.Domain;
+namespace BeninConnect.Modules.Feed.Domain.Posts;
 
 /// <summary>Publication enregistrée par un membre (onglet « Enregistrés »).</summary>
 public sealed class SavedPost

@@ -1,8 +1,12 @@
 using BeninConnect.Modules.Administration.Application;
 using BeninConnect.Shared.Application;
 using Microsoft.Extensions.Logging;
+using BeninConnect.Modules.Administration.Application.AdminBackups;
+using BeninConnect.Modules.Administration.Application.Dtos;
+using BeninConnect.Shared.Application.Dtos;
+using BeninConnect.Shared.Application.ScheduledTasks;
 
-namespace BeninConnect.Modules.Administration.Infrastructure;
+namespace BeninConnect.Modules.Administration.Infrastructure.Tasks;
 
 /// <summary>
 /// Sauvegarde quotidienne de la base, après DailyAtUtc et une fois par jour ; vérifiée régulièrement, donc rattrapée

@@ -1,3 +1,5 @@
+using BeninConnect.Modules.Notifications.Domain.Notifications;
+
 namespace BeninConnect.Modules.Notifications.Domain;
 
 /// <summary>

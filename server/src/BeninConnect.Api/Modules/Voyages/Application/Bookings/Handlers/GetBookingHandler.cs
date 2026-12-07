@@ -1,7 +1,9 @@
 using BeninConnect.Shared.Application;
 using Microsoft.EntityFrameworkCore;
+using BeninConnect.Modules.Voyages.Application.Queries;
+using BeninConnect.Shared.Application.Mediator;
 
-namespace BeninConnect.Modules.Voyages.Application;
+namespace BeninConnect.Modules.Voyages.Application.Bookings.Handlers;
 
 public sealed class GetBookingHandler(BookingStore bookingStore, BookingViews bookingViews) : IRequestHandler<GetBookingQuery, BookingDto>
 {

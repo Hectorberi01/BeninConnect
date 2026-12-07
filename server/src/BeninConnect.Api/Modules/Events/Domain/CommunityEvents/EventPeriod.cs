@@ -1,4 +1,4 @@
-namespace BeninConnect.Modules.Events.Domain;
+namespace BeninConnect.Modules.Events.Domain.CommunityEvents;
 
 public enum EventPeriod
 {

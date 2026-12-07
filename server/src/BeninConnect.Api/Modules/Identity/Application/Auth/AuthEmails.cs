@@ -1,7 +1,8 @@
 using System.Security.Cryptography;
 using BeninConnect.Modules.Identity.Domain;
+using BeninConnect.Modules.Identity.Application.Abstractions;
 
-namespace BeninConnect.Modules.Identity.Application;
+namespace BeninConnect.Modules.Identity.Application.Auth;
 
 internal static class AuthEmails
 {

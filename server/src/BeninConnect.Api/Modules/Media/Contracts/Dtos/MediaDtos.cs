@@ -1,4 +1,4 @@
-namespace BeninConnect.Modules.Media.Contracts;
+namespace BeninConnect.Modules.Media.Contracts.Dtos;
 
 public sealed record MediaUsage(long Files, long Bytes);
 

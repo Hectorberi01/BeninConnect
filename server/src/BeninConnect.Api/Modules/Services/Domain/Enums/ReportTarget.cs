@@ -1,4 +1,6 @@
-namespace BeninConnect.Modules.Services.Domain;
+using BeninConnect.Modules.Services.Domain.Reviews;
+
+namespace BeninConnect.Modules.Services.Domain.Enums;
 
 public enum ReportTarget
 {

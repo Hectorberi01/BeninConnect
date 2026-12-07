@@ -6,6 +6,16 @@ using BeninConnect.Modules.Notifications.Infrastructure.Persistence;
 using BeninConnect.Shared.Api;
 using BeninConnect.Shared.Application;
 using BeninConnect.Shared.Infrastructure;
+using BeninConnect.Modules.Notifications.Application.Commands;
+using BeninConnect.Modules.Notifications.Application.Notifications;
+using BeninConnect.Modules.Notifications.Application.Push;
+using BeninConnect.Modules.Notifications.Application.Queries;
+using BeninConnect.Modules.Notifications.Domain.Notifications;
+using BeninConnect.Modules.Notifications.Infrastructure.PushInfrastructure;
+using BeninConnect.Modules.Notifications.Infrastructure.Tasks;
+using BeninConnect.Shared.Application.Common;
+using BeninConnect.Shared.Application.Mediator;
+using BeninConnect.Shared.Application.ScheduledTasks;
 
 namespace BeninConnect.Modules.Notifications.Api;
 

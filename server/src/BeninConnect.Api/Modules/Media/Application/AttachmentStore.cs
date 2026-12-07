@@ -1,6 +1,9 @@
 using BeninConnect.Modules.Media.Contracts;
 using BeninConnect.Modules.Media.Domain;
 using BeninConnect.Shared.Domain;
+using BeninConnect.Modules.Media.Application.Media;
+using BeninConnect.Modules.Media.Contracts.Dtos;
+using BeninConnect.Shared.Domain.DomainErrors;
 
 namespace BeninConnect.Modules.Media.Application;
 

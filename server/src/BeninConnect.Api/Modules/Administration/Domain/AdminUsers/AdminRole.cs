@@ -1,4 +1,4 @@
-namespace BeninConnect.Modules.Administration.Domain;
+namespace BeninConnect.Modules.Administration.Domain.AdminUsers;
 
 public enum AdminRole
 {

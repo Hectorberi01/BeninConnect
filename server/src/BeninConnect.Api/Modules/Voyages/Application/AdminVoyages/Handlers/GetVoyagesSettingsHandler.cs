@@ -1,8 +1,12 @@
 using BeninConnect.Modules.Voyages.Domain;
 using BeninConnect.Shared.Application;
 using Microsoft.EntityFrameworkCore;
+using BeninConnect.Modules.Voyages.Application.Abstractions;
+using BeninConnect.Modules.Voyages.Application.Dtos;
+using BeninConnect.Modules.Voyages.Application.Queries;
+using BeninConnect.Shared.Application.Mediator;
 
-namespace BeninConnect.Modules.Voyages.Application;
+namespace BeninConnect.Modules.Voyages.Application.AdminVoyages.Handlers;
 
 public sealed class GetVoyagesSettingsHandler(IVoyagesDb db) : IRequestHandler<GetVoyagesSettingsQuery, VoyagesSettingsDto>
 {

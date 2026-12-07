@@ -1,7 +1,9 @@
 using BeninConnect.Modules.Communities.Domain;
 using BeninConnect.Modules.Identity.Contracts;
+using BeninConnect.Modules.Communities.Domain.Communities;
+using BeninConnect.Modules.Identity.Contracts.Dtos;
 
-namespace BeninConnect.Modules.Communities.Application;
+namespace BeninConnect.Modules.Communities.Application.Dtos;
 
 public sealed record CommunityDto(
     Guid Id, string Name, string Description, string Category, string Country, string City,

@@ -1,6 +1,9 @@
 using BeninConnect.Shared.Domain;
+using BeninConnect.Modules.Services.Domain.Enums;
+using BeninConnect.Shared.Domain.DomainErrors;
+using BeninConnect.Shared.Domain.DomainEvents;
 
-namespace BeninConnect.Modules.Services.Domain;
+namespace BeninConnect.Modules.Services.Domain.Reviews;
 
 /// <summary>Avis vérifié : seulement après une demande terminée, un par demande.</summary>
 public sealed class Review : IRaisesDomainEvents

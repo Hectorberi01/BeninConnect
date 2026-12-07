@@ -1,8 +1,10 @@
 using BeninConnect.Modules.Feed.Domain;
 using BeninConnect.Shared.Application;
 using BeninConnect.Shared.Domain;
+using BeninConnect.Modules.Feed.Domain.Posts;
+using BeninConnect.Shared.Application.Dtos;
 
-namespace BeninConnect.Modules.Feed.Application;
+namespace BeninConnect.Modules.Feed.Application.Dtos;
 
 /// <summary>Images : carrousel (ImagePath = la première). MentionIds : membres mentionnés (@Prénom Nom dans le texte).</summary>
 public sealed record PostDto(

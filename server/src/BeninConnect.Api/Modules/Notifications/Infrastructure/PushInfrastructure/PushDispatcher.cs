@@ -3,8 +3,9 @@ using BeninConnect.Modules.Notifications.Application;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
+using BeninConnect.Modules.Notifications.Application.Push;
 
-namespace BeninConnect.Modules.Notifications.Infrastructure;
+namespace BeninConnect.Modules.Notifications.Infrastructure.PushInfrastructure;
 
 public sealed class PushDispatcher(ChannelPushQueue queue, IServiceScopeFactory scopes, ILogger<PushDispatcher> logger) : BackgroundService
 {

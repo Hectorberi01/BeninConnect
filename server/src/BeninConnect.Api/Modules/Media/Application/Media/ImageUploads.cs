@@ -1,7 +1,8 @@
 using BeninConnect.Modules.Media.Domain;
 using BeninConnect.Shared.Domain;
+using BeninConnect.Shared.Domain.DomainErrors;
 
-namespace BeninConnect.Modules.Media.Application;
+namespace BeninConnect.Modules.Media.Application.Media;
 
 /// <summary>Photos publiques (uploads/…) : taille et format contrôlés avant l'enregistrement.</summary>
 public sealed class ImageUploads(IMediaStorage storage, IMediaFormats formats)

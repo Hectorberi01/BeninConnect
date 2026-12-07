@@ -1,7 +1,8 @@
 using BeninConnect.Modules.Events.Domain;
 using Microsoft.EntityFrameworkCore;
+using BeninConnect.Modules.Events.Domain.CommunityEvents;
 
-namespace BeninConnect.Modules.Events.Application;
+namespace BeninConnect.Modules.Events.Application.CommunityEvents;
 
 /// <summary>Outils partagés par les handlers des événements.</summary>
 public sealed class EventSupport(IEventsDb db, TimeProvider clock)

@@ -2,6 +2,8 @@ using BeninConnect.Modules.Communities.Application;
 using BeninConnect.Modules.Communities.Domain;
 using BeninConnect.Shared.Infrastructure;
 using Microsoft.EntityFrameworkCore;
+using BeninConnect.Modules.Communities.Application.Communities;
+using BeninConnect.Modules.Communities.Domain.Communities;
 
 namespace BeninConnect.Modules.Communities.Infrastructure.Persistence;
 

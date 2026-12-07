@@ -1,5 +1,7 @@
 using System.Text.RegularExpressions;
 using BeninConnect.Shared.Domain;
+using BeninConnect.Modules.Administration.Domain.ValueObjects;
+using BeninConnect.Shared.Domain.DomainErrors;
 
 namespace BeninConnect.Modules.Administration.Domain;
 

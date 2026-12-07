@@ -1,3 +1,5 @@
+using BeninConnect.Modules.Notifications.Contracts.Dtos;
+
 namespace BeninConnect.Modules.Notifications.Contracts;
 
 public interface INotificationsModule

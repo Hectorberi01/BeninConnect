@@ -1,6 +1,6 @@
 using System.Reflection;
 
-namespace BeninConnect.Shared.Application;
+namespace BeninConnect.Shared.Application.Mediator;
 
 public interface IRequestHandler<in TRequest, TResult>
     where TRequest : IRequest<TResult>

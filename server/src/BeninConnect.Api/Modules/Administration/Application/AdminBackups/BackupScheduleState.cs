@@ -1,4 +1,4 @@
-namespace BeninConnect.Modules.Administration.Application;
+namespace BeninConnect.Modules.Administration.Application.AdminBackups;
 
 /// <summary>État partagé de la sauvegarde automatique (affiché dans la console).</summary>
 public sealed class BackupScheduleState

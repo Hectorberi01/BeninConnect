@@ -1,4 +1,4 @@
-namespace BeninConnect.Modules.Communities.Domain;
+namespace BeninConnect.Modules.Communities.Domain.Communities;
 
 public sealed class CommunityMember
 {

@@ -1,6 +1,6 @@
 using Microsoft.AspNetCore.Mvc;
 
-namespace BeninConnect.Modules.Editorial.Api;
+namespace BeninConnect.Modules.Editorial.Api.Requests;
 
 public sealed record DraftRequest(string Content, IReadOnlyList<string>? Images = null);
 

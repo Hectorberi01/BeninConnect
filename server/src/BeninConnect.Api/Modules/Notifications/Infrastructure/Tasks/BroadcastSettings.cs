@@ -1,4 +1,4 @@
-namespace BeninConnect.Modules.Notifications.Infrastructure;
+namespace BeninConnect.Modules.Notifications.Infrastructure.Tasks;
 
 /// <summary>Section « Notifications:Broadcast ».</summary>
 public sealed class BroadcastSettings

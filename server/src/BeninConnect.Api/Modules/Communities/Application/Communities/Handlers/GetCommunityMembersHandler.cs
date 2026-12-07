@@ -2,8 +2,13 @@ using BeninConnect.Modules.Communities.Domain;
 using BeninConnect.Modules.Identity.Contracts;
 using BeninConnect.Shared.Application;
 using Microsoft.EntityFrameworkCore;
+using BeninConnect.Modules.Communities.Application.Dtos;
+using BeninConnect.Modules.Communities.Application.Queries;
+using BeninConnect.Modules.Communities.Domain.Communities;
+using BeninConnect.Shared.Application.Common;
+using BeninConnect.Shared.Application.Mediator;
 
-namespace BeninConnect.Modules.Communities.Application;
+namespace BeninConnect.Modules.Communities.Application.Communities.Handlers;
 
 public sealed class GetCommunityMembersHandler(IMemberDirectory memberDirectory, ICurrentUser me, CommunitySupport support) : IRequestHandler<GetCommunityMembersQuery, IReadOnlyList<CommunityMemberDto>>
 {

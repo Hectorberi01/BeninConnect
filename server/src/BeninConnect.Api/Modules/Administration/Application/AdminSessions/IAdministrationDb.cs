@@ -1,8 +1,9 @@
 using BeninConnect.Modules.Administration.Domain;
 using Microsoft.EntityFrameworkCore;
 using BeninConnect.Shared.Application;
+using BeninConnect.Modules.Administration.Domain.AdminUsers;
 
-namespace BeninConnect.Modules.Administration.Application;
+namespace BeninConnect.Modules.Administration.Application.AdminSessions;
 
 public interface IAdministrationDb : IModuleDb
 {

@@ -1,8 +1,11 @@
 using BeninConnect.Modules.Jobs.Domain;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
+using BeninConnect.Modules.Jobs.Application.Abstractions;
+using BeninConnect.Modules.Jobs.Application.Dtos;
+using BeninConnect.Modules.Jobs.Domain.Enums;
 
-namespace BeninConnect.Modules.Jobs.Application;
+namespace BeninConnect.Modules.Jobs.Application.Importer;
 
 /// <summary>Fin de vie des offres : expiration (date passée ou disparue de la source) et purge.</summary>
 public sealed class JobExpiry(IJobsDb db, JobDuplicates duplicates, JobsOptions options, TimeProvider clock, ILogger<JobExpiry> log)

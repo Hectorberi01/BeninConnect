@@ -1,4 +1,4 @@
-namespace BeninConnect.Modules.Communities.Application;
+namespace BeninConnect.Modules.Communities.Application.Dtos;
 
 /// <summary>Présentation d'une communauté sur la page de partage : jamais son contenu.</summary>
 public sealed record SharedCommunityDto(

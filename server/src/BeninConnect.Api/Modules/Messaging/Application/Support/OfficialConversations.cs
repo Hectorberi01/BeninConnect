@@ -3,8 +3,12 @@ using BeninConnect.Modules.Messaging.Domain;
 using BeninConnect.Shared.Application;
 using BeninConnect.Shared.Domain;
 using Microsoft.EntityFrameworkCore;
+using BeninConnect.Modules.Messaging.Application.Conversations;
+using BeninConnect.Modules.Messaging.Application.Dtos;
+using BeninConnect.Shared.Application.Common;
+using BeninConnect.Shared.Domain.DomainErrors;
 
-namespace BeninConnect.Modules.Messaging.Application;
+namespace BeninConnect.Modules.Messaging.Application.Support;
 
 /// <summary>Discussion d'un membre avec le compte officiel (support), créée au besoin.</summary>
 public sealed class OfficialConversations(IMessagingDb db, IOfficialAccount officialAccount, TimeProvider clock)

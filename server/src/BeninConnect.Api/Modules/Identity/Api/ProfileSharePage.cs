@@ -2,6 +2,8 @@ using System.Text.Encodings.Web;
 using BeninConnect.Modules.Identity.Application;
 using BeninConnect.Shared.Api;
 using BeninConnect.Shared.Application;
+using BeninConnect.Modules.Identity.Application.Queries;
+using BeninConnect.Shared.Application.Mediator;
 
 namespace BeninConnect.Modules.Identity.Api;
 
