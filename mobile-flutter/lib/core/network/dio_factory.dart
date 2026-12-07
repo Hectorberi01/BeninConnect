@@ -1,5 +1,7 @@
 import 'package:beninconnect/core/config/app_config.dart';
+import 'package:beninconnect/core/network/api_endpoint.dart';
 import 'package:beninconnect/core/network/auth_interceptor.dart';
+import 'package:beninconnect/core/network/endpoint_interceptor.dart';
 import 'package:beninconnect/core/network/auth_token_holder.dart';
 import 'package:beninconnect/core/network/session_expired_events.dart';
 import 'package:dio/dio.dart';
@@ -25,7 +27,9 @@ abstract final class DioFactory {
         },
       ),
     );
-    dio.interceptors.add(AuthInterceptor(tokenHolder, sessionExpiredEvents));
+    dio.interceptors
+      ..add(EndpointInterceptor(ApiEndpoint.instance))
+      ..add(AuthInterceptor(tokenHolder, sessionExpiredEvents));
     return dio;
   }
 

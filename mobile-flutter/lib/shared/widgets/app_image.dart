@@ -1,6 +1,8 @@
 import 'package:beninconnect/core/theme/theme_context.dart';
 import 'package:beninconnect/core/utils/media_resolver.dart';
 import 'package:cached_network_image/cached_network_image.dart';
+import 'dart:io';
+
 import 'package:flutter/material.dart';
 
 /// Image de l'API (mise en cache) ou embarquée ; fond coloré pendant le chargement.
@@ -38,6 +40,14 @@ class AppImage extends StatelessWidget {
         ),
       AssetMedia(:final assetPath) => Image.asset(
           assetPath,
+          fit: fit,
+          width: width,
+          height: height,
+          semanticLabel: semanticLabel,
+          errorBuilder: (_, _, _) => placeholder,
+        ),
+      FileMedia(:final filePath) => Image.file(
+          File(filePath),
           fit: fit,
           width: width,
           height: height,

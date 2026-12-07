@@ -5,8 +5,10 @@ namespace BeninConnect.Modules.Voyages.Domain;
 /// <summary>
 ///Kilos réservés par un expéditeur sur un trajet. La livraison est prouvée par un code à 6 chiffres donné par le destinataire.
 ///</summary>
-public sealed class Booking
+public sealed class Booking : IRaisesDomainEvents
 {
+    private readonly DomainEventList _domainEvents = new();
+
     private Booking()
     {
     }
@@ -69,7 +71,7 @@ public sealed class Booking
             throw new DomainException("Décrivez le contenu : 10 à 500 caractères.");
         }
 
-        return new Booking
+        var booking = new Booking
         {
             Id = Guid.CreateVersion7(now),
             TripId = trip.Id,
@@ -82,6 +84,8 @@ public sealed class Booking
             Status = BookingStatus.Pending,
             CreatedAt = now
         };
+        booking._domainEvents.Raise(new BookingRequested(booking));
+        return booking;
     }
 
     internal void Accept(DateTimeOffset now)
@@ -97,6 +101,7 @@ public sealed class Booking
         Status = BookingStatus.Declined;
         DeclineReason = reason;
         RespondedAt = now;
+        _domainEvents.Raise(new BookingDeclined(this));
     }
 
     internal void Cancel(Guid userId, DateTimeOffset now)
@@ -109,6 +114,7 @@ public sealed class Booking
         Status = BookingStatus.Cancelled;
         CancelledAt = now;
         CancelledBy = userId;
+        _domainEvents.Raise(new BookingCancelled(this, userId));
     }
 
     internal void CancelByTrip(Guid travelerId, DateTimeOffset now)
@@ -116,6 +122,21 @@ public sealed class Booking
         Status = BookingStatus.Cancelled;
         CancelledAt = now;
         CancelledBy = travelerId;
+        _domainEvents.Raise(new BookingCancelledByTrip(this));
+    }
+
+    /// <summary>L'expéditeur a supprimé son compte : demande ou réservation acceptée annulée, le voyageur est prévenu.</summary>
+    internal void CancelForDeletedSender(DateTimeOffset now)
+    {
+        if (Status is not (BookingStatus.Pending or BookingStatus.Accepted))
+        {
+            throw new DomainException("Cette réservation ne peut plus être annulée.");
+        }
+
+        Status = BookingStatus.Cancelled;
+        CancelledAt = now;
+        CancelledBy = SenderId;
+        _domainEvents.Raise(new BookingCancelledBySenderDeletion(this));
     }
 
     internal void Expire(DateTimeOffset now)
@@ -123,9 +144,15 @@ public sealed class Booking
         Status = BookingStatus.Cancelled;
         CancelledAt = now;
         DeclineReason = "Sans réponse avant le départ.";
+        _domainEvents.Raise(new BookingExpired(this));
     }
 
-    public void AttachConversation(Guid conversationId) => ConversationId = conversationId;
+    /// <summary>Réservation acceptée : la conversation directe est ouverte, l'expéditeur est prévenu.</summary>
+    public void AttachConversation(Guid conversationId)
+    {
+        ConversationId = conversationId;
+        _domainEvents.Raise(new BookingConversationOpened(this));
+    }
 
     /// <summary>L'expéditeur obtient un nouveau code (l'ancien ne marche plus, les essais repartent de zéro).</summary>
     public void SetDeliveryCode(Guid senderId, string codeHash, DateTimeOffset now)
@@ -142,7 +169,7 @@ public sealed class Booking
     }
 
     /// <summary>Le voyageur saisit le code donné par le destinataire. Faux : essai compté (à enregistrer avant de répondre).</summary>
-    public bool TryDeliver(Guid travelerId, string code, Func<string, string, bool> verify, DateTimeOffset now)
+    public DeliveryAttempt AttemptDelivery(Guid travelerId, string code, Func<string, string, bool> verify, DateTimeOffset now)
     {
         if (travelerId != TravelerId)
         {
@@ -164,13 +191,19 @@ public sealed class Booking
         if (value.Length != 6 || !value.All(char.IsAsciiDigit) || !verify(DeliveryCodeHash, value))
         {
             DeliveryAttempts++;
-            return false;
+            if (CodeLocked)
+            {
+                _domainEvents.Raise(new DeliveryCodeLocked(this));
+            }
+
+            return new DeliveryAttempt(false, CodeLocked, VoyageRules.DeliveryCodeAttempts - DeliveryAttempts);
         }
 
         Status = BookingStatus.Delivered;
         DeliveredAt = now;
         DeliveryCodeHash = null;
-        return true;
+        _domainEvents.Raise(new BookingDelivered(this));
+        return new DeliveryAttempt(true, false, 0);
     }
 
     public void Dispute(Guid userId, string? reason, DateTimeOffset now)
@@ -190,6 +223,7 @@ public sealed class Booking
         DisputeReason = VoyageRules.Reason(reason);
         DisputedBy = userId;
         DisputedAt = now;
+        _domainEvents.Raise(new BookingDisputed(this, userId));
     }
 
     /// <summary>Décision de la modération : livraison confirmée ou réservation annulée.</summary>
@@ -209,7 +243,12 @@ public sealed class Booking
         ResolutionNote = VoyageRules.Reason(note);
         ResolvedAt = now;
         DeliveryCodeHash = null;
+        _domainEvents.Raise(new DisputeResolved(this, outcome));
     }
+
+    public bool HasDomainEvents() => _domainEvents.Any();
+
+    public IReadOnlyList<IDomainEvent> PullDomainEvents() => _domainEvents.Pull();
 
     private void Require(BookingStatus status, string message)
     {

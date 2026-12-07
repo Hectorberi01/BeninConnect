@@ -1,4 +1,4 @@
-import 'package:beninconnect/core/ui/app_toast.dart';
+import 'package:beninconnect/app/router/app_routes.dart';
 import 'package:beninconnect/core/utils/date_formatter.dart';
 import 'package:beninconnect/features/communities/presentation/pages/community_members/logic/community_members_controller.dart';
 import 'package:beninconnect/features/communities/presentation/pages/community_members/widgets/community_members_list.dart';
@@ -10,6 +10,7 @@ import 'package:beninconnect/shared/widgets/screen_background.dart';
 import 'package:beninconnect/shared/widgets/screen_header.dart';
 import 'package:beninconnect/shared/widgets/search_field.dart';
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 /// Tous les membres d'une communauté, avec recherche.
@@ -67,7 +68,7 @@ class _CommunityMembersPageState extends ConsumerState<CommunityMembersPage> {
                       Expanded(
                         child: CommunityMembersList(
                           members: state.visibleMembers,
-                          onMemberTap: (_) => AppToast.comingSoon(),
+                          onMemberTap: (member) => context.push(AppRoutes.user(member.user.id)),
                         ),
                       ),
                     ],

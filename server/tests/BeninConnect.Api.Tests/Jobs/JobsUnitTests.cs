@@ -7,6 +7,9 @@ namespace BeninConnect.Api.Tests.Jobs;
 /// <summary>Empreinte, mapping des sources, transitions de statut, mots-clés d'alerte.</summary>
 public sealed class JobsUnitTests
 {
+    /// <summary>Date de secours des offres sans date de publication.</summary>
+    private static readonly DateTimeOffset Now = new(2026, 12, 3, 12, 0, 0, TimeSpan.Zero);
+
     private static JsonElement Sample(string name) =>
         JsonDocument.Parse(File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "Jobs", "Samples", $"{name}.json"))).RootElement;
 
@@ -26,7 +29,7 @@ public sealed class JobsUnitTests
     [Fact]
     public void France_travail_offer_is_mapped()
     {
-        var offer = FranceTravailSource.Map(Sample("francetravail"))!;
+        var offer = FranceTravailSource.Map(Sample("francetravail"), Now)!;
         Assert.Equal("201XKQM", offer.ExternalId);
         Assert.Equal("FR", offer.Country);
         Assert.Equal("75", offer.Department);
@@ -44,7 +47,7 @@ public sealed class JobsUnitTests
     [Fact]
     public void Reliefweb_offer_is_mapped_with_plain_text_and_closing_date()
     {
-        var offer = ReliefWebSource.Map(Sample("reliefweb"))!;
+        var offer = ReliefWebSource.Map(Sample("reliefweb"), Now)!;
         Assert.Equal("4123456", offer.ExternalId);
         Assert.Equal("BJ", offer.Country);
         Assert.Equal("Cotonou, Benin", offer.LocationLabel);
@@ -58,7 +61,7 @@ public sealed class JobsUnitTests
     [Fact]
     public void Adzuna_offer_is_mapped()
     {
-        var offer = AdzunaSource.Map(Sample("adzuna"))!;
+        var offer = AdzunaSource.Map(Sample("adzuna"), Now)!;
         Assert.Equal("Développeur C# confirmé", offer.Title);
         Assert.Equal(ContractType.Cdi, offer.ContractType);
         Assert.Equal("Lyon, Rhône", offer.LocationLabel);
@@ -119,5 +122,22 @@ public sealed class JobsUnitTests
         Assert.True(config.IsEnabled);
         Assert.Throws<BeninConnect.Shared.Domain.DomainException>(() =>
             JobSourceConfig.CreateDefault(JobSource.Remotive).Configure(true, 360, null, [new("dev", Category: "software-dev")]));
+    }
+
+    [Fact]
+    public void Secrets_and_manual_imports_follow_the_source_rules()
+    {
+        Assert.Throws<BeninConnect.Shared.Domain.DomainException>(() => JobSourceConfig.CreateDefault(JobSource.ReliefWeb).SetSecret("x", Now));
+        var adzuna = JobSourceConfig.CreateDefault(JobSource.Adzuna);
+        adzuna.SetSecret("chiffré", Now);
+        Assert.Equal(Now, adzuna.SecretUpdatedAt);
+
+        Assert.Throws<BeninConnect.Shared.Domain.DomainException>(JobSourceConfig.CreateDefault(JobSource.Remotive).EnsureImportable);
+        var reliefWeb = JobSourceConfig.CreateDefault(JobSource.ReliefWeb);
+        Assert.Throws<BeninConnect.Shared.Domain.DomainException>(reliefWeb.EnsureImportable); // pas d'identifiant (appname)
+        reliefWeb.Configure(false, 360, "beninconnect", reliefWeb.Searches);
+        reliefWeb.EnsureImportable();
+        reliefWeb.Configure(false, 360, "beninconnect", []);
+        Assert.Throws<BeninConnect.Shared.Domain.DomainException>(reliefWeb.EnsureImportable); // aucune recherche
     }
 }

@@ -21,3 +21,6 @@ coverage/
 /ios/Pods/
 /ios/.symlinks/
 /ios/Flutter/ephemeral/
+
+# Configuration Firebase locale (push)
+/config/firebase.json

@@ -11,10 +11,10 @@ Périmètre : `server/src/BeninConnect.Api` (environ 23 000 lignes hors migratio
 | Principe | Verdict | En une phrase |
 |---|---|---|
 | Clean Architecture | **Conforme** | Les dépendances vont toutes vers le centre ; Api ne fait que traduire HTTP ; aucun domaine ne voit de Contracts. |
-| SOLID | **Conforme (14 modules sur 14)** | Moderation : une stratégie par cible de signalement remplace les 3 `switch`. |
-| DDD | **Partiellement conforme** | Agrégats encapsulés, objets valeur, outbox transactionnelle ; mais des invariants vivent encore dans les handlers, les événements sont surtout publiés à la main et une vingtaine de publications suivent encore `SaveChangesAsync`. |
+| SOLID | **Conforme (14 modules sur 14)** | Cibles de signalement découpées en capacités (Moderation) ; l'heure vient toujours de `TimeProvider` (audit n° 5). |
+| DDD | **Conforme (14 modules sur 14)** | Agrégats encapsulés, objets valeur, règles d'un seul agrégat dans le domaine, événements de domaine pour les réservations, demandes de service et publications, toujours écrits dans la transaction de l'agrégat. |
 
-**Prochaine étape : la migration DDD (section 9).** CA4 et O2 (Moderation) sont corrigés depuis le 03/12.
+**Migration DDD terminée le 03/12 (étapes 1 à 4) : les 14 modules respectent la Clean Architecture, SOLID et le DDD. Reste l'étape liée au wallet (section 9).**
 
 ## 2. Vue d'ensemble
 
@@ -87,30 +87,32 @@ Shared.Domain : partout · Shared.Application : partout sauf Domain · Shared.In
 
 | Module | Clean Arch. | SOLID | DDD | Écarts restants |
 |---|---|---|---|---|
-| Administration | ✔ | ✔ | ◐ | Règle « son propre rôle » dans le handler ; 2 publications après enregistrement |
+| Administration | ✔ | ✔ | ✔ | — |
 | AppVersionManagement | ✔ | ✔ | ✔ | — |
-| Communities | ✔ | ✔ | ◐ | 1 publication après enregistrement |
+| Communities | ✔ | ✔ | ✔ | — |
 | Editorial | ✔ | ✔ | ✔ | — |
-| Events | ✔ | ✔ | ◐ | 1 publication après enregistrement |
-| Feed | ✔ | ✔ | ◐ | 2 publications après enregistrement ; suppression → `ImagesReleased` publié à la main |
-| Identity | ✔ | ✔ | ◐ | « Se bloquer soi-même » refusé dans le handler |
+| Events | ✔ | ✔ | ✔ | — |
+| Feed | ✔ | ✔ | ✔ | `Post` et `Comment` lèvent leurs faits (mentions, j'aime, commentaires, réactions, fichiers libérés) |
+| Identity | ✔ | ✔ | ✔ | `UserBlock` refuse de se bloquer soi-même ; événements de domaine (pilote) |
 | Jobs | ✔ | ✔ | ✔ | — |
 | Media | ✔ | ✔ | ✔ | Module technique, sans agrégat |
-| Messaging | ✔ | ✔ | ◐ | 3 publications après enregistrement |
-| Moderation | ✔ | ✔ | ✘ | Domaine anémique : état du signalement et auto-signalement vérifiés dans les handlers, décision en texte |
+| Messaging | ✔ | ✔ | ✔ | — |
+| Moderation | ✔ | ✔ | ✔ | `Report` porte l'auto-signalement, « déjà traité » et le statut ; décision en enum |
 | Notifications | ✔ | ✔ | ✔ | — |
-| Services | ✔ | ✔ | ◐ | Invariants de profil et de justificatif dans les handlers ; 3 publications après enregistrement |
-| Voyages | ✔ | ✔ | ◐ | Messages du code de remise calculés dans le handler ; 10 publications après enregistrement (notifications de réservation) |
+| Services | ✔ | ✔ | ✔ | `ServiceRequest`, `Review`, `ProviderProfile` lèvent leurs faits |
+| Voyages | ✔ | ✔ | ✔ | `Booking`, `Trip`, `TripReview` lèvent leurs faits |
 
 Règles laissées volontairement dans Application : celles qui portent sur un ensemble d'agrégats (limites par jour, unicité, plafonds,
 « au moins un SuperAdmin actif ») ; elles demandent une requête, leurs constantes viennent du domaine.
 
-## 7. Garde-fous automatiques (21 règles, aucun écart toléré)
+## 7. Garde-fous automatiques (26 règles, aucun écart toléré)
 
 Sur les sources (`ArchitectureTests.cs`) :
 `Every_module_has_the_five_layers`, `Modules_only_see_the_contracts_of_other_modules`, `Layers_depend_inwards_only`,
 `Domain_does_not_depend_on_frameworks`, `Shared_knows_no_module`, `Background_jobs_only_see_module_contracts`,
-`Modules_erasing_member_data_declare_their_member_references`, `Application_does_not_use_ef_change_tracking`.
+`Modules_erasing_member_data_declare_their_member_references`, `Application_does_not_use_ef_change_tracking`,
+`Only_the_composition_root_reads_the_system_clock`, `Events_are_published_before_the_last_save`, `Domain_does_not_name_outer_layers`,
+`Records_are_not_declared_next_to_other_types`, `One_type_per_file`.
 
 Sur le code compilé (`ArchitectureTests.Compiled.cs`) :
 `Api_does_not_access_the_database`, `Api_does_not_call_module_contracts`, `SignalR_hubs_live_in_the_api_layer`,
@@ -131,16 +133,18 @@ Plus `ProductionTests` (aucun changement de modèle sans migration) et les tests
 | Objets valeur sans changement de colonnes | ADR 0003 | Bénéfice immédiat sans migration ; `Money` stocké en type complexe avec le wallet. |
 | Repositories et identifiants typés reportés | ADR 0003 | À introduire avec le wallet et les nouveaux modules. |
 | `Host` connaît tous les modules | — | Racine de composition et jeu de démonstration (développement uniquement). |
+| Un type par fichier ; un dossier par sujet (`Conversations/`, `Post/`, `Enums/`), sous-dossiers `Handlers/` et `EventHandlers/` au-delà de 5 fichiers | — | Lecture : le nom du fichier est celui du type ; les fichiers de 2 types sont éclatés sur place. Namespaces inchangés. |
+| Records rangés hors des fichiers de classes, groupés par sujet, namespace inchangé | — | Lecture : `Commands`, `Queries`, `Dtos`, `Requests` (Api), `Events`, `ValueObjects` (Domain) à côté du fichier d'origine ; aucun `using` à modifier chez les appelants. |
 | Localisation de services dans les tâches de fond | — | Un scope par unité de travail, schéma attendu d'un service hébergé. |
 
 ## 9. Feuille de route
 
 | # | Étape | Contenu | Effort |
 |---|---|---|---|
-| 1 | DDD — Moderation | `Report` responsable de son état et de l'auto-signalement ; décision en enum. (Stratégie par cible et enum de cible dans le domaine : faits le 03/12.) | 0,5 j |
-| 2 | DDD — invariants vers les agrégats | `Block.Create`, `AdminUser` (son propre rôle), `ProviderProfile` / justificatif (Services), résultat de `Booking.TryDeliver`. | 1 j |
-| 3 | DDD — publications atomiques | Les ~20 publications encore après `SaveChangesAsync` passent avant, ou par un événement de domaine ; règle automatique qui les compte. | 1 j |
-| 4 | DDD — événements de domaine | `Booking`, `ServiceRequest`, `Post` lèvent leurs événements ; les handlers n'appellent plus `Notify` / `PublishAsync`. | 2 à 3 j |
+| 1 | DDD — Moderation | **Fait le 03/12** : `Report` responsable de son état et de l'auto-signalement ; décision en enum ; stratégie par cible et enum de cible dans le domaine. | — |
+| 2 | DDD — invariants vers les agrégats | **Fait le 03/12** : `UserBlock`, `AdminUser`, `ProviderProfile` / `ProviderDocument`, `JobSourceConfig`, `Booking.AttemptDelivery`. | — |
+| 3 | DDD — publications atomiques | **Fait le 03/12** : 38 publications avant l'enregistrement, `InTransactionAsync`, `PublishNowAsync` pour les compensations, règle sur les sources et `Outbox:StrictOrdering`. | — |
+| 4 | DDD — événements de domaine | **Fait le 03/12** : 29 faits levés par `Booking`, `Trip`, `TripReview`, `ServiceRequest`, `Review`, `ProviderProfile`, `Post`, `Comment` ; un handler par fait. | — |
 | 5 | Avec le wallet | `Money` en type complexe EF, repository de l'agrégat `Wallet`, identifiants typés. | — |
 | — | Optionnel | Un jeu de démonstration par module (`DemoDataSeeder`, 11 dépendances). | 0,5 j |
 
@@ -157,3 +161,11 @@ Plus `ProductionTests` (aucun changement de modèle sans migration) et les tests
   (Identity, Feed, Communities), 16 classes « fourre-tout » découpées (chargement / affichage / diffusion), exports admin en stratégies,
   pipeline média choisi par la configuration.
 - **Moderation :** enum de cible dans le domaine (CA4), une stratégie par cible de signalement (O2), règle Domain → Contracts interdite.
+- **Audit n° 5 :** capacités des cibles de signalement (`IHideableTarget`, `IDeletableTarget`, `ISuspendableTarget`), `TimeProvider` dans les sources
+  d'emploi et le stockage S3, règle contre l'horloge système ; un lot en échec distribue les événements déjà validés (`AbandonAsync`).
+- **DDD, étape 1 (Moderation) :** auto-signalement et « déjà traité » dans `Report`, `Report.Resolve(ReportDecision)`, décision typée de bout en bout.
+- **DDD, étape 2 :** six règles d'un seul agrégat déplacées des handlers vers `UserBlock`, `AdminUser`, `ProviderProfile`, `ProviderDocument`, `JobSourceConfig` et `Booking`.
+- **DDD, étape 3 :** plus aucune publication après le dernier enregistrement (38 appels) ; deux compensations perdues réparées ; garde-fou à l'exécution `Outbox:StrictOrdering`.
+- **DDD, étape 4 :** événements de domaine dans Voyages, Services et Feed (29 faits) ; écart Domain → Contracts par nom relatif corrigé dans Feed, nouvelle règle.
+- **Organisation des records (06/12) :** 485 records sortis de 93 fichiers vers 164 fichiers par rôle et par sujet ; 12 fichiers restants renommés d'après leur unique type ; règle `Records_are_not_declared_next_to_other_types`.
+- **Un type par fichier (06/12) :** 136 fichiers découpés en 695 fichiers (un par classe, interface ou enum), rangés par sujet ; 13 fichiers renommés d'après leur type ; 1 786 `using` inutiles retirés ; règle `One_type_per_file`.

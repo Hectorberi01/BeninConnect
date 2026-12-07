@@ -57,12 +57,8 @@ public sealed class FeedModuleService(IFeedDb db, AdminPostReader reader, PostAc
     public async Task DeletePostAsync(Guid postId, CancellationToken ct)
     {
         var post = await db.Posts.FirstOrDefaultAsync(p => p.Id == postId, ct) ?? throw new NotFoundException("Publication");
+        post.Delete(); // PostFilesReleased
         db.Posts.Remove(post);
-        if (post.Files() is { Count: > 0 } files)
-        {
-            await bus.PublishAsync(new ImagesReleased(files), ct);
-        }
-
         await db.SaveChangesAsync(ct);
     }
 

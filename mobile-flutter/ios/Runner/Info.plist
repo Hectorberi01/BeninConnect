@@ -7,7 +7,7 @@
 	<key>CFBundleDevelopmentRegion</key>
 	<string>$(DEVELOPMENT_LANGUAGE)</string>
 	<key>CFBundleDisplayName</key>
-	<string>Beninconnect</string>
+	<string>BéninConnect</string>
 	<key>CFBundleExecutable</key>
 	<string>$(EXECUTABLE_NAME)</string>
 	<key>CFBundleIdentifier</key>
@@ -65,6 +65,16 @@
 		<string>UIInterfaceOrientationPortraitUpsideDown</string>
 		<string>UIInterfaceOrientationLandscapeLeft</string>
 		<string>UIInterfaceOrientationLandscapeRight</string>
+	</array>
+	<key>NSPhotoLibraryUsageDescription</key>
+	<string>BéninConnect accède à vos photos et vidéos pour les ajouter à vos publications et à votre profil.</string>
+	<key>NSCameraUsageDescription</key>
+	<string>BéninConnect utilise l'appareil photo pour prendre des photos et des vidéos à publier.</string>
+	<key>NSMicrophoneUsageDescription</key>
+	<string>BéninConnect utilise le micro pour vos messages vocaux et le son de vos vidéos.</string>
+	<key>UIBackgroundModes</key>
+	<array>
+		<string>remote-notification</string>
 	</array>
 </dict>
 </plist>

@@ -56,7 +56,7 @@ public static class OutboxDispatch
             {
                 if (owner)
                 {
-                    batch!.Abandon();
+                    await batch!.AbandonAsync(CancellationToken.None);
                 }
 
                 log.LogError(e, "Échec de {Handler} pour {Event}", handler.GetType().Name, typeof(TEvent).Name);

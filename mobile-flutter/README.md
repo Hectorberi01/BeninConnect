@@ -16,7 +16,7 @@ flutter run
 
 `flutter create .` ajoute seulement les fichiers manquants : `lib/`, `test/`, `pubspec.yaml` ne sont pas modifiés.
 
-Identifiant généré : `com.hbatech.beninconnect`. Il diffère de l'app Expo (`com.hbatech.beninconnect.rn`), ce qui permet d'installer les deux apps côte à côte pendant la migration. Pour remplacer l'app Expo dans les stores, il faudra reprendre `com.hbatech.beninconnect.rn`.
+Identifiant : `com.hbatech.beninconnect.rn` (iOS et Android), le même que l'app Expo, que la version Flutter remplace dans les stores. Les deux apps ne peuvent donc plus être installées côte à côte. Publication : `docs/PUBLICATION.md`.
 
 ## API
 
@@ -27,6 +27,21 @@ flutter run --dart-define=API_URL=http://192.168.1.10:5080
 ```
 
 Hors production, l'écran de connexion propose le compte de démonstration et le code de vérification fixe `123456`.
+
+## Notifications push (Firebase)
+
+Sans configuration, l'app fonctionne sans push (l'écran Notifications reste disponible).
+
+1. Console Firebase (même projet que l'app Expo) : reprendre les apps Android et iOS `com.hbatech.beninconnect.rn`
+   de l'app Expo ; iOS : importer la clé APNs (.p8) dans Cloud Messaging.
+2. Copier `config/firebase.example.json` en `config/firebase.json` (non versionné) et y reporter les
+   identifiants des deux apps (Paramètres du projet › Vos applications).
+3. iOS : dans Xcode, cible Runner › Signing & Capabilities › + Capability › Push Notifications.
+4. Lancer :
+   ```bash
+   flutter run --dart-define-from-file=config/firebase.json
+   ```
+5. Serveur : compte de service Firebase dans `Push__FcmCredentialsJson` (voir `docs/NOTIFICATIONS_PUSH.md`).
 
 ## Commandes
 

@@ -1,7 +1,7 @@
 import 'package:beninconnect/features/communities/domain/entities/community.dart';
 import 'package:beninconnect/features/communities/domain/entities/membership_status.dart';
 import 'package:beninconnect/features/communities/presentation/pages/communities/logic/community_section.dart';
-import 'package:beninconnect/features/communities/presentation/pages/communities/widgets/community_card.dart';
+import 'package:beninconnect/shared/widgets/community_card.dart';
 import 'package:beninconnect/shared/widgets/empty_state_view.dart';
 import 'package:beninconnect/shared/widgets/section_title.dart';
 import 'package:flutter/material.dart';

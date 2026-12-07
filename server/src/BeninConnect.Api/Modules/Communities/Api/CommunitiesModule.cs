@@ -64,5 +64,3 @@ public sealed class CommunitiesModule : IModule
         }).RequirePermission(Permission.CommunitiesManage);
     }
 }
-
-public sealed record CoverRequest(string CoverImage);

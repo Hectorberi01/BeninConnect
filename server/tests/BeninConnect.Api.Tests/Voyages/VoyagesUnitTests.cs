@@ -49,18 +49,22 @@ public sealed class VoyagesUnitTests
         trip.Accept(booking.Id, Traveler, Now);
         Assert.Throws<ActionNotAllowedException>(() => booking.SetDeliveryCode(Traveler, "h:123456", Now));
         booking.SetDeliveryCode(sender, "h:123456", Now);
-        Assert.Throws<ActionNotAllowedException>(() => booking.TryDeliver(sender, "123456", Verify, Now));
+        Assert.Throws<ActionNotAllowedException>(() => booking.AttemptDelivery(sender, "123456", Verify, Now));
 
-        for (var i = 0; i < VoyageRules.DeliveryCodeAttempts; i++)
+        for (var i = 1; i <= VoyageRules.DeliveryCodeAttempts; i++)
         {
-            Assert.False(booking.TryDeliver(Traveler, "999999", Verify, Now));
+            var attempt = booking.AttemptDelivery(Traveler, "999999", Verify, Now);
+            Assert.False(attempt.Delivered);
+            Assert.Equal(i == VoyageRules.DeliveryCodeAttempts, attempt.JustLocked);
+            Assert.Equal(VoyageRules.DeliveryCodeAttempts - i, attempt.AttemptsLeft);
+            Assert.StartsWith("Code erroné.", attempt.Failure);
         }
 
         Assert.True(booking.CodeLocked);
-        Assert.Throws<DomainException>(() => booking.TryDeliver(Traveler, "123456", Verify, Now));
+        Assert.Throws<DomainException>(() => booking.AttemptDelivery(Traveler, "123456", Verify, Now));
         booking.SetDeliveryCode(sender, "h:654321", Now);
-        Assert.False(booking.TryDeliver(Traveler, "123456", Verify, Now)); // l'ancien code ne marche plus
-        Assert.True(booking.TryDeliver(Traveler, "654321", Verify, Now));
+        Assert.False(booking.AttemptDelivery(Traveler, "123456", Verify, Now).Delivered); // l'ancien code ne marche plus
+        Assert.Null(booking.AttemptDelivery(Traveler, "654321", Verify, Now).Failure);
         Assert.Equal(BookingStatus.Delivered, booking.Status);
         Assert.Null(booking.DeliveryCodeHash);
     }
@@ -118,5 +122,67 @@ public sealed class VoyagesUnitTests
         Assert.False(RouteAlert.Create(Guid.NewGuid(), "FR", null, "BJ", "Cotonou", null, null, Now).Matches(trip));
         Assert.False(RouteAlert.Create(Guid.NewGuid(), "FR", null, "BJ", null, null, DateOnly.FromDateTime(Now.UtcDateTime).AddDays(5), Now).Matches(trip));
         Assert.False(RouteAlert.Create(Guid.NewGuid(), "BJ", null, "FR", null, null, null, Now).Matches(trip));
+    }
+
+    /// <summary>Chaque changement d'état lève son fait ; les notifications en découlent (VoyagesNotifications).</summary>
+    [Fact]
+    public void Bookings_and_trips_raise_their_events()
+    {
+        var trip = Trip.Create(Traveler, Details(), Now);
+        var sender = Guid.NewGuid();
+        var booking = trip.RequestBooking(sender, 2, ParcelCategory.Documents, "Dossier administratif", true, Now);
+        Assert.IsType<BookingRequested>(Assert.Single(booking.PullDomainEvents()));
+
+        trip.Accept(booking.Id, Traveler, Now);
+        Assert.False(booking.HasDomainEvents()); // l'expéditeur est prévenu à l'ouverture de la conversation
+        booking.AttachConversation(Guid.NewGuid());
+        Assert.IsType<BookingConversationOpened>(Assert.Single(booking.PullDomainEvents()));
+
+        booking.SetDeliveryCode(sender, "h:123456", Now);
+        for (var i = 1; i < VoyageRules.DeliveryCodeAttempts; i++)
+        {
+            booking.AttemptDelivery(Traveler, "999999", Verify, Now);
+        }
+
+        Assert.False(booking.HasDomainEvents());
+        booking.AttemptDelivery(Traveler, "999999", Verify, Now);
+        Assert.IsType<DeliveryCodeLocked>(Assert.Single(booking.PullDomainEvents()));
+
+        booking.SetDeliveryCode(sender, "h:654321", Now);
+        booking.AttemptDelivery(Traveler, "654321", Verify, Now);
+        Assert.IsType<BookingDelivered>(Assert.Single(booking.PullDomainEvents()));
+
+        booking.Dispute(sender, "Colis abîmé à l'arrivée", Now);
+        Assert.Equal(sender, Assert.IsType<BookingDisputed>(Assert.Single(booking.PullDomainEvents())).ActorId);
+        booking.Resolve(DisputeOutcome.Delivered, "Livraison confirmée par les photos", Now);
+        Assert.Equal(DisputeOutcome.Delivered, Assert.IsType<DisputeResolved>(Assert.Single(booking.PullDomainEvents())).Outcome);
+
+        trip.Hide(TripHiddenReason.Suspended, "Compte suspendu", Now);
+        Assert.False(trip.HasDomainEvents());
+        trip.Hide(TripHiddenReason.Admin, "Annonce trompeuse", Now);
+        Assert.IsType<TripHiddenByAdmin>(Assert.Single(trip.PullDomainEvents()));
+        trip.MarkReminderSent(Now);
+        Assert.IsType<DepartureTomorrow>(Assert.Single(trip.PullDomainEvents()));
+    }
+
+    [Fact]
+    public void A_cancellation_says_who_cancelled_and_why()
+    {
+        var trip = Trip.Create(Traveler, Details(), Now);
+        var (a, b, c) = (Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid());
+        var byMember = trip.RequestBooking(a, 1, ParcelCategory.Documents, "Dossier administratif", true, Now);
+        var byDeletion = trip.RequestBooking(b, 1, ParcelCategory.Documents, "Dossier administratif", true, Now);
+        var byTrip = trip.RequestBooking(c, 1, ParcelCategory.Documents, "Dossier administratif", true, Now);
+        foreach (var booking in new[] { byMember, byDeletion, byTrip })
+        {
+            booking.PullDomainEvents();
+        }
+
+        trip.CancelBooking(byMember.Id, a, Now);
+        Assert.Equal(a, Assert.IsType<BookingCancelled>(Assert.Single(byMember.PullDomainEvents())).ActorId);
+        trip.CancelBookingOfDeletedSender(byDeletion.Id, Now);
+        Assert.IsType<BookingCancelledBySenderDeletion>(Assert.Single(byDeletion.PullDomainEvents()));
+        trip.Cancel(Traveler, Now);
+        Assert.IsType<BookingCancelledByTrip>(Assert.Single(byTrip.PullDomainEvents()));
     }
 }

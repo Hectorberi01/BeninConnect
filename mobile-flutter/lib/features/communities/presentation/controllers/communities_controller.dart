@@ -59,6 +59,15 @@ class CommunitiesController extends Notifier<CommunitiesState> {
     }
   }
 
+  /// Nouvelle communauté (créée par le membre) en tête de liste.
+  void addCreated(Community community) =>
+      state = state.copyWith(communities: [community, ...state.communities.where((c) => c.id != community.id)]);
+
+  /// Communauté modifiée ailleurs (couverture…).
+  void replace(Community community) => state = state.copyWith(
+        communities: [for (final c in state.communities) c.id == community.id ? community : c],
+      );
+
   Future<ActionOutcome> changeMembership(Community community, MembershipAction action) async {
     if (state.busyIds.contains(community.id)) return const ActionOutcome.failure('Action en cours.');
     state = state.copyWith(busyIds: {...state.busyIds, community.id});

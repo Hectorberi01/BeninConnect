@@ -2,31 +2,16 @@ using System.Security.Claims;
 using System.Text;
 using BeninConnect.Modules.Administration.Application;
 using BeninConnect.Modules.Administration.Contracts;
-using BeninConnect.Modules.Administration.Domain;
 using BeninConnect.Modules.Administration.Infrastructure;
 using BeninConnect.Modules.Administration.Infrastructure.Persistence;
-using BeninConnect.Modules.Media.Contracts;
 using BeninConnect.Shared.Api;
 using BeninConnect.Shared.Application;
 using BeninConnect.Shared.Infrastructure;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
 
 namespace BeninConnect.Modules.Administration.Api;
-
-public sealed record PasswordRequest(string Password);
-
-public sealed record AdminUpdateRequest(string DisplayName, AdminRole Role, bool IsActive);
-
-public sealed class HttpCurrentAdmin(IHttpContextAccessor accessor) : ICurrentAdmin
-{
-    public Guid Id =>
-        Guid.TryParse(accessor.HttpContext?.User.FindFirstValue("sub"), out var id) && accessor.HttpContext!.User.Identity?.AuthenticationType == AdminPolicies.Scheme
-            ? id
-            : throw new UnauthorizedAccessException("Authentification administrateur requise.");
-}
 
 /// <summary>Console d'administration : comptes admin, rôles, audit, tableau de bord, exports. Schéma JWT séparé des membres.</summary>
 public sealed class AdministrationModule : IModule

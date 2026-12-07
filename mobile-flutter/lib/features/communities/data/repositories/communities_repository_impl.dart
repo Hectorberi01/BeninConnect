@@ -2,6 +2,7 @@ import 'package:beninconnect/features/communities/data/datasources/communities_r
 import 'package:beninconnect/features/communities/domain/entities/community.dart';
 import 'package:beninconnect/features/communities/domain/entities/community_member.dart';
 import 'package:beninconnect/features/communities/domain/entities/membership_status.dart';
+import 'package:beninconnect/features/communities/domain/entities/new_community.dart';
 import 'package:beninconnect/features/communities/domain/repositories/communities_repository.dart';
 
 class CommunitiesRepositoryImpl implements CommunitiesRepository {
@@ -20,6 +21,15 @@ class CommunitiesRepositoryImpl implements CommunitiesRepository {
     final unique = ids.toSet().toList();
     return unique.isEmpty ? const [] : _remote.getBatch(unique);
   }
+
+  @override
+  Future<List<Community>> getMemberCommunities(String userId) => _remote.getMemberCommunities(userId);
+
+  @override
+  Future<Community> createCommunity(NewCommunity community) => _remote.create(community);
+
+  @override
+  Future<Community> changeCover(String communityId, String coverPath) => _remote.changeCover(communityId, coverPath);
 
   @override
   Future<List<String>> getCategories() => _remote.getCategories();

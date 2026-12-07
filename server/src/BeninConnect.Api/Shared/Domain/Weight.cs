@@ -10,7 +10,7 @@ public readonly record struct Weight : IComparable<Weight>
     public static Weight Zero => new(0);
 
     public static Weight Kilos(decimal kg) =>
-        kg < 0 ? throw new DomainException("Le poids ne peut pas être négatif.") : new Weight(decimal.Round(kg, 1));
+        kg < 0 ? throw new DomainException("Le poids ne peut pas être négatif.") : new Weight(decimal.Round(kg, 1, MidpointRounding.AwayFromZero));
 
     public int CompareTo(Weight other) => Kg.CompareTo(other.Kg);
 

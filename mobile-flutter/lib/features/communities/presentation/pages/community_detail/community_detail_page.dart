@@ -4,17 +4,22 @@ import 'package:beninconnect/features/auth/presentation/controllers/session_cont
 import 'package:beninconnect/features/communities/domain/entities/community.dart';
 import 'package:beninconnect/features/communities/domain/entities/membership_status.dart';
 import 'package:beninconnect/features/communities/presentation/controllers/communities_controller.dart';
+import 'package:beninconnect/features/communities/presentation/controllers/community_share.dart';
 import 'package:beninconnect/features/communities/presentation/controllers/membership_action_runner.dart';
 import 'package:beninconnect/features/communities/presentation/pages/community_detail/logic/community_detail_controller.dart';
 import 'package:beninconnect/features/communities/presentation/pages/community_detail/logic/community_detail_state.dart';
 import 'package:beninconnect/features/communities/presentation/pages/community_detail/logic/community_tab.dart';
 import 'package:beninconnect/features/communities/presentation/pages/community_detail/widgets/community_cover_header.dart';
+import 'package:beninconnect/features/communities/presentation/pages/community_detail/widgets/community_events_section.dart';
 import 'package:beninconnect/features/communities/presentation/pages/community_detail/widgets/community_info_section.dart';
 import 'package:beninconnect/features/communities/presentation/pages/community_detail/widgets/community_members_preview.dart';
 import 'package:beninconnect/features/communities/presentation/pages/community_detail/widgets/community_posts_section.dart';
 import 'package:beninconnect/features/communities/presentation/pages/community_detail/widgets/community_restricted_view.dart';
 import 'package:beninconnect/features/communities/presentation/pages/community_detail/widgets/community_tab_bar.dart';
-import 'package:beninconnect/features/feed/domain/entities/post.dart';
+import 'package:beninconnect/features/media/presentation/controllers/capture_source_picker.dart';
+import 'package:beninconnect/features/media/presentation/pages/photo_viewer/logic/photo_viewer_args.dart';
+import 'package:beninconnect/features/moderation/domain/entities/report_target.dart';
+import 'package:beninconnect/features/moderation/presentation/controllers/moderation_flows.dart';
 import 'package:beninconnect/features/users/domain/entities/user.dart';
 import 'package:beninconnect/shared/models/load_status.dart';
 import 'package:beninconnect/shared/widgets/error_state_view.dart';
@@ -86,16 +91,20 @@ class _CommunityContent extends ConsumerWidget {
     if (error != null) AppToast.show(error, kind: ToastKind.error);
   }
 
-  Future<void> _like(Post post) async {
-    final error = await controller.toggleLike(post);
-    if (error != null) AppToast.show(error, kind: ToastKind.error);
-  }
-
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final pendingIds = ref.watch(communitiesControllerProvider.select((s) => s.pendingIds));
     final busy = ref.watch(communitiesControllerProvider.select((s) => s.busyIds.contains(community.id)));
     final status = community.membershipOf(user.id, pendingIds);
+
+    final canManage = community.ownerId == user.id || community.moderatorIds.contains(user.id);
+
+    Future<void> editCover() async {
+      final source = await CaptureSourcePicker.show(context, title: 'Photo de couverture');
+      if (source == null) return;
+      final error = await controller.changeCover(source);
+      if (error != null) AppToast.show(error, kind: ToastKind.error);
+    }
 
     Future<void> onMembershipPressed() async {
       final changed = await MembershipActionRunner.run(context, ref, community, status);
@@ -110,8 +119,16 @@ class _CommunityContent extends ConsumerWidget {
           CommunityCoverHeader(
             coverImage: community.coverImage,
             onBack: () => context.canPop() ? context.pop() : context.go(AppRoutes.communities),
-            onShare: AppToast.comingSoon,
-            onReport: status == MembershipStatus.owner ? null : AppToast.comingSoon,
+            onShare: () => CommunityShare.share(community),
+            onReport: status == MembershipStatus.owner
+                ? null
+                : () => ModerationFlows.report(context, ref, ReportTarget.community, community.id),
+            onCoverTap: () => context.push(
+              AppRoutes.photos,
+              extra: PhotoViewerArgs(paths: [?community.coverImage]),
+            ),
+            onEditCover: canManage ? editCover : null,
+            isUploadingCover: state.isUploadingCover,
           ),
           CommunityInfoSection(
             community: community,
@@ -132,16 +149,21 @@ class _CommunityContent extends ConsumerWidget {
               CommunityTab.posts => CommunityPostsSection(
                   posts: state.posts,
                   authors: state.authors,
-                  currentUserId: user.id,
                   canPublish: status.hasAccess,
-                  onPublish: AppToast.comingSoon,
-                  onLike: _like,
-                  onUnavailableAction: AppToast.comingSoon,
+                  onPublish: () => context.push(AppRoutes.newPost(communityId: community.id)),
                 ),
               CommunityTab.members => CommunityMembersPreview(
                   members: state.members,
-                  onMemberTap: (_) => AppToast.comingSoon(),
+                  onMemberTap: (member) => context.push(AppRoutes.user(member.user.id)),
                   onSeeAll: () => context.push(AppRoutes.communityMembers(community.id)),
+                ),
+              CommunityTab.events => CommunityEventsSection(
+                  events: state.events,
+                  canCreate: status.hasAccess,
+                  onCreate: () async {
+                    await context.push(AppRoutes.newEvent(communityId: community.id));
+                    await controller.load();
+                  },
                 ),
             },
           ],

@@ -3,15 +3,6 @@ using BeninConnect.Shared.Domain;
 
 namespace BeninConnect.Modules.AppVersionManagement.Domain;
 
-public enum UpdateStatus
-{
-    /// <summary>Aucune version de référence pour cette plateforme.</summary>
-    Unknown,
-    UpToDate,
-    UpdateAvailable,
-    UpdateRequired
-}
-
 public static partial class VersionRules
 {
     public const int MaxBuildLength = 32;

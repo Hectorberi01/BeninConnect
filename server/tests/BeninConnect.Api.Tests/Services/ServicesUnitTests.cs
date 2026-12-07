@@ -141,4 +141,46 @@ public sealed class ServicesUnitTests
         Assert.Equal(new byte[] { 0xFF, 0xD9 }, clean[^2..]);
         Assert.Equal(jpeg.Length - 16, clean.Length);
     }
+
+    [Fact]
+    public void A_suspended_provider_edits_nothing_and_an_approved_document_stays()
+    {
+        var provider = Provider(Guid.NewGuid());
+        provider.EnsureNotSuspended();
+        provider.Suspend("Contenu trompeur");
+        Assert.Throws<DomainException>(provider.EnsureNotSuspended);
+
+        var pending = ProviderDocument.Create(provider.Id, DocumentKind.Identity, "a.pdf", "piece.pdf", "application/pdf", 1000, Now);
+        pending.EnsureDeletable();
+        var approved = ProviderDocument.Create(provider.Id, DocumentKind.Identity, "b.pdf", "piece.pdf", "application/pdf", 1000, Now);
+        approved.Approve(Now);
+        Assert.Throws<DomainException>(approved.EnsureDeletable);
+    }
+
+    /// <summary>Chaque étape de la demande lève son fait ; les notifications en découlent (ServicesNotifications).</summary>
+    [Fact]
+    public void Requests_reviews_and_providers_raise_their_events()
+    {
+        var (request, provider, client) = NewRequest();
+        Assert.Equal("Tresses africaines", Assert.IsType<ServiceRequested>(Assert.Single(request.PullDomainEvents())).OfferingTitle);
+
+        request.Accept(provider.UserId, Now);
+        Assert.IsType<ServiceRequestAccepted>(Assert.Single(request.PullDomainEvents()));
+        request.Complete(client, Now);
+        Assert.IsType<ServiceRequestCompleted>(Assert.Single(request.PullDomainEvents()));
+        request.MarkReminded(Now);
+        Assert.IsType<ReviewReminderDue>(Assert.Single(request.PullDomainEvents()));
+
+        var review = Review.Create(request, client, 5, "Parfait", Now);
+        Assert.Equal(provider.UserId, Assert.IsType<ReviewPosted>(Assert.Single(review.PullDomainEvents())).ProviderUserId);
+
+        provider.PullDomainEvents(); // validé à la création du jeu de test
+        provider.Suspend("Contenu trompeur");
+        Assert.IsType<ProviderSuspended>(Assert.Single(provider.PullDomainEvents()));
+
+        var (declined, other, _) = NewRequest();
+        declined.PullDomainEvents();
+        declined.Decline(other.UserId, "Pas disponible", Now);
+        Assert.IsType<ServiceRequestDeclined>(Assert.Single(declined.PullDomainEvents()));
+    }
 }

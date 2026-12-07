@@ -4,7 +4,7 @@ import 'package:beninconnect/core/theme/theme_context.dart';
 import 'package:beninconnect/features/communities/presentation/pages/community_detail/logic/community_tab.dart';
 import 'package:flutter/material.dart';
 
-/// Sélecteur Publications / Membres.
+/// Sélecteur Publications / Membres / Événements.
 class CommunityTabBar extends StatelessWidget {
   const CommunityTabBar({
     super.key,
@@ -23,6 +23,7 @@ class CommunityTabBar extends StatelessWidget {
     final labels = {
       CommunityTab.posts: 'Publications',
       CommunityTab.members: 'Membres ($memberCount)',
+      CommunityTab.events: 'Événements',
     };
     return Container(
       margin: const EdgeInsets.symmetric(horizontal: 16),

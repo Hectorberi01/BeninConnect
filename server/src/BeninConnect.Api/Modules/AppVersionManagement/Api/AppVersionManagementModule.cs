@@ -10,10 +10,6 @@ using BeninConnect.Shared.Infrastructure;
 
 namespace BeninConnect.Modules.AppVersionManagement.Api;
 
-public sealed record ReleaseBody(string? LatestVersion, string? MinimumSupportedVersion, string StoreUrl);
-
-public sealed record ApproveCampaignBody(bool SendPush, bool SendEmail);
-
 /// <summary>Versions de l'application : version installée par chaque téléphone, mises à jour conseillées ou obligatoires, relances validées par l'équipe.</summary>
 public sealed class AppVersionManagementModule : IModule
 {

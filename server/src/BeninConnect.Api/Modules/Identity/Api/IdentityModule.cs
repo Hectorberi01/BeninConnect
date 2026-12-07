@@ -13,8 +13,6 @@ using Microsoft.IdentityModel.Tokens;
 
 namespace BeninConnect.Modules.Identity.Api;
 
-public sealed record EmailRequest(string Email);
-
 /// <summary>Membres : inscription, connexion, profil, jeton membre (schéma d'authentification par défaut).</summary>
 public sealed class IdentityModule : IModule
 {

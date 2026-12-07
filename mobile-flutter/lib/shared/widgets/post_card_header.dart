@@ -2,8 +2,8 @@ import 'package:beninconnect/core/theme/app_text_styles.dart';
 import 'package:beninconnect/core/theme/theme_context.dart';
 import 'package:beninconnect/core/utils/color_parser.dart';
 import 'package:beninconnect/core/utils/date_formatter.dart';
-import 'package:beninconnect/features/feed/domain/entities/post.dart';
-import 'package:beninconnect/features/feed/domain/entities/post_visibility.dart';
+import 'package:beninconnect/features/posts/domain/entities/post.dart';
+import 'package:beninconnect/features/posts/domain/entities/post_visibility.dart';
 import 'package:beninconnect/features/users/domain/entities/user.dart';
 import 'package:beninconnect/shared/widgets/app_avatar.dart';
 import 'package:beninconnect/shared/widgets/muted_text.dart';
@@ -17,6 +17,7 @@ class PostCardHeader extends StatelessWidget {
     required this.post,
     required this.author,
     required this.onMenuTap,
+    required this.onAuthorTap,
     this.communityName,
     this.onCommunityTap,
   });
@@ -24,6 +25,7 @@ class PostCardHeader extends StatelessWidget {
   final Post post;
   final User? author;
   final VoidCallback onMenuTap;
+  final VoidCallback onAuthorTap;
   final String? communityName;
   final VoidCallback? onCommunityTap;
 
@@ -40,6 +42,7 @@ class PostCardHeader extends StatelessWidget {
             initials: author?.initials ?? '…',
             color: author == null ? colors.border : ColorParser.fromHex(author.avatarColor),
             imagePath: author?.avatarImage,
+            onTap: author == null ? null : onAuthorTap,
           ),
           const SizedBox(width: 12),
           Expanded(
@@ -49,11 +52,14 @@ class PostCardHeader extends StatelessWidget {
                 Row(
                   children: [
                     Flexible(
-                      child: Text(
-                        author?.displayName ?? 'Membre',
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: AppTextStyles.label.copyWith(fontSize: 15, color: colors.text),
+                      child: GestureDetector(
+                        onTap: author == null ? null : onAuthorTap,
+                        child: Text(
+                          author?.displayName ?? 'Membre',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: AppTextStyles.label.copyWith(fontSize: 15, color: colors.text),
+                        ),
                       ),
                     ),
                     if (author?.isOfficial ?? false) ...[

@@ -7,7 +7,7 @@ using BeninConnect.Modules.Jobs.Domain;
 namespace BeninConnect.Modules.Jobs.Infrastructure.Sources;
 
 /// <summary>Adzuna (France). Palier gratuit limité : 2 pages de 50 offres par recherche.</summary>
-public sealed class AdzunaSource(IHttpClientFactory factory, SourceHttp http) : IJobOfferSource
+public sealed class AdzunaSource(IHttpClientFactory factory, SourceHttp http, TimeProvider clock) : IJobOfferSource
 {
     public const string ClientName = "jobs-adzuna";
     public const string ApiUrl = "https://api.adzuna.com/v1/api/jobs/fr/search";
@@ -46,7 +46,7 @@ public sealed class AdzunaSource(IHttpClientFactory factory, SourceHttp http) : 
             foreach (var item in doc.RootElement.Items("results"))
             {
                 count++;
-                if (Map(item) is { } offer)
+                if (Map(item, clock.GetUtcNow()) is { } offer)
                 {
                     yield return offer;
                 }
@@ -62,7 +62,7 @@ public sealed class AdzunaSource(IHttpClientFactory factory, SourceHttp http) : 
     /// <summary>Pas d'appel unitaire dans le palier gratuit : expiration par ancienneté.</summary>
     public Task<bool?> StillExistsAsync(JobSourceContext context, string externalId, CancellationToken ct) => Task.FromResult<bool?>(null);
 
-    public static ImportedOfferData? Map(JsonElement o)
+    public static ImportedOfferData? Map(JsonElement o, DateTimeOffset now)
     {
         var id = o.Str("id");
         var title = o.Str("title");
@@ -101,7 +101,7 @@ public sealed class AdzunaSource(IHttpClientFactory factory, SourceHttp http) : 
             o.Str("category", "label"),
             url,
             "Adzuna",
-            o.Date("created") ?? DateTimeOffset.UtcNow,
+            o.Date("created") ?? now,
             null);
     }
 }

@@ -1,6 +1,5 @@
 import 'package:beninconnect/core/theme/app_colors.dart';
 import 'package:beninconnect/core/theme/app_radius.dart';
-import 'package:beninconnect/core/theme/app_shadows.dart';
 import 'package:beninconnect/core/theme/app_text_styles.dart';
 import 'package:beninconnect/core/theme/theme_context.dart';
 import 'package:beninconnect/shared/widgets/pressable_scale.dart';
@@ -56,11 +55,6 @@ class AppButton extends StatelessWidget {
                 : null,
             color: isPrimary ? null : _background(colors),
             border: _border(colors),
-            boxShadow: isPrimary
-                ? AppShadows.glow(colors.primaryGlow, 12)
-                : kind == AppButtonKind.ghost
-                    ? null
-                    : AppShadows.depth(colors),
           ),
           child: ClipRRect(
             borderRadius: radius,

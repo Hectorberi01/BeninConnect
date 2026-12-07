@@ -1,8 +1,8 @@
-import 'package:beninconnect/features/feed/domain/entities/post.dart';
+import 'package:beninconnect/features/posts/domain/entities/post.dart';
 import 'package:beninconnect/features/users/domain/entities/user.dart';
 import 'package:beninconnect/shared/widgets/app_button.dart';
 import 'package:beninconnect/shared/widgets/empty_state_view.dart';
-import 'package:beninconnect/shared/widgets/post_card.dart';
+import 'package:beninconnect/shared/widgets/interactive_post_card.dart';
 import 'package:flutter/material.dart';
 
 /// Publications de la communauté, avec bouton « Publier » pour les membres.
@@ -11,20 +11,14 @@ class CommunityPostsSection extends StatelessWidget {
     super.key,
     required this.posts,
     required this.authors,
-    required this.currentUserId,
     required this.canPublish,
     required this.onPublish,
-    required this.onLike,
-    required this.onUnavailableAction,
   });
 
   final List<Post> posts;
   final Map<String, User> authors;
-  final String currentUserId;
   final bool canPublish;
   final VoidCallback onPublish;
-  final ValueChanged<Post> onLike;
-  final VoidCallback onUnavailableAction;
 
   @override
   Widget build(BuildContext context) {
@@ -49,14 +43,7 @@ class CommunityPostsSection extends StatelessWidget {
           )
         else
           for (final post in posts)
-            PostCard(
-              key: ValueKey(post.id),
-              post: post,
-              author: authors[post.authorId],
-              currentUserId: currentUserId,
-              onLike: () => onLike(post),
-              onUnavailableAction: onUnavailableAction,
-            ),
+            InteractivePostCard(key: ValueKey(post.id), post: post, author: authors[post.authorId]),
       ],
     );
   }

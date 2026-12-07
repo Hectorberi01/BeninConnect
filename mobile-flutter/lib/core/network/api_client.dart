@@ -17,6 +17,22 @@ class ApiClient {
   Future<dynamic> put(String path, {Object? body}) =>
       _send(() => _dio.put<dynamic>(path, data: body));
 
+  /// Envoi multipart ; onProgress reçoit 0 à 1.
+  Future<dynamic> upload(
+    String path,
+    FormData form, {
+    required Duration timeout,
+    void Function(double ratio)? onProgress,
+  }) =>
+      _send(
+        () => _dio.post<dynamic>(
+          path,
+          data: form,
+          options: Options(sendTimeout: timeout, receiveTimeout: timeout),
+          onSendProgress: onProgress == null ? null : (sent, total) => total > 0 ? onProgress(sent / total) : null,
+        ),
+      );
+
   Future<dynamic> delete(String path) =>
       _send(() => _dio.delete<dynamic>(path));
 

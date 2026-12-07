@@ -1,5 +1,6 @@
 import 'package:beninconnect/features/auth/domain/entities/auth_session.dart';
 import 'package:beninconnect/features/auth/domain/entities/registration.dart';
+import 'package:beninconnect/features/users/domain/entities/user.dart';
 
 abstract interface class AuthRepository {
   Future<AuthSession> login({required String email, required String password});
@@ -25,4 +26,7 @@ abstract interface class AuthRepository {
   Future<void> saveSession(AuthSession session, {required bool remember});
 
   Future<void> clearSession();
+
+  /// Profil modifié : remplace le profil mémorisé (si la session l'est).
+  Future<void> updateCachedUser(User user);
 }

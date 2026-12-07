@@ -8,6 +8,12 @@ class UsersRepositoryImpl implements UsersRepository {
   final UsersRemoteDataSource _remote;
 
   @override
+  Future<User> getUser(String id) => _remote.getUser(id);
+
+  @override
+  Future<List<User>> searchUsers(String query) => _remote.search(query);
+
+  @override
   Future<List<User>> getUsersByIds(Iterable<String> ids) async {
     final unique = ids.toSet().toList();
     if (unique.isEmpty) return const [];

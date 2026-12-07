@@ -65,7 +65,7 @@ class _CommunitiesPageState extends ConsumerState<CommunitiesPage> {
                 IconButton(
                   tooltip: 'Créer une communauté',
                   icon: Icon(Icons.add_circle_outline, color: context.colors.primary),
-                  onPressed: AppToast.comingSoon,
+                  onPressed: () => context.push(AppRoutes.newCommunityPath),
                 ),
               ],
             ),

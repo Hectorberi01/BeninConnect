@@ -2,13 +2,6 @@ using System.Text.RegularExpressions;
 
 namespace BeninConnect.Modules.Media.Domain;
 
-public enum AttachmentType
-{
-    Image,
-    Audio,
-    File
-}
-
 /// <summary>Pièce jointe d'une discussion (photo, PDF, message vocal) : format reconnu sur le contenu, 20 Mo au plus.</summary>
 public static partial class AttachmentFile
 {

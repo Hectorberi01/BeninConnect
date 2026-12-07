@@ -1,3 +1,5 @@
+import 'package:beninconnect/features/preferences/domain/entities/notification_preferences.dart';
+
 /// Choix du thème par l'utilisateur.
 enum ThemePreference { light, dark, system }
 
@@ -7,27 +9,26 @@ class AppPreferences {
     this.theme = ThemePreference.light,
     this.onboardingCompleted = false,
     this.rememberMe = true,
-    this.homeIntroSeen = false,
+    this.notifications = const NotificationPreferences(),
   });
 
   final ThemePreference theme;
   final bool onboardingCompleted;
   final bool rememberMe;
 
-  /// Bannière d'accueil réduite après la première visite.
-  final bool homeIntroSeen;
+  final NotificationPreferences notifications;
 
   AppPreferences copyWith({
     ThemePreference? theme,
     bool? onboardingCompleted,
     bool? rememberMe,
-    bool? homeIntroSeen,
+    NotificationPreferences? notifications,
   }) {
     return AppPreferences(
       theme: theme ?? this.theme,
       onboardingCompleted: onboardingCompleted ?? this.onboardingCompleted,
       rememberMe: rememberMe ?? this.rememberMe,
-      homeIntroSeen: homeIntroSeen ?? this.homeIntroSeen,
+      notifications: notifications ?? this.notifications,
     );
   }
 }

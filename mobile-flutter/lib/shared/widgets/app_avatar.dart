@@ -1,5 +1,3 @@
-import 'package:beninconnect/core/theme/app_shadows.dart';
-import 'package:beninconnect/core/theme/theme_context.dart';
 import 'package:beninconnect/shared/widgets/app_image.dart';
 import 'package:flutter/material.dart';
 
@@ -30,7 +28,6 @@ class AppAvatar extends StatelessWidget {
       decoration: BoxDecoration(
         shape: BoxShape.circle,
         color: color,
-        boxShadow: AppShadows.depth(context.colors),
       ),
       clipBehavior: Clip.antiAlias,
       child: Stack(

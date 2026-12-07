@@ -1,5 +1,4 @@
 import 'package:beninconnect/core/theme/app_radius.dart';
-import 'package:beninconnect/core/theme/app_shadows.dart';
 import 'package:beninconnect/core/theme/app_text_styles.dart';
 import 'package:beninconnect/core/theme/theme_context.dart';
 import 'package:flutter/material.dart';
@@ -26,7 +25,6 @@ class SearchField extends StatelessWidget {
         color: colors.glassStrong,
         borderRadius: BorderRadius.circular(AppRadius.control),
         border: Border.all(color: colors.glassBorder),
-        boxShadow: AppShadows.depth(colors),
       ),
       child: Row(
         children: [

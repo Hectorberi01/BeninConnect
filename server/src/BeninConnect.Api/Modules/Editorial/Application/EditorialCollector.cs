@@ -4,8 +4,6 @@ using Microsoft.Extensions.Logging;
 
 namespace BeninConnect.Modules.Editorial.Application;
 
-public sealed record PipelineReport(int Collected, int Drafted, int Skipped, int Published, int Failed);
-
 /// <summary>Étape 1 de la chaîne éditoriale : collecte RSS des sources actives en candidats. Ne publie rien.</summary>
 public sealed class EditorialCollector(IEditorialDb db, IFeedReader feeds, EditorialSettings settings, TimeProvider clock, ILogger<EditorialCollector> log)
 {

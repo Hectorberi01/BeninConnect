@@ -6,7 +6,7 @@ using BeninConnect.Modules.Jobs.Domain;
 namespace BeninConnect.Modules.Jobs.Infrastructure.Sources;
 
 /// <summary>Remotive (télétravail). Activation bloquée tant que les offres ne sont pas consultables sans compte (CGU Remotive).</summary>
-public sealed class RemotiveSource(IHttpClientFactory factory, SourceHttp http) : IJobOfferSource
+public sealed class RemotiveSource(IHttpClientFactory factory, SourceHttp http, TimeProvider clock) : IJobOfferSource
 {
     public const string ClientName = "jobs-remotive";
     public const string ApiUrl = "https://remotive.com/api/remote-jobs";
@@ -25,10 +25,11 @@ public sealed class RemotiveSource(IHttpClientFactory factory, SourceHttp http) 
 
         using var response = await http.SendAsync(client, () => new HttpRequestMessage(HttpMethod.Get, url), ct);
         using var doc = await SourceHttp.ReadJsonAsync(response, "Remotive", ct);
-        var since = DateTimeOffset.UtcNow.AddDays(-sinceDays);
+        var now = clock.GetUtcNow();
+        var since = now.AddDays(-sinceDays);
         foreach (var item in doc.RootElement.Items("jobs"))
         {
-            if (Map(item) is { } offer && offer.PublishedAt >= since)
+            if (Map(item, now) is { } offer && offer.PublishedAt >= since)
             {
                 yield return offer;
             }
@@ -37,7 +38,7 @@ public sealed class RemotiveSource(IHttpClientFactory factory, SourceHttp http) 
 
     public Task<bool?> StillExistsAsync(JobSourceContext context, string externalId, CancellationToken ct) => Task.FromResult<bool?>(null);
 
-    public static ImportedOfferData? Map(JsonElement o)
+    public static ImportedOfferData? Map(JsonElement o, DateTimeOffset now)
     {
         var id = o.Str("id");
         var title = o.Str("title");
@@ -53,6 +54,6 @@ public sealed class RemotiveSource(IHttpClientFactory factory, SourceHttp http) 
             string.Empty, o.Str("candidate_required_location") ?? "Télétravail", null, null, null, null,
             type switch { "contract" or "freelance" => ContractType.Freelance, "internship" => ContractType.Stage, _ => ContractType.Autre },
             type, true, type switch { "full_time" => "Temps plein", "part_time" => "Temps partiel", _ => null }, o.Str("salary"),
-            o.Str("category"), url, "Remotive", o.Date("publication_date") ?? DateTimeOffset.UtcNow, null);
+            o.Str("category"), url, "Remotive", o.Date("publication_date") ?? now, null);
     }
 }

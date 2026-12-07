@@ -14,11 +14,6 @@ using BeninConnect.Shared.Infrastructure;
 
 namespace BeninConnect.Modules.Messaging.Api;
 
-public sealed record StartConversationRequest(Guid OtherUserId);
-
-/// <summary>PostId : partager une publication (Content facultatif).</summary>
-public sealed record SendMessageRequest(string? Content, Guid? PostId = null, Guid? ReplyToId = null);
-
 public sealed class MessagingModule : IModule
 {
     public string Name => "Messaging";
@@ -140,5 +135,3 @@ public sealed class MessagingModule : IModule
         }
     }
 }
-
-public sealed record StartSupportRequest(Guid UserId, string Content);

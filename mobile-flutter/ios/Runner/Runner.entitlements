@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<!-- Notifications push (Xcode passe en production à l'archivage). -->
+	<key>aps-environment</key>
+	<string>development</string>
+	<!-- Liens universels : apple-app-site-association servi par l'API sur monbenin.com. -->
+	<key>com.apple.developer.associated-domains</key>
+	<array>
+		<string>applinks:monbenin.com</string>
+	</array>
+</dict>
+</plist>

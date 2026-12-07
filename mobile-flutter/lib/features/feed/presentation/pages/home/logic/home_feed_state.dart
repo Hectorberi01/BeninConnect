@@ -1,5 +1,5 @@
 import 'package:beninconnect/features/communities/domain/entities/community.dart';
-import 'package:beninconnect/features/feed/domain/entities/post.dart';
+import 'package:beninconnect/features/posts/domain/entities/post.dart';
 import 'package:beninconnect/features/users/domain/entities/user.dart';
 
 enum FeedStatus { loading, ready, failure }

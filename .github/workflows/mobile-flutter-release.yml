@@ -1,0 +1,97 @@
+# Build de publication de l'app Flutter (remplace l'app Expo, même identifiant com.hbatech.beninconnect.rn).
+# Manuel : Actions > Mobile Flutter release > Run workflow.
+# Le numéro de build doit dépasser le dernier envoyé (Play Console / App Store Connect, builds Expo compris).
+# Secrets Android : ANDROID_KEYSTORE_BASE64, ANDROID_KEYSTORE_PASSWORD, ANDROID_KEY_ALIAS, ANDROID_KEY_PASSWORD,
+#   GOOGLE_PLAY_SERVICE_ACCOUNT (JSON, envoi sur la piste interne si demandé).
+# Secret commun : FIREBASE_CONFIG_JSON (contenu de config/firebase.json ; push désactivées s'il est absent).
+name: Mobile Flutter release
+
+on:
+  workflow_dispatch:
+    inputs:
+      build_number:
+        description: "Numéro de build (versionCode Android / CFBundleVersion iOS)"
+        required: true
+      upload_play:
+        description: "Envoyer l'AAB sur la piste interne du Play Store"
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+jobs:
+  android:
+    name: Android (AAB)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: mobile-flutter
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+      - run: flutter pub get
+      - run: flutter test
+      - name: Clé d'envoi
+        env:
+          KEYSTORE: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          STORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          echo "$KEYSTORE" | base64 -d > android/app/upload.jks
+          cat > android/key.properties <<PROPS
+          storeFile=upload.jks
+          storePassword=$STORE_PASSWORD
+          keyAlias=$KEY_ALIAS
+          keyPassword=$KEY_PASSWORD
+          PROPS
+      - name: Configuration Firebase
+        env:
+          FIREBASE_CONFIG_JSON: ${{ secrets.FIREBASE_CONFIG_JSON }}
+        run: |
+          if [ -n "$FIREBASE_CONFIG_JSON" ]; then echo "$FIREBASE_CONFIG_JSON" > config/firebase.json; else echo '{}' > config/firebase.json; fi
+      - run: >-
+          flutter build appbundle --release
+          --build-number=${{ inputs.build_number }}
+          --dart-define-from-file=config/firebase.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: android-aab
+          path: mobile-flutter/build/app/outputs/bundle/release/app-release.aab
+      - name: Piste interne Play Store
+        if: inputs.upload_play
+        uses: r0adkll/upload-google-play@v1
+        with:
+          serviceAccountJsonPlainText: ${{ secrets.GOOGLE_PLAY_SERVICE_ACCOUNT }}
+          packageName: com.hbatech.beninconnect.rn
+          releaseFiles: mobile-flutter/build/app/outputs/bundle/release/app-release.aab
+          track: internal
+          status: draft
+
+  ios:
+    name: iOS (compilation sans signature)
+    runs-on: macos-latest
+    defaults:
+      run:
+        working-directory: mobile-flutter
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+      - run: flutter pub get
+      - run: echo '{}' > config/firebase.json
+      # Vérifie que l'app compile ; l'archive signée se fait dans Xcode (docs/PUBLICATION.md).
+      - run: >-
+          flutter build ios --release --no-codesign
+          --build-number=${{ inputs.build_number }}
+          --dart-define-from-file=config/firebase.json

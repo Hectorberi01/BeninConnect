@@ -27,6 +27,14 @@ public abstract class ModuleDbContext(DbContextOptions options, string schema) :
 
     public void ClearTracking() => ChangeTracker.Clear();
 
+    public Task InTransactionAsync(Func<Task> work, CancellationToken ct) =>
+        Database.CreateExecutionStrategy().ExecuteAsync(async () =>
+        {
+            await using var transaction = await Database.BeginTransactionAsync(ct);
+            await work();
+            await transaction.CommitAsync(ct);
+        });
+
     protected override void ConfigureConventions(ModelConfigurationBuilder builder)
     {
         // Enums en texte : lisibles en base et stables si l'ordre change.

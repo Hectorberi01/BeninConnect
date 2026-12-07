@@ -1,4 +1,5 @@
 import 'package:beninconnect/core/network/network_providers.dart';
+import 'package:beninconnect/core/session/sign_out_hooks.dart';
 import 'package:beninconnect/features/auth/di/auth_providers.dart';
 import 'package:beninconnect/features/auth/domain/entities/auth_session.dart';
 import 'package:beninconnect/features/auth/presentation/controllers/session_state.dart';
@@ -34,10 +35,18 @@ class SessionController extends Notifier<SessionState> {
     state = session == null ? const SessionSignedOut() : SessionSignedIn(session.user);
   }
 
+  /// Profil modifié : mis à jour partout où il est affiché.
+  Future<void> replaceUser(User user) async {
+    if (state is! SessionSignedIn) return;
+    state = SessionSignedIn(user);
+    await ref.read(updateCachedUserProvider)(user);
+  }
+
   void markSignedOut() => state = const SessionSignedOut();
 
   Future<void> signOut() async {
     if (state is SessionSignedOut) return;
+    await ref.read(signOutHooksProvider).runAll();
     await ref.read(clearSessionProvider)();
     state = const SessionSignedOut();
   }

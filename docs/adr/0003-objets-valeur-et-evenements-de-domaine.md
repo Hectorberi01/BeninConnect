@@ -25,8 +25,15 @@ l'erreur la plus coûteuse. Les événements d'intégration sont publiés à la 
    publie un événement d'intégration l'écrit donc dans la même transaction (ADR 0002). Un handler en échec fait
    échouer l'enregistrement.
 4. **Migration progressive.** Pilote : `User.VerifyEmail` lève `EmailVerified`, traduit en `MemberVerified` par
-   `PublishMemberVerified` ; le handler HTTP ne publie plus rien. Les autres agrégats suivront quand on les touche
-   (prochains candidats : `Trip`/`Booking` pour les notifications de réservation, `Post` pour `ImagesReleased`).
+   `PublishMemberVerified` ; le handler HTTP ne publie plus rien. Étendu le 03/12 (DDD étape 4) à `Booking`, `Trip`, `TripReview`
+   (Voyages), `ServiceRequest`, `Review`, `ProviderProfile` (Services), `Post`, `Comment` (Feed) : un handler par fait
+   (`VoyagesNotifications`, `ServicesNotifications`, `FeedDomainEvents`).
+   - Un fait porte l'entité concernée (traitement dans le même processus, jamais sérialisé) ; le handler lit son état au moment
+     de l'enregistrement (ex. `ServiceRequested` voit la conversation rattachée juste avant).
+   - Une entité enfant (`Booking`, `Comment`) lève elle-même ses faits ; ses changements d'état passent par la racine quand ils
+     touchent l'agrégat (`Trip.CancelBooking`, `Trip.CancelBookingOfDeletedSender`).
+   - Les notifications qui croisent plusieurs agrégats (alertes de trajet, décision sur un justificatif) restent dans Application.
+   - Le jeu de démonstration retire les faits de ses contenus générés (`PullDomainEvents`) : aucune notification au chargement.
 5. **Repositories : pas maintenant.** Les ports `IXxxDb` n'exposent plus que des racines (ADR 0001, T3) et les classes
    `*Support` centralisent déjà le chargement (`BookingSupport.LoadAsync`). Un repository sera créé avec le wallet,
    où le verrouillage et les invariants l'imposent.

@@ -56,12 +56,19 @@ membres absents d'Identity mais encore présents dans un module (`IMemberReferen
   Commit : l'événement est enregistré avec l'agrégat. Annulation : il repart en attente.
 - **Fin du lot** : succès → les événements restants (publiés après le dernier enregistrement ou sans enregistrement)
   sont écrits par l'outbox, puis tout est distribué. Échec → les événements non enregistrés sont abandonnés ;
-  ceux déjà enregistrés sont distribués par `outbox.dispatch` (après 1 minute).
+  ceux déjà enregistrés sont distribués aussitôt, dans un scope neuf (`AbandonAsync`), `outbox.dispatch` reprenant les échecs.
 - **Pas de lot** (appel direct hors requête) : écrit et distribué aussitôt, comme à l'étape 1.
 - **Module sur une autre base** (`ConnectionStrings:<module>`) : pas de transaction commune, l'événement est écrit à la fin du lot.
-- **Règle d'écriture** : publier AVANT `SaveChangesAsync`. 23 appels ont été déplacés (suppression de compte,
-  médias libérés, communautés supprimées, notifications de Services et Voyages…). Les appels encore placés après
-  l'enregistrement restent corrects mais non atomiques (même garantie qu'à l'étape 1) ; à déplacer au fil des évolutions.
+- **Règle d'écriture** : publier AVANT le dernier enregistrement (`SaveChangesAsync`, `xxxStore.SaveAsync`). Depuis le 03/12,
+  plus aucun appel après (DDD étape 3) ; deux garde-fous :
+  - `ArchitectureTests.Events_are_published_before_the_last_save` sur les sources (appels directs) ;
+  - `Outbox:StrictOrdering` (développement et tests) : un lot qui a enregistré puis reçoit un événement non suivi d'un autre
+    enregistrement lève une exception à sa fin ; en production, avertissement dans le journal. Couvre les appels indirects
+    (classes d'aide, rappels, contrats d'autres modules).
+- **Écritures directes groupées** (`ExecuteDelete`…) : `IModuleDb.InTransactionAsync` ; les événements publiés avant l'appel
+  partent dans sa transaction. Rien à publier dans le travail lui-même (rejoué après une coupure).
+- **Compensation d'une requête en échec** (fichier enregistré puis message refusé) : `IEventBus.PublishNowAsync`, écrit et
+  distribué aussitôt hors du lot, qui sera abandonné.
 
 ## Conséquences
 
@@ -72,5 +79,6 @@ membres absents d'Identity mais encore présents dans un module (`IMemberReferen
 ## Vérification
 
 - `OutboxTests` : un abonné qui échoue une fois est rejoué par `outbox.dispatch`, l'abonné déjà passé ne l'est pas ;
-  délais croissants entre les essais.
+  délais croissants entre les essais ; publication après le dernier enregistrement refusée ; compensation distribuée malgré
+  l'échec ; événement écrit avec `InTransactionAsync`.
 - `ArchitectureTests.Modules_erasing_member_data_declare_their_member_references` (déjà en place).

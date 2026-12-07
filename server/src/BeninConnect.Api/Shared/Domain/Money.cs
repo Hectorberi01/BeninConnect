@@ -20,7 +20,7 @@ public readonly record struct Money : IComparable<Money>
             throw new DomainException("Le montant ne peut pas être négatif.");
         }
 
-        return new Money(decimal.Round(amount, 2), NormalizeCurrency(currency));
+        return new Money(decimal.Round(amount, 2, MidpointRounding.AwayFromZero), NormalizeCurrency(currency));
     }
 
     public static Money Zero(string currency) => Of(0, currency);

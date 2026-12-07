@@ -2,12 +2,12 @@ import 'package:beninconnect/app/router/app_routes.dart';
 import 'package:beninconnect/features/auth/domain/entities/registration.dart';
 import 'package:beninconnect/features/auth/presentation/pages/register/logic/register_controller.dart';
 import 'package:beninconnect/features/auth/presentation/pages/register/logic/register_field.dart';
-import 'package:beninconnect/features/auth/presentation/pages/register/widgets/register_location_fields.dart';
 import 'package:beninconnect/features/auth/presentation/pages/register/widgets/register_name_fields.dart';
 import 'package:beninconnect/features/auth/presentation/pages/register/widgets/register_terms_section.dart';
 import 'package:beninconnect/shared/widgets/app_button.dart';
 import 'package:beninconnect/shared/widgets/app_password_field.dart';
 import 'package:beninconnect/shared/widgets/app_text_field.dart';
+import 'package:beninconnect/shared/widgets/country_city_fields.dart';
 import 'package:beninconnect/shared/widgets/form_error_banner.dart';
 import 'package:beninconnect/shared/widgets/form_scroll_view.dart';
 import 'package:beninconnect/shared/widgets/muted_text.dart';
@@ -87,7 +87,8 @@ class _RegisterPageState extends ConsumerState<RegisterPage> {
                 autocorrect: false,
                 autofillHints: const [AutofillHints.email],
               ),
-              RegisterLocationFields(
+              CountryCityFields(
+                countryLabel: 'Pays de résidence',
                 countryController: _country,
                 cityController: _city,
                 countryError: state.errorOf(RegisterField.country),

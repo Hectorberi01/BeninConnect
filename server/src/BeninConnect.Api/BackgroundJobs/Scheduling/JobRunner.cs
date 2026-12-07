@@ -5,22 +5,6 @@ using BeninConnect.Shared.Domain;
 
 namespace BeninConnect.BackgroundJobs.Scheduling;
 
-public enum JobRunStatus
-{
-    Succeeded,
-    Failed
-}
-
-/// <summary>Trigger : « Planifiée » ou « Manuelle : nom de l'administrateur ».</summary>
-public sealed record JobRunDto(DateTimeOffset StartedAt, DateTimeOffset FinishedAt, long DurationMs, JobRunStatus Status, string Summary, string Trigger);
-
-public sealed record BackgroundJobDto(
-    string Key, string Name, string Module, string Description, string Schedule,
-    bool Enabled, bool Scheduled, bool Running, DateTimeOffset? RunningSince, DateTimeOffset? NextRunAt,
-    JobRunDto? LastRun, IReadOnlyList<JobRunDto> History);
-
-public sealed record BackgroundJobsOverviewDto(bool SchedulerEnabled, IReadOnlyList<BackgroundJobDto> Jobs);
-
 /// <summary>
 /// Exécute les tâches (une seule exécution à la fois par tâche) et garde leur état en mémoire :
 /// prochaine exécution, en cours, 10 dernières exécutions. L'historique repart à zéro au redémarrage de l'API.
@@ -130,7 +114,7 @@ public sealed class JobRunner(
                 }
                 catch when (owner)
                 {
-                    batch!.Abandon();
+                    await batch!.AbandonAsync(CancellationToken.None);
                     throw;
                 }
                 status = JobRunStatus.Succeeded;

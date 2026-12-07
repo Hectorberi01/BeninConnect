@@ -1,6 +1,6 @@
 namespace BeninConnect.Modules.Notifications.Domain;
 
-/// <summary>Téléphone d'un membre qui reçoit les notifications push (jeton Expo).</summary>
+/// <summary>Téléphone d'un membre qui reçoit les notifications push (jeton Expo ou jeton FCM de l'app Flutter).</summary>
 public sealed class PushDevice
 {
     public const int MaxTokenLength = 200;
@@ -23,9 +23,16 @@ public sealed class PushDevice
     public DateTimeOffset LastSeenAt { get; private set; }
 
     public static bool IsValidToken(string? token) =>
-        token is { Length: > 0 and <= MaxTokenLength }
-        && (token.StartsWith("ExponentPushToken[", StringComparison.Ordinal) || token.StartsWith("ExpoPushToken[", StringComparison.Ordinal))
+        token is { Length: > 0 and <= MaxTokenLength } && (IsExpoToken(token) || IsFcmToken(token));
+
+    /// <summary>Jeton de l'app Expo : envoyé par le service push d'Expo.</summary>
+    public static bool IsExpoToken(string token) =>
+        (token.StartsWith("ExponentPushToken[", StringComparison.Ordinal) || token.StartsWith("ExpoPushToken[", StringComparison.Ordinal))
         && token.EndsWith(']');
+
+    /// <summary>Jeton Firebase de l'app Flutter : lettres, chiffres, « : », « - », « _ ».</summary>
+    public static bool IsFcmToken(string token) =>
+        token.Length >= 32 && token.All(c => char.IsAsciiLetterOrDigit(c) || c is ':' or '-' or '_');
 
     public static PushDevice Register(Guid id, Guid userId, string token, string platform, IEnumerable<NotificationCategory> muted, DateTimeOffset now)
     {

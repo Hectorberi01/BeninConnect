@@ -50,6 +50,11 @@ public sealed class OutboxInterceptor : ISaveChangesInterceptor, IDbTransactionI
     public async ValueTask<int> SavedChangesAsync(SaveChangesCompletedEventData eventData, int result, CancellationToken ct = default)
     {
         Reset(eventData.Context);
+        if (result > 0 && eventData.Context is { } saved)
+        {
+            BatchOf(saved)?.MarkSaved(saved);
+        }
+
         if (BatchOf(eventData.Context) is { } batch && batch.OpenedBy == eventData.Context)
         {
             batch.OpenedBy = null;
@@ -59,16 +64,14 @@ public sealed class OutboxInterceptor : ISaveChangesInterceptor, IDbTransactionI
         return result;
     }
 
-    public Task SaveChangesFailedAsync(DbContextErrorEventData eventData, CancellationToken ct = default)
+    public async Task SaveChangesFailedAsync(DbContextErrorEventData eventData, CancellationToken ct = default)
     {
         Reset(eventData.Context);
         if (BatchOf(eventData.Context) is { } batch && batch.OpenedBy == eventData.Context)
         {
             batch.OpenedBy = null;
-            batch.Abandon();
+            await batch.AbandonAsync(CancellationToken.None);
         }
-
-        return Task.CompletedTask;
     }
 
     public async ValueTask<InterceptionResult> TransactionCommittingAsync(

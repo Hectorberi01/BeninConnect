@@ -1,7 +1,8 @@
 # Notifications push
 
 Chaîne : action d'un membre → notification enregistrée (module Notifications) → file en mémoire → envoi en
-arrière-plan au service push d'Expo → APNs (iPhone) / FCM (Android).
+arrière-plan : jetons Expo (app Expo) au service push d'Expo, jetons Firebase (app Flutter) à FCM HTTP v1
+(`RoutingPushSender`) → APNs (iPhone) / Android.
 
 | Côté | Contenu |
 |---|---|
@@ -49,6 +50,15 @@ Rien d'obligatoire. Si « Enhanced Security for Push Notifications » est activ�
 `EXPO_ACCESS_TOKEN=...` dans le `.env` du serveur (expo.dev → Access tokens), puis redémarrer l'API.
 
 Désactiver l'envoi (journal seulement) : `Push__Provider=log`.
+
+## 4 bis. App Flutter (`mobile-flutter/`)
+
+1. Même projet Firebase : ajouter une app Android `com.hbatech.beninconnect` et une app iOS (même identifiant).
+   iOS : Firebase → Paramètres → Cloud Messaging → importer la clé APNs (.p8).
+2. Serveur : compte de service Firebase (le JSON de l'étape 3.2) dans `Push__FcmCredentialsJson` (contenu du JSON)
+   ou `Push__FcmCredentialsPath` (chemin du fichier), puis redémarrer l'API. Sans cela, les jetons Flutter sont
+   ignorés avec un avertissement dans les journaux.
+3. App : voir `mobile-flutter/README.md` (fichier `config/firebase.json`, capacité Push Notifications dans Xcode).
 
 ## 5. Tester
 

@@ -10,8 +10,6 @@ using BeninConnect.Shared.Infrastructure;
 
 namespace BeninConnect.Modules.Moderation.Api;
 
-public sealed record DecisionRequest(string Decision, string? Note);
-
 /// <summary>Signalements des membres et file de modération de la console.</summary>
 public sealed class ModerationModule : IModule
 {

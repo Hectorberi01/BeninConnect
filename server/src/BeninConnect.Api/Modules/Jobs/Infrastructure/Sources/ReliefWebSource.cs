@@ -8,7 +8,7 @@ using BeninConnect.Modules.Jobs.Domain;
 namespace BeninConnect.Modules.Jobs.Infrastructure.Sources;
 
 /// <summary>ReliefWeb — API v2 jobs (ONG, ONU, humanitaire ; Bénin et Afrique de l'Ouest). Appname approuvé obligatoire.</summary>
-public sealed class ReliefWebSource(IHttpClientFactory factory, SourceHttp http) : IJobOfferSource
+public sealed class ReliefWebSource(IHttpClientFactory factory, SourceHttp http, TimeProvider clock) : IJobOfferSource
 {
     public const string ClientName = "jobs-reliefweb";
     public const string ApiUrl = "https://api.reliefweb.int/v2/jobs";
@@ -28,7 +28,8 @@ public sealed class ReliefWebSource(IHttpClientFactory factory, SourceHttp http)
         [EnumeratorCancellation] CancellationToken ct)
     {
         var client = factory.CreateClient(ClientName);
-        var from = DateTimeOffset.UtcNow.AddDays(-sinceDays).ToString("yyyy-MM-ddT00:00:00+00:00");
+        var now = clock.GetUtcNow();
+        var from = now.AddDays(-sinceDays).ToString("yyyy-MM-ddT00:00:00+00:00");
         var conditions = new List<object> { new { field = "date.created", value = new { from } } };
         if (search.Country is { } country)
         {
@@ -57,7 +58,7 @@ public sealed class ReliefWebSource(IHttpClientFactory factory, SourceHttp http)
             foreach (var item in doc.RootElement.Items("data"))
             {
                 count++;
-                if (Map(item) is { } offer)
+                if (Map(item, now) is { } offer)
                 {
                     yield return offer;
                 }
@@ -94,7 +95,7 @@ public sealed class ReliefWebSource(IHttpClientFactory factory, SourceHttp http)
             return false;
         }
 
-        return item.Value.Date("fields", "date", "closing") is not { } closing || closing > DateTimeOffset.UtcNow;
+        return item.Value.Date("fields", "date", "closing") is not { } closing || closing > clock.GetUtcNow();
     }
 
     private static string AppName(JobSourceContext context) =>
@@ -102,7 +103,7 @@ public sealed class ReliefWebSource(IHttpClientFactory factory, SourceHttp http)
 
     private static string Url(JobSourceContext context) => $"{ApiUrl}?appname={Uri.EscapeDataString(AppName(context))}";
 
-    public static ImportedOfferData? Map(JsonElement item)
+    public static ImportedOfferData? Map(JsonElement item, DateTimeOffset now)
     {
         var id = item.Str("id");
         var f = item.Get("fields");
@@ -137,7 +138,7 @@ public sealed class ReliefWebSource(IHttpClientFactory factory, SourceHttp http)
             fields.First("career_categories")?.Str("name"),
             url,
             organization is null ? "ReliefWeb" : $"ReliefWeb · {organization}",
-            fields.Date("date", "created") ?? DateTimeOffset.UtcNow,
+            fields.Date("date", "created") ?? now,
             fields.Date("date", "closing"));
     }
 

@@ -12,6 +12,7 @@ import 'package:beninconnect/features/auth/domain/usecases/resend_verification_c
 import 'package:beninconnect/features/auth/domain/usecases/reset_password.dart';
 import 'package:beninconnect/features/auth/domain/usecases/restore_session.dart';
 import 'package:beninconnect/features/auth/domain/usecases/save_session.dart';
+import 'package:beninconnect/features/auth/domain/usecases/update_cached_user.dart';
 import 'package:beninconnect/features/auth/domain/usecases/verify_email.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -31,6 +32,7 @@ final authRepositoryProvider = Provider<AuthRepository>(
     ref.watch(authRemoteDataSourceProvider),
     ref.watch(authLocalDataSourceProvider),
     ref.watch(authTokenHolderProvider),
+    ref.watch(apiEndpointProvider),
   ),
 );
 
@@ -44,4 +46,5 @@ final requestPasswordResetProvider =
 final resetPasswordProvider = Provider((ref) => ResetPassword(ref.watch(authRepositoryProvider)));
 final restoreSessionProvider = Provider((ref) => RestoreSession(ref.watch(authRepositoryProvider)));
 final saveSessionProvider = Provider((ref) => SaveSession(ref.watch(authRepositoryProvider)));
+final updateCachedUserProvider = Provider((ref) => UpdateCachedUser(ref.watch(authRepositoryProvider)));
 final clearSessionProvider = Provider((ref) => ClearSession(ref.watch(authRepositoryProvider)));

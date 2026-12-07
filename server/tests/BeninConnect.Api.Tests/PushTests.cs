@@ -50,6 +50,10 @@ public sealed class PushTests(ApiFactory factory)
         var demo = await SignInAsync(app.CreateClient(), "demo@beninconnect.test", "Demo123!");
         Assert.Equal(HttpStatusCode.NoContent, (await demo.PostAsJsonAsync("api/notifications/devices", new { token = DemoToken, platform = "ios" })).StatusCode);
         Assert.Equal(HttpStatusCode.BadRequest, (await demo.PostAsJsonAsync("api/notifications/devices", new { token = "pas-un-jeton", platform = "ios" })).StatusCode);
+        // Jeton Firebase de l'app Flutter : accepté aussi
+        const string fcmToken = "fcm-flutter-test:APA91bHun4MxP5egoKMwt2KZFBaFUH-1RYqx_example";
+        Assert.Equal(HttpStatusCode.NoContent, (await demo.PostAsJsonAsync("api/notifications/devices", new { token = fcmToken, platform = "android" })).StatusCode);
+        Assert.Equal(HttpStatusCode.NoContent, (await demo.PostAsJsonAsync("api/notifications/devices/unregister", new { token = fcmToken })).StatusCode);
 
         var me = (await demo.GetFromJsonAsync<IdView>("api/auth/me"))!;
         var post = (await demo.GetFromJsonAsync<List<IdView>>($"api/posts?authorId={me.Id}"))![0];

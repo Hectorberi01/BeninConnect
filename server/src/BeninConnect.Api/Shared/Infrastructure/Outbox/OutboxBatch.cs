@@ -1,19 +1,19 @@
 using BeninConnect.Shared.Application;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 
 namespace BeninConnect.Shared.Infrastructure.Outbox;
 
-/// <summary>Base de l'outbox : un module sur la même base écrit ses événements dans sa propre transaction.</summary>
-public sealed record OutboxDatabase(string ConnectionString);
-
 /// <summary>Événements d'une requête (scope) : en attente, en cours d'écriture dans une transaction, puis écrits.</summary>
-public sealed class OutboxBatch(OutboxDbContext outbox, OutboxDatabase database, IServiceProvider services, TimeProvider clock, ILogger<OutboxBatch> log)
+public sealed class OutboxBatch(
+    OutboxDbContext outbox, OutboxDatabase database, OutboxOrdering ordering, IServiceProvider services, TimeProvider clock, ILogger<OutboxBatch> log)
     : IEventBatch
 {
     private readonly List<(OutboxMessage Message, IIntegrationEvent Event)> _pending = [];
     private readonly List<(OutboxMessage Message, IIntegrationEvent Event)> _inserting = [];
     private readonly List<(OutboxMessage Message, IIntegrationEvent Event)> _written = [];
+    private bool _saved;
 
     public bool IsOpen { get; private set; }
 
@@ -28,7 +28,17 @@ public sealed class OutboxBatch(OutboxDbContext outbox, OutboxDatabase database,
         }
 
         IsOpen = true;
+        _saved = false;
         return true;
+    }
+
+    /// <summary>Un module de la même base vient d'enregistrer : ce qui sera publié ensuite doit l'être avant un autre enregistrement.</summary>
+    public void MarkSaved(DbContext context)
+    {
+        if (IsOpen && context is not OutboxDbContext && context.Database.GetConnectionString() == database.ConnectionString)
+        {
+            _saved = true;
+        }
     }
 
     public void Add(OutboxMessage message, IIntegrationEvent integrationEvent) => _pending.Add((message, integrationEvent));
@@ -58,6 +68,7 @@ public sealed class OutboxBatch(OutboxDbContext outbox, OutboxDatabase database,
 
     public async Task CompleteAsync(CancellationToken ct)
     {
+        CheckOrdering();
         IsOpen = false;
         var written = _written.ToList();
         var pending = _pending.Concat(_inserting).ToList();
@@ -79,12 +90,53 @@ public sealed class OutboxBatch(OutboxDbContext outbox, OutboxDatabase database,
         }
     }
 
-    public void Abandon()
+    /// <summary>Publication après le dernier enregistrement : hors transaction, perdue si le processus s'arrête avant la fin de la requête.</summary>
+    private void CheckOrdering()
+    {
+        if (!_saved || _pending.Count == 0)
+        {
+            return;
+        }
+
+        var names = string.Join(", ", _pending.Select(p => p.Event.GetType().Name).Distinct());
+        _saved = false;
+        if (ordering.Strict)
+        {
+            throw new InvalidOperationException($"Événement(s) publié(s) après le dernier enregistrement : {names}. Publiez avant SaveChangesAsync.");
+        }
+
+        log.LogWarning("Événement(s) publié(s) après le dernier enregistrement, hors transaction : {Events}", names);
+    }
+
+    public async Task AbandonAsync(CancellationToken ct)
     {
         IsOpen = false;
+        var written = _written.ToList();
         _pending.Clear();
         _inserting.Clear();
-        _written.Clear(); // déjà en base : outbox.dispatch les distribuera
+        _written.Clear();
+        if (written.Count == 0)
+        {
+            return;
+        }
+
+        // Déjà validés en base (ex. essai raté compté puis exception) : distribués maintenant, dans un scope neuf,
+        // car celui de la requête peut contenir des changements non enregistrés. En cas d'échec, outbox.dispatch reprend.
+        await using var scope = services.CreateAsyncScope();
+        var outboxDb = scope.ServiceProvider.GetRequiredService<OutboxDbContext>();
+        foreach (var (message, integrationEvent) in written)
+        {
+            OutboxMessage? row = null;
+            await TryAsync(async () => row = await outboxDb.Messages.FirstOrDefaultAsync(m => m.Id == message.Id, ct));
+            if (row is null)
+            {
+                continue;
+            }
+
+            var errors = await OutboxDispatch.DeliverAsync(row, integrationEvent, scope.ServiceProvider, log, ct);
+            row.Complete(errors, clock.GetUtcNow());
+            await TryAsync(() => outboxDb.SaveChangesAsync(ct));
+        }
     }
 
     /// <summary>Événements sans transaction de module : écrits par l'outbox puis distribués.</summary>

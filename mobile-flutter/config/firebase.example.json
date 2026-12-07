@@ -1,0 +1,9 @@
+{
+  "FIREBASE_PROJECT_ID": "beninconnect-xxxxx",
+  "FIREBASE_SENDER_ID": "000000000000",
+  "FIREBASE_ANDROID_API_KEY": "AIza...",
+  "FIREBASE_ANDROID_APP_ID": "1:000000000000:android:xxxxxxxxxxxxxxxx",
+  "FIREBASE_IOS_API_KEY": "AIza...",
+  "FIREBASE_IOS_APP_ID": "1:000000000000:ios:xxxxxxxxxxxxxxxx",
+  "FIREBASE_IOS_BUNDLE_ID": "com.hbatech.beninconnect.rn"
+}

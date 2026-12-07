@@ -66,4 +66,25 @@ void main() {
       expect(resolve(SessionSignedIn(user), AppRoutes.profile), isNull);
     });
   });
+
+  group('liens universels', () {
+    test('gardé sans session, pas dans la zone connectée', () {
+      expect(AppRedirect.shouldKeep(const SessionUnknown(), '/post/p1'), isTrue);
+      expect(AppRedirect.shouldKeep(const SessionSignedOut(), '/events/e1'), isTrue);
+      expect(AppRedirect.shouldKeep(const SessionSignedOut(), AppRoutes.settings), isFalse);
+      expect(AppRedirect.shouldKeep(SessionSignedIn(user), '/post/p1'), isFalse);
+    });
+
+    test('repris après la connexion', () {
+      expect(
+        AppRedirect.resolve(
+          session: SessionSignedIn(user),
+          onboardingCompleted: true,
+          location: AppRoutes.splash,
+          pending: '/post/p1',
+        ),
+        '/post/p1',
+      );
+    });
+  });
 }

@@ -15,12 +15,14 @@ public sealed class S3MediaStorage : IMediaStorage, IDisposable
     private readonly bool _public;
     private readonly AmazonS3Client _client;
     private readonly bool _https;
+    private readonly TimeProvider _clock;
     private Lazy<Task> _bucketReady;
 
     /// <param name="prefix">« uploads/ » (photos publiques) ou « private/ » (pièces jointes des discussions, jamais redirigées).</param>
-    public S3MediaStorage(S3Settings s3, string prefix = ImageFile.PathPrefix, bool isPublic = true)
+    public S3MediaStorage(S3Settings s3, TimeProvider clock, string prefix = ImageFile.PathPrefix, bool isPublic = true)
     {
         _s3 = s3;
+        _clock = clock;
         _prefix = prefix;
         _public = isPublic;
         var config = new AmazonS3Config
@@ -155,16 +157,16 @@ public sealed class S3MediaStorage : IMediaStorage, IDisposable
         {
             if (obj.Key.Length > _prefix.Length && !obj.Key[_prefix.Length..].Contains('/'))
             {
-                yield return new StoredFile(obj.Key[_prefix.Length..], Convert.ToInt64((object?)obj.Size), obj.LastModified ?? DateTime.UtcNow);
+                yield return new StoredFile(obj.Key[_prefix.Length..], Convert.ToInt64((object?)obj.Size), obj.LastModified.HasValue ? obj.LastModified.Value : _clock.GetUtcNow());
             }
         }
     }
 
     public void Dispose() => _client.Dispose();
 
-    public static IMediaStorage Create(S3Settings settings) => new S3MediaStorage(settings);
+    public static IMediaStorage Create(S3Settings settings, TimeProvider clock) => new S3MediaStorage(settings, clock);
 
     /// <summary>Pièces jointes privées (préfixe private/) : toujours relayées par l'API après contrôle d'accès.</summary>
-    public static IMediaStorage CreatePrivate(S3Settings settings) =>
-        new S3MediaStorage(string.IsNullOrWhiteSpace(settings.PrivateBucket) ? settings : settings.WithBucket(settings.PrivateBucket), "private/", isPublic: false);
+    public static IMediaStorage CreatePrivate(S3Settings settings, TimeProvider clock) =>
+        new S3MediaStorage(string.IsNullOrWhiteSpace(settings.PrivateBucket) ? settings : settings.WithBucket(settings.PrivateBucket), clock, "private/", isPublic: false);
 }

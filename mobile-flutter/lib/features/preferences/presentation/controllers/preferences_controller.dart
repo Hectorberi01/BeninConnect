@@ -1,5 +1,6 @@
 import 'package:beninconnect/features/preferences/di/preferences_providers.dart';
 import 'package:beninconnect/features/preferences/domain/entities/app_preferences.dart';
+import 'package:beninconnect/features/preferences/domain/entities/notification_preferences.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -22,8 +23,10 @@ class PreferencesController extends Notifier<AppPreferences> {
   Future<void> setRememberMe(bool value) =>
       update((p) => p.copyWith(rememberMe: value));
 
-  Future<void> markHomeIntroSeen() =>
-      update((p) => p.copyWith(homeIntroSeen: true));
+  Future<void> setTheme(ThemePreference theme) => update((p) => p.copyWith(theme: theme));
+
+  Future<void> setNotifications(NotificationPreferences value) =>
+      update((p) => p.copyWith(notifications: value));
 }
 
 /// Mode de thème Material correspondant à la préférence.

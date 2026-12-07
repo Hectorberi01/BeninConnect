@@ -32,14 +32,14 @@ public sealed class DirectMessages(IMessagingDb db, IMemberRelations memberRelat
 
         var message = conversation.Post(Guid.NewGuid(), senderId, content, now);
         db.Messages.Add(message);
-        await db.SaveChangesAsync(ct);
-
-        var participants = conversation.Participants.Select(p => p.UserId).ToList();
-        await live.MessageCreatedAsync(participants, message.ToDto(), ct);
         if (notifyRecipient)
         {
             await bus.PublishAsync(new MessageSent(conversation.Id, senderId, [recipientId], Text.Excerpt(message.Preview())), ct);
         }
+
+        await db.SaveChangesAsync(ct);
+        var participants = conversation.Participants.Select(p => p.UserId).ToList();
+        await live.MessageCreatedAsync(participants, message.ToDto(), ct);
 
         return conversation.Id;
     }

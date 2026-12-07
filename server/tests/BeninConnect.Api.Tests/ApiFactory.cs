@@ -53,6 +53,7 @@ public class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
         builder.UseSetting("Backups:Directory", BackupDirectory);
         builder.UseSetting("BackgroundJobs:Enabled", "false"); // tâches lancées par les tests seulement
         builder.UseSetting("Jobs:RequestDelayMs", "0");
+        builder.UseSetting("Outbox:StrictOrdering", "true"); // publication après le dernier enregistrement : exception
         Configure(builder);
     }
 

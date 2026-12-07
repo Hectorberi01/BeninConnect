@@ -3,11 +3,14 @@ import 'package:beninconnect/features/communities/data/datasources/communities_r
 import 'package:beninconnect/features/communities/data/repositories/communities_repository_impl.dart';
 import 'package:beninconnect/features/communities/domain/repositories/communities_repository.dart';
 import 'package:beninconnect/features/communities/domain/usecases/cancel_join_request.dart';
+import 'package:beninconnect/features/communities/domain/usecases/change_community_cover.dart';
+import 'package:beninconnect/features/communities/domain/usecases/create_community.dart';
 import 'package:beninconnect/features/communities/domain/usecases/get_communities.dart';
 import 'package:beninconnect/features/communities/domain/usecases/get_communities_by_ids.dart';
 import 'package:beninconnect/features/communities/domain/usecases/get_community.dart';
 import 'package:beninconnect/features/communities/domain/usecases/get_community_categories.dart';
 import 'package:beninconnect/features/communities/domain/usecases/get_community_members.dart';
+import 'package:beninconnect/features/communities/domain/usecases/get_member_communities.dart';
 import 'package:beninconnect/features/communities/domain/usecases/get_my_join_requests.dart';
 import 'package:beninconnect/features/communities/domain/usecases/join_community.dart';
 import 'package:beninconnect/features/communities/domain/usecases/leave_community.dart';
@@ -35,3 +38,8 @@ final joinCommunityProvider = Provider((ref) => JoinCommunity(ref.watch(communit
 final leaveCommunityProvider = Provider((ref) => LeaveCommunity(ref.watch(communitiesRepositoryProvider)));
 final cancelJoinRequestProvider =
     Provider((ref) => CancelJoinRequest(ref.watch(communitiesRepositoryProvider)));
+final getMemberCommunitiesProvider =
+    Provider((ref) => GetMemberCommunities(ref.watch(communitiesRepositoryProvider)));
+final createCommunityProvider = Provider((ref) => CreateCommunity(ref.watch(communitiesRepositoryProvider)));
+final changeCommunityCoverProvider =
+    Provider((ref) => ChangeCommunityCover(ref.watch(communitiesRepositoryProvider)));

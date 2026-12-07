@@ -1,4 +1,3 @@
-using System.Collections.Concurrent;
 using System.Net;
 using System.Net.Http.Headers;
 using System.Runtime.CompilerServices;
@@ -8,12 +7,6 @@ using BeninConnect.Modules.Jobs.Application;
 using BeninConnect.Modules.Jobs.Domain;
 
 namespace BeninConnect.Modules.Jobs.Infrastructure.Sources;
-
-/// <summary>Jetons OAuth2 France Travail en cache (par identifiant client), renouvelés avant expiration.</summary>
-public sealed class FranceTravailTokens
-{
-    public ConcurrentDictionary<string, (string Token, DateTimeOffset ExpiresAt)> Cache { get; } = new();
-}
 
 /// <summary>France Travail — API Offres d'emploi v2 (France).</summary>
 public sealed partial class FranceTravailSource(IHttpClientFactory factory, SourceHttp http, FranceTravailTokens tokens, TimeProvider clock) : IJobOfferSource
@@ -49,7 +42,7 @@ public sealed partial class FranceTravailSource(IHttpClientFactory factory, Sour
             foreach (var item in doc.RootElement.Items("resultats"))
             {
                 count++;
-                if (Map(item) is { } offer)
+                if (Map(item, clock.GetUtcNow()) is { } offer)
                 {
                     yield return offer;
                 }
@@ -163,7 +156,7 @@ public sealed partial class FranceTravailSource(IHttpClientFactory factory, Sour
             ? RangeTotal().Match(values.First()) is { Success: true } m ? int.Parse(m.Groups[1].Value) : null
             : null;
 
-    public static ImportedOfferData? Map(JsonElement o)
+    public static ImportedOfferData? Map(JsonElement o, DateTimeOffset now)
     {
         var id = o.Str("id");
         var title = o.Str("intitule");
@@ -198,7 +191,7 @@ public sealed partial class FranceTravailSource(IHttpClientFactory factory, Sour
                 ? origin
                 : $"https://candidat.francetravail.fr/offres/recherche/detail/{Uri.EscapeDataString(id)}",
             "France Travail",
-            o.Date("dateCreation") ?? o.Date("dateActualisation") ?? DateTimeOffset.UtcNow,
+            o.Date("dateCreation") ?? o.Date("dateActualisation") ?? now,
             null);
     }
 

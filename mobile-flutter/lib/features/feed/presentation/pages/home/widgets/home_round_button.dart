@@ -1,4 +1,3 @@
-import 'package:beninconnect/core/theme/app_shadows.dart';
 import 'package:beninconnect/core/theme/theme_context.dart';
 import 'package:beninconnect/shared/widgets/app_badge.dart';
 import 'package:beninconnect/shared/widgets/pressable_scale.dart';
@@ -35,7 +34,6 @@ class HomeRoundButton extends StatelessWidget {
               color: colors.surface,
               shape: BoxShape.circle,
               border: Border.all(color: colors.border),
-              boxShadow: AppShadows.depth(colors),
             ),
             child: Icon(icon, size: 24, color: colors.text),
           ),

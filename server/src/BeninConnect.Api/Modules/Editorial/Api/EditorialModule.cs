@@ -11,14 +11,6 @@ using BeninConnect.Shared.Infrastructure;
 
 namespace BeninConnect.Modules.Editorial.Api;
 
-public sealed record DraftRequest(string Content, IReadOnlyList<string>? Images = null);
-
-public sealed record ApproveRequest(string Content, DateTimeOffset? ScheduledAt, Guid? CommunityId, IReadOnlyList<string>? Images);
-
-public sealed record RejectRequest(string? Reason);
-
-public sealed record SourceRequest(string Name, string Url, bool IsEnabled = true);
-
 /// <summary>Compte officiel : sources RSS, brouillons rédigés par Claude, validation dans la console, publication programmée.</summary>
 public sealed class EditorialModule : IModule
 {

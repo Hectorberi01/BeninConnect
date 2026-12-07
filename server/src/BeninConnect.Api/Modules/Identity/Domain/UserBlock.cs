@@ -1,3 +1,5 @@
+using BeninConnect.Shared.Domain;
+
 namespace BeninConnect.Modules.Identity.Domain;
 
 /// <summary>Un membre en bloque un autre : plus de contenu ni de message entre eux, dans les deux sens.</summary>
@@ -12,5 +14,7 @@ public sealed class UserBlock
     public DateTimeOffset CreatedAt { get; private set; }
 
     public static UserBlock Create(Guid blockerId, Guid blockedId, DateTimeOffset now) =>
-        new() { BlockerId = blockerId, BlockedId = blockedId, CreatedAt = now };
+        blockerId == blockedId
+            ? throw new DomainException("Vous ne pouvez pas vous bloquer vous-même.")
+            : new UserBlock { BlockerId = blockerId, BlockedId = blockedId, CreatedAt = now };
 }

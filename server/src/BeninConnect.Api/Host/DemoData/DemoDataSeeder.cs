@@ -83,6 +83,12 @@ public sealed class DemoDataSeeder(
 
         await identity.SaveChangesAsync(ct);
         await communitiesDb.SaveChangesAsync(ct);
+        // Démonstration : contenus générés, aucune notification (mentions, j'aime, commentaires, réactions)
+        foreach (var raiser in feed.ChangeTracker.Entries().Select(e => e.Entity).OfType<IRaisesDomainEvents>())
+        {
+            raiser.PullDomainEvents();
+        }
+
         await feed.SaveChangesAsync(ct);
         await eventsDb.SaveChangesAsync(ct);
         await messaging.SaveChangesAsync(ct);
@@ -127,7 +133,7 @@ public sealed class DemoDataSeeder(
                 continue;
             }
 
-            var report = Report.Create(Guid.NewGuid(), reporter.Id, target, targetId, reasons[random.Next(reasons.Length)],
+            var report = Report.Create(Guid.NewGuid(), reporter.Id, target, targetId, owner, reasons[random.Next(reasons.Length)],
                 details[random.Next(details.Length)], now.AddHours(-random.Next(1, 24 * 10)));
             moderation.Reports.Add(report);
         }
@@ -411,13 +417,4 @@ public sealed class DemoDataSeeder(
 
         return builder.ToString();
     }
-}
-
-/// <summary>
-/// Compte principal du jeu de démonstration (index 0) ; mot de passe commun à tous les membres de démo.
-/// Environnement de revue : compte donné à Apple / Google, sans comptes de console.
-/// </summary>
-public sealed record DemoSeedAccount(string Email, string Password, bool SeedAdmins)
-{
-    public static DemoSeedAccount Default { get; } = new(DemoDataSeeder.DemoEmail, DemoDataSeeder.DemoPassword, true);
 }

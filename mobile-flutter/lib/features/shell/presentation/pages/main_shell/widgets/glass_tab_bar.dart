@@ -14,12 +14,14 @@ class GlassTabBar extends StatelessWidget {
     required this.currentIndex,
     required this.onSelect,
     required this.onCreate,
+    required this.menuProgress,
     this.unreadMessages = 0,
   });
 
   final int currentIndex;
   final ValueChanged<int> onSelect;
   final VoidCallback onCreate;
+  final Animation<double> menuProgress;
   final int unreadMessages;
 
   Widget _item(ShellTab tab) => GlassTabItem(
@@ -49,7 +51,7 @@ class GlassTabBar extends StatelessWidget {
                 child: Row(
                   children: [
                     ...ShellTab.leading.map(_item),
-                    CreateTabButton(onTap: onCreate),
+                    CreateTabButton(onTap: onCreate, menuProgress: menuProgress),
                     ...ShellTab.trailing.map(_item),
                   ],
                 ),

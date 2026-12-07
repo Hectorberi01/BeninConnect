@@ -29,7 +29,7 @@ public sealed class NotificationsModule : IModule
         services.AddScoped<Broadcasts>();
         services.AddKeyedScoped<IScheduledTask, BroadcastsTask>(NotificationsTasks.Broadcasts);
 
-        // Notifications push : file en mémoire + envoi en arrière-plan via Expo (APNs / FCM)
+        // Notifications push : file en mémoire + envoi en arrière-plan (Expo pour l'app Expo, FCM pour l'app Flutter)
         var push = builder.Configuration.GetSection(PushSettings.Section).Get<PushSettings>() ?? new PushSettings();
         services.AddSingleton(push);
         services.AddSingleton<ChannelPushQueue>();
@@ -38,11 +38,20 @@ public sealed class NotificationsModule : IModule
         services.AddScoped<PushComposer>();
         if (push.IsExpo)
         {
-            services.AddHttpClient<IPushSender, ExpoPushSender>(c =>
+            // Jetons Expo (app Expo) par Expo, jetons Firebase (app Flutter) par FCM.
+            services.AddHttpClient<ExpoPushSender>(c =>
             {
                 c.BaseAddress = new Uri(ExpoPushSender.BaseAddress);
                 c.Timeout = TimeSpan.FromSeconds(15);
             });
+            services.AddHttpClient<FcmPushSender>(c =>
+            {
+                c.BaseAddress = new Uri(FcmPushSender.BaseAddress);
+                c.Timeout = TimeSpan.FromSeconds(15);
+            });
+            services.AddHttpClient(GoogleAccessTokenProvider.ClientName, c => c.Timeout = TimeSpan.FromSeconds(15));
+            services.AddSingleton<GoogleAccessTokenProvider>();
+            services.AddScoped<IPushSender, RoutingPushSender>();
         }
         else
         {

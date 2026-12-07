@@ -2,14 +2,11 @@ using BeninConnect.Shared.Domain;
 
 namespace BeninConnect.Modules.Voyages.Domain;
 
-/// <summary>Saisie d'un trajet par le voyageur.</summary>
-public sealed record TripDetails(
-    string FromCountry, string FromCity, string ToCountry, string ToCity, DateOnly DepartureDate, decimal CapacityKg, decimal? PricePerKg,
-    string? Currency, IReadOnlyList<ParcelCategory> AcceptedCategories, string? DropOffZones, string? Notes);
-
 /// <summary>Trajet publié par un voyageur : kilos disponibles pour les colis d'autres membres. Agrégat des réservations.</summary>
-public sealed class Trip
+public sealed class Trip : IRaisesDomainEvents
 {
+    private readonly DomainEventList _domainEvents = new();
+
     private Trip()
     {
     }
@@ -197,6 +194,20 @@ public sealed class Trip
         return booking;
     }
 
+    /// <summary>L'expéditeur a supprimé son compte : sa demande ou sa réservation acceptée est annulée.</summary>
+    public Booking CancelBookingOfDeletedSender(Guid bookingId, DateTimeOffset now)
+    {
+        var booking = Get(bookingId);
+        booking.CancelForDeletedSender(now);
+        if (Status == TripStatus.Full && ReservedKg < CapacityKg && DepartureDate >= Today(now))
+        {
+            Status = TripStatus.Open;
+        }
+
+        Touch(now);
+        return booking;
+    }
+
     /// <summary>Lendemain du départ : trajet parti, demandes restées sans réponse annulées (renvoyées).</summary>
     public IReadOnlyList<Booking> MarkDeparted(DateTimeOffset now)
     {
@@ -216,7 +227,12 @@ public sealed class Trip
         return expired;
     }
 
-    public void MarkReminderSent(DateTimeOffset now) => ReminderSentAt = now;
+    /// <summary>Veille du départ : le voyageur et ses expéditeurs acceptés sont prévenus.</summary>
+    public void MarkReminderSent(DateTimeOffset now)
+    {
+        ReminderSentAt = now;
+        _domainEvents.Raise(new DepartureTomorrow(this));
+    }
 
     /// <summary>Signalements : masqué automatiquement au seuil, en attendant la revue.</summary>
     public void AddReport()
@@ -233,6 +249,10 @@ public sealed class Trip
         HiddenReason = reason;
         HiddenNote = note;
         Touch(now);
+        if (reason == TripHiddenReason.Admin)
+        {
+            _domainEvents.Raise(new TripHiddenByAdmin(this));
+        }
     }
 
     public void Show(DateTimeOffset now)
@@ -259,6 +279,10 @@ public sealed class Trip
     }
 
     private void Touch(DateTimeOffset now) => UpdatedAt = now;
+
+    public bool HasDomainEvents() => _domainEvents.Any();
+
+    public IReadOnlyList<IDomainEvent> PullDomainEvents() => _domainEvents.Pull();
 
     private void Apply(TripDetails d, DateTimeOffset now)
     {

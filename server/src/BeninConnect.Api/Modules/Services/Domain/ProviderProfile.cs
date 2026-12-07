@@ -3,29 +3,11 @@ using BeninConnect.Shared.Domain;
 
 namespace BeninConnect.Modules.Services.Domain;
 
-/// <summary>Données du profil saisies par le prestataire.</summary>
-public sealed record ProviderDetails(
-    string DisplayName, 
-    string? Bio, 
-    string? PhotoPath, 
-    string? Phone, 
-    bool PhoneIsPublic, 
-    ContactPreference ContactPreference,
-    LegalStatus LegalStatus, 
-    string? Siret, 
-    string? Ifu, 
-    string Country, 
-    string City, 
-    string? PostalCode, 
-    double Latitude, 
-    double Longitude,
-    int ServiceRadiusKm, 
-    bool ServesAtHome, 
-    bool HasPremises);
-
 /// <summary>Profil prestataire (un par membre). Première publication validée par l'équipe.</summary>
-public sealed partial class ProviderProfile
+public sealed partial class ProviderProfile : IRaisesDomainEvents
 {
+    private readonly DomainEventList _domainEvents = new();
+
     public Guid Id { get; private set; }
     public Guid UserId { get; private set; }
     public string DisplayName { get; private set; } = string.Empty;
@@ -91,12 +73,18 @@ public sealed partial class ProviderProfile
         return profile;
     }
 
-    public void Update(ProviderDetails d, bool qualificationDeclared, DateTimeOffset now)
+    /// <summary>Un profil suspendu ne modifie ni son profil ni ses offres.</summary>
+    public void EnsureNotSuspended()
     {
         if (Status == ProviderStatus.Suspended)
         {
             throw new DomainException("Profil suspendu : contactez l'équipe BéninConnect.");
         }
+    }
+
+    public void Update(ProviderDetails d, bool qualificationDeclared, DateTimeOffset now)
+    {
+        EnsureNotSuspended();
 
         var name = (d.DisplayName ?? string.Empty).Trim();
         if (name.Length is < 2 or > 80)
@@ -205,6 +193,7 @@ public sealed partial class ProviderProfile
         Status = ProviderStatus.Active;
         ApprovedAt ??= now;
         ReviewNote = null;
+        _domainEvents.Raise(new ProviderApproved(this));
     }
 
     /// <summary>Refus : retour en brouillon avec le motif, le prestataire corrige puis renvoie.</summary>
@@ -217,13 +206,19 @@ public sealed partial class ProviderProfile
 
         Status = ProviderStatus.Draft;
         ReviewNote = RequireReason(reason);
+        _domainEvents.Raise(new ProviderRejected(this));
     }
 
     public void Suspend(string reason)
     {
         Status = ProviderStatus.Suspended;
         ReviewNote = RequireReason(reason);
+        _domainEvents.Raise(new ProviderSuspended(this));
     }
+
+    public bool HasDomainEvents() => _domainEvents.Any();
+
+    public IReadOnlyList<IDomainEvent> PullDomainEvents() => _domainEvents.Pull();
 
     /// <summary>Levée de suspension ou de masquage : de nouveau visible.</summary>
     public void Reinstate()
@@ -282,63 +277,6 @@ public sealed partial class ProviderProfile
         return text.Length is >= 3 and <= 500 ? text : throw new DomainException("Indiquez le motif (3 à 500 caractères).");
     }
 
-
     [GeneratedRegex(@"^\d{14}$")]
     private static partial Regex SiretPattern();
-}
-
-/// <summary>Justificatif privé (pièce d'identité, diplôme, inscription au registre), vu seulement par l'équipe.</summary>
-public sealed class ProviderDocument
-{
-    public Guid Id { get; private set; }
-    public Guid ProviderId { get; private set; }
-    public DocumentKind Kind { get; private set; }
-
-    /// <summary>Pièce jointe privée du module Media (jamais d'URL publique).</summary>
-    public string FileName { get; private set; } = string.Empty;
-    public string OriginalName { get; private set; } = string.Empty;
-    public string ContentType { get; private set; } = string.Empty;
-    public long Size { get; private set; }
-    public DocumentStatus Status { get; private set; }
-    public string? ReviewNote { get; private set; }
-    public DateTimeOffset UploadedAt { get; private set; }
-    public DateTimeOffset? ReviewedAt { get; private set; }
-    private ProviderDocument() { }
-    public static ProviderDocument Create(
-        Guid providerId, 
-        DocumentKind kind, 
-        string fileName, 
-        string originalName, 
-        string contentType, 
-        long size,
-        DateTimeOffset now) => new()
-    {
-        Id = Guid.CreateVersion7(now),
-        ProviderId = providerId,
-        Kind = kind,
-        FileName = fileName,
-        OriginalName = ServiceRules.Clean(string.IsNullOrWhiteSpace(originalName) ? "justificatif" : Path.GetFileName(originalName), 150),
-        ContentType = contentType,
-        Size = size,
-        Status = DocumentStatus.Pending,
-        UploadedAt = now
-    };
-
-    public void Approve(DateTimeOffset now) => Decide(DocumentStatus.Approved, null, now);
-
-    public void Reject(string reason, DateTimeOffset now)
-    {
-        var text = (reason ?? string.Empty).Trim();
-        Decide(DocumentStatus.Rejected, text.Length is >= 3 and <= 500 ? text : throw new DomainException("Indiquez le motif du refus."), now);
-    }
-
-    private void Decide(DocumentStatus status, string? note, DateTimeOffset now)
-    {
-        if (Status != DocumentStatus.Pending)
-        {
-            throw new DomainException("Ce justificatif a déjà été traité.");
-        }
-
-        (Status, ReviewNote, ReviewedAt) = (status, note, now);
-    }
 }

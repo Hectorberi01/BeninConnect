@@ -87,4 +87,35 @@ public sealed class DomainTests
         Assert.NotNull(message.EditedAt);
         Assert.Throws<DomainException>(() => message.Edit(sender, "Trop tard", Now.AddMinutes(16)));
     }
+
+    /// <summary>Faits levés par les publications et les commentaires ; traduits en événements d'intégration par FeedDomainEvents.</summary>
+    [Fact]
+    public void Posts_and_comments_raise_their_events()
+    {
+        var (author, friend, other) = (Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid());
+        var post = Post.Create(Guid.NewGuid(), author, null, "Bonjour tout le monde", "uploads/a.jpg", PostVisibility.Public, Now, mentions: [friend]);
+        Assert.Equal(new[] { friend }, Assert.IsType<MembersMentionedInPost>(Assert.Single(post.PullDomainEvents())).Mentioned);
+
+        post.ToggleLike(author, Now);
+        Assert.False(post.HasDomainEvents()); // son propre j'aime : personne à prévenir
+        post.ToggleLike(author, Now);
+        post.ToggleLike(friend, Now);
+        Assert.Equal(friend, Assert.IsType<PostLikedBy>(Assert.Single(post.PullDomainEvents())).UserId);
+
+        post.Edit("Bonjour à tous", "uploads/b.jpg", PostVisibility.Public, Now, mentions: [friend, other]);
+        var events = post.PullDomainEvents();
+        Assert.Equal(new[] { "uploads/a.jpg" }, Assert.Single(events.OfType<PostFilesReleased>()).Files);
+        Assert.Equal(new[] { other }, Assert.Single(events.OfType<MembersMentionedInPost>()).Mentioned);
+
+        var comment = post.AddComment(Guid.NewGuid(), other, "Merci !", Now, parentId: Guid.NewGuid(), parentAuthorId: friend);
+        Assert.Equal(friend, Assert.IsType<CommentAdded>(Assert.Single(post.PullDomainEvents())).ParentAuthorId);
+        comment.React(friend, "❤️", Now);
+        Assert.IsType<CommentReactedBy>(Assert.Single(comment.PullDomainEvents()));
+
+        post.Delete();
+        Assert.Equal(new[] { "uploads/b.jpg" }, Assert.IsType<PostFilesReleased>(Assert.Single(post.PullDomainEvents())).Files);
+    }
+
+    [Fact]
+    public void Post_length_matches_the_feed_contract() => Assert.Equal(BeninConnect.Modules.Feed.Contracts.FeedLimits.PostMaxLength, Post.MaxLength);
 }

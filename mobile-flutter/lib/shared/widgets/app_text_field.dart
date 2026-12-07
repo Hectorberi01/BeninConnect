@@ -1,5 +1,4 @@
 import 'package:beninconnect/core/theme/app_radius.dart';
-import 'package:beninconnect/core/theme/app_shadows.dart';
 import 'package:beninconnect/core/theme/app_text_styles.dart';
 import 'package:beninconnect/core/theme/theme_context.dart';
 import 'package:beninconnect/shared/widgets/muted_text.dart';
@@ -26,6 +25,9 @@ class AppTextField extends StatefulWidget {
     this.inputFormatters,
     this.onChanged,
     this.onSubmitted,
+    this.minLines,
+    this.maxLines = 1,
+    this.maxLength,
   });
 
   final TextEditingController? controller;
@@ -44,6 +46,11 @@ class AppTextField extends StatefulWidget {
   final List<TextInputFormatter>? inputFormatters;
   final ValueChanged<String>? onChanged;
   final ValueChanged<String>? onSubmitted;
+  final int? minLines;
+  final int? maxLines;
+
+  /// Limite de caractères (compteur affiché par l'appelant).
+  final int? maxLength;
 
   @override
   State<AppTextField> createState() => _AppTextFieldState();
@@ -89,7 +96,6 @@ class _AppTextFieldState extends State<AppTextField> {
               color: colors.glassStrong,
               borderRadius: BorderRadius.circular(AppRadius.control),
               border: Border.all(color: borderColor, width: 1.2),
-              boxShadow: AppShadows.depth(colors),
             ),
             child: Row(
               children: [
@@ -111,9 +117,13 @@ class _AppTextFieldState extends State<AppTextField> {
                     inputFormatters: widget.inputFormatters,
                     onChanged: widget.onChanged,
                     onSubmitted: widget.onSubmitted,
+                    minLines: widget.minLines,
+                    maxLines: widget.obscureText ? 1 : widget.maxLines,
+                    maxLength: widget.maxLength,
                     style: AppTextStyles.body.copyWith(color: colors.text),
                     decoration: InputDecoration(
                       isCollapsed: true,
+                      counterText: '',
                       contentPadding: const EdgeInsets.symmetric(vertical: 15),
                       border: InputBorder.none,
                       hintText: widget.placeholder,

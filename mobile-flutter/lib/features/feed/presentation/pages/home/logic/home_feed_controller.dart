@@ -3,7 +3,9 @@ import 'package:beninconnect/features/auth/presentation/controllers/session_cont
 import 'package:beninconnect/features/communities/di/communities_providers.dart';
 import 'package:beninconnect/features/communities/domain/entities/community.dart';
 import 'package:beninconnect/features/feed/di/feed_providers.dart';
-import 'package:beninconnect/features/feed/domain/entities/post.dart';
+import 'package:beninconnect/features/posts/presentation/controllers/post_events.dart';
+import 'package:beninconnect/features/posts/presentation/controllers/post_list_patcher.dart';
+import 'package:beninconnect/features/posts/domain/entities/post.dart';
 import 'package:beninconnect/features/feed/presentation/pages/home/logic/home_feed_state.dart';
 import 'package:beninconnect/features/users/di/users_providers.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -17,6 +19,8 @@ class HomeFeedController extends Notifier<HomeFeedState> {
   HomeFeedState build() {
     // Nouveau membre connecté : fil rechargé.
     final userId = ref.watch(sessionControllerProvider.select((s) => s.user?.id));
+    final events = ref.watch(postEventBusProvider).stream.listen(_onPostEvent);
+    ref.onDispose(events.cancel);
     if (userId != null) Future.microtask(refresh);
     return const HomeFeedState();
   }
@@ -77,21 +81,6 @@ class HomeFeedController extends Notifier<HomeFeedState> {
     }
   }
 
-  /// J'aime optimiste ; annulé si l'API refuse. Renvoie le message d'erreur éventuel.
-  Future<String?> toggleLike(Post post) async {
-    final userId = ref.read(sessionControllerProvider).user?.id;
-    if (userId == null) return null;
-    _replace(post.toggleLikeBy(userId));
-    try {
-      final updated = await ref.read(togglePostLikeProvider)(post.id);
-      if (ref.mounted) _replace(updated);
-      return null;
-    } catch (error) {
-      if (ref.mounted) _replace(post);
-      return AppException.messageOf(error);
-    }
-  }
-
   // Facultatif : sans les communautés, les publications s'affichent quand même.
   Future<Map<String, Community>> _communitiesOf(List<Post> posts, Map<String, Community> known) async {
     final ids = posts.map((p) => p.communityId).whereType<String>().where((id) => !known.containsKey(id));
@@ -103,9 +92,15 @@ class HomeFeedController extends Notifier<HomeFeedState> {
     }
   }
 
-  void _replace(Post post) {
-    state = state.copyWith(
-      posts: [for (final p in state.posts) p.id == post.id ? post : p],
-    );
+  void _onPostEvent(PostEvent event) {
+    if (event is PostCreated) {
+      final me = ref.read(sessionControllerProvider).user;
+      state = state.copyWith(
+        posts: PostListPatcher.insertAtTop(state.posts, event.post),
+        authors: me == null ? null : {...state.authors, me.id: me},
+      );
+      return;
+    }
+    state = state.copyWith(posts: PostListPatcher.apply(state.posts, event));
   }
 }

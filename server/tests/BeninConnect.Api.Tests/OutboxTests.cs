@@ -133,7 +133,7 @@ public sealed class OutboxTests(OutboxApiFactory factory) : IClassFixture<Outbox
                 await transaction.RollbackAsync();
             });
 
-            batch.Abandon();
+            await batch.AbandonAsync(CancellationToken.None);
         }
 
         Assert.False(OutboxApiFactory.CountingHandler.Calls.ContainsKey(name));
@@ -143,6 +143,66 @@ public sealed class OutboxTests(OutboxApiFactory factory) : IClassFixture<Outbox
             var found = (await db.Messages.AsNoTracking().Where(m => m.Type == typeof(AttachmentsReleased).FullName).ToListAsync()).Any(m => m.Payload.Contains(name));
             Assert.False(found);
         }
+    }
+
+    /// <summary>Outbox:StrictOrdering (tests) : un événement publié après le dernier enregistrement fait échouer la requête.</summary>
+    [Fact]
+    public async Task An_event_published_after_the_last_save_is_refused()
+    {
+        var name = $"{Guid.NewGuid():N}.pdf";
+        using var scope = factory.Services.CreateScope();
+        var batch = scope.ServiceProvider.GetRequiredService<IEventBatch>();
+        Assert.True(batch.Open());
+        var notifications = scope.ServiceProvider.GetRequiredService<NotificationsDbContext>();
+        notifications.Notifications.Add(Notification.Create(Guid.NewGuid(), Guid.NewGuid(), NotificationCategory.Social, "Test", "Outbox", DateTimeOffset.UtcNow));
+        await notifications.SaveChangesAsync();
+        await scope.ServiceProvider.GetRequiredService<IEventBus>().PublishAsync(new AttachmentsReleased([name]), CancellationToken.None);
+
+        var error = await Assert.ThrowsAsync<InvalidOperationException>(() => batch.CompleteAsync(CancellationToken.None));
+        Assert.Contains(nameof(AttachmentsReleased), error.Message);
+        await batch.AbandonAsync(CancellationToken.None);
+    }
+
+    /// <summary>Compensation (requête en échec) : distribuée tout de suite, même si le lot de la requête est abandonné.</summary>
+    [Fact]
+    public async Task A_compensation_is_delivered_even_when_the_request_fails()
+    {
+        var name = $"{Guid.NewGuid():N}.pdf";
+        using (var scope = factory.Services.CreateScope())
+        {
+            var batch = scope.ServiceProvider.GetRequiredService<IEventBatch>();
+            Assert.True(batch.Open());
+            await scope.ServiceProvider.GetRequiredService<IEventBus>().PublishNowAsync(new AttachmentsReleased([name]), CancellationToken.None);
+            await batch.AbandonAsync(CancellationToken.None);
+        }
+
+        Assert.Equal(1, OutboxApiFactory.CountingHandler.Calls[name]);
+    }
+
+    /// <summary>Écritures directes groupées (InTransactionAsync) : l'événement publié avant part dans leur transaction.</summary>
+    [Fact]
+    public async Task An_event_published_before_a_transaction_is_written_with_it()
+    {
+        var name = $"{Guid.NewGuid():N}.pdf";
+        using (var scope = factory.Services.CreateScope())
+        {
+            var batch = scope.ServiceProvider.GetRequiredService<IEventBatch>();
+            Assert.True(batch.Open());
+            await scope.ServiceProvider.GetRequiredService<IEventBus>().PublishAsync(new AttachmentsReleased([name]), CancellationToken.None);
+
+            var notifications = scope.ServiceProvider.GetRequiredService<NotificationsDbContext>();
+            var nobody = Guid.NewGuid();
+            await notifications.InTransactionAsync(() => notifications.Notifications.Where(n => n.UserId == nobody).ExecuteDeleteAsync(), CancellationToken.None);
+
+            using (var check = factory.Services.CreateScope())
+            {
+                Assert.Null((await FindAsync(check.ServiceProvider.GetRequiredService<OutboxDbContext>(), name)).ProcessedAt);
+            }
+
+            await batch.CompleteAsync(CancellationToken.None);
+        }
+
+        Assert.Equal(1, OutboxApiFactory.CountingHandler.Calls[name]);
     }
 
     [Fact]

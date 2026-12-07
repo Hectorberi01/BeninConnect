@@ -3,7 +3,6 @@ import 'package:beninconnect/core/theme/app_text_styles.dart';
 import 'package:beninconnect/core/theme/theme_context.dart';
 import 'package:beninconnect/shared/widgets/muted_text.dart';
 import 'package:flutter/material.dart';
-import 'package:go_router/go_router.dart';
 
 /// En-tête d'écran : retour, titre, sous-titre et actions.
 class ScreenHeader extends StatelessWidget {
@@ -63,7 +62,6 @@ class ScreenHeader extends StatelessWidget {
     );
   }
 
-  void _defaultBack(BuildContext context) {
-    if (context.canPop()) context.pop();
-  }
+  // maybePop : laisse un PopScope demander confirmation (brouillon).
+  void _defaultBack(BuildContext context) => Navigator.of(context).maybePop();
 }

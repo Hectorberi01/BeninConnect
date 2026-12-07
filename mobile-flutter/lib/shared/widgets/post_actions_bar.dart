@@ -1,5 +1,5 @@
 import 'package:beninconnect/core/theme/theme_context.dart';
-import 'package:beninconnect/features/feed/domain/entities/post.dart';
+import 'package:beninconnect/features/posts/domain/entities/post.dart';
 import 'package:beninconnect/shared/widgets/post_action_button.dart';
 import 'package:flutter/material.dart';
 
@@ -9,6 +9,7 @@ class PostActionsBar extends StatelessWidget {
     super.key,
     required this.post,
     required this.isLiked,
+    required this.isSaved,
     required this.onLike,
     required this.onComment,
     required this.onShare,
@@ -18,6 +19,7 @@ class PostActionsBar extends StatelessWidget {
 
   final Post post;
   final bool isLiked;
+  final bool isSaved;
   final VoidCallback onLike;
   final VoidCallback onComment;
   final VoidCallback onShare;
@@ -54,7 +56,12 @@ class PostActionsBar extends StatelessWidget {
           ),
           PostActionButton(icon: Icons.send_outlined, semanticLabel: 'Envoyer à un membre', onTap: onSend),
           const Spacer(),
-          PostActionButton(icon: Icons.bookmark_border, semanticLabel: 'Enregistrer', onTap: onSave),
+          PostActionButton(
+            icon: isSaved ? Icons.bookmark : Icons.bookmark_border,
+            color: isSaved ? colors.primary : null,
+            semanticLabel: isSaved ? 'Retirer des enregistrements' : 'Enregistrer',
+            onTap: onSave,
+          ),
         ],
       ),
     );

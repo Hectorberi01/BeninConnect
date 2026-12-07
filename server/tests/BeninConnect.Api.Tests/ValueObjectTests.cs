@@ -11,7 +11,7 @@ public sealed class ValueObjectTests
         var price = Money.Of(12.345m, " eur ");
         Assert.Equal(12.35m, price.Amount);
         Assert.Equal("EUR", price.Currency);
-        Assert.Equal(Money.Of(24.69m, "EUR"), price * 2);
+        Assert.Equal(Money.Of(24.70m, "EUR"), price * 2);
         Assert.True(Money.Of(5, "EUR") < price);
 
         Assert.Throws<DomainException>(() => price + Money.Of(1, "XOF"));

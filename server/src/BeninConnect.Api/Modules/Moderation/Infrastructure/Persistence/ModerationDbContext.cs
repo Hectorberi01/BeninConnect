@@ -22,7 +22,7 @@ public sealed class ModerationDbContext(DbContextOptions<ModerationDbContext> op
             e.HasKey(x => x.Id);
             e.Property(x => x.Id).ValueGeneratedNever();
             e.Property(x => x.Details).HasMaxLength(Report.MaxDetails);
-            e.Property(x => x.Resolution).HasMaxLength(500);
+            e.Property(x => x.Resolution).HasMaxLength(Report.MaxResolution);
             e.HasIndex(x => new { x.Status, x.CreatedAt });
             e.HasIndex(x => new { x.TargetType, x.TargetId });
             e.HasIndex(x => x.ReporterId);

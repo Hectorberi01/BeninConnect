@@ -11,12 +11,6 @@ using BeninConnect.Shared.Infrastructure;
 
 namespace BeninConnect.Modules.Jobs.Api;
 
-public sealed record JobSourceRequest(bool IsEnabled, int ImportIntervalMinutes, string? ClientId, IReadOnlyList<JobSearchDefinition>? Searches);
-
-public sealed record SecretRequest(string? Secret);
-
-public sealed record JobSettingsRequest(IReadOnlyList<string> AlertKeywords, int ReportThreshold);
-
 /// <summary>Rubrique Emploi : offres importées d'API externes (France Travail, ReliefWeb…), candidature chez la source.</summary>
 public sealed class JobsModule : IModule
 {

@@ -1,6 +1,6 @@
 import 'package:beninconnect/core/pagination/paged.dart';
-import 'package:beninconnect/features/feed/data/models/post_model.dart';
-import 'package:beninconnect/features/feed/domain/entities/post.dart';
+import 'package:beninconnect/features/posts/data/models/post_model.dart';
+import 'package:beninconnect/features/posts/domain/entities/post.dart';
 
 /// Conversion JSON → page de publications ({ items, totalCount, skip }).
 abstract final class PostPageModel {

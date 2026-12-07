@@ -11,6 +11,7 @@ public static class OutboxSetup
     {
         services.AddModuleDbContext<OutboxDbContext>(config, "Outbox", OutboxDbContext.SchemaName);
         services.AddSingleton(new OutboxDatabase(ModuleRegistration.ConnectionString(config, "Outbox")));
+        services.AddSingleton(new OutboxOrdering(config.GetValue<bool>("Outbox:StrictOrdering")));
         services.AddScoped<OutboxBatch>();
         services.AddScoped<IEventBatch>(sp => sp.GetRequiredService<OutboxBatch>());
         services.AddScoped<IEventBus, OutboxEventBus>();

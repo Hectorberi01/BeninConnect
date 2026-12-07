@@ -32,8 +32,8 @@ public sealed class MediaModule : IModule, IModulePipeline
         services.AddKeyedScoped<IScheduledTask, MediaOrphansTask>(MediaTasks.Orphans);
         if (media.IsS3)
         {
-            services.AddSingleton<IMediaStorage>(S3MediaStorage.Create(media.S3));
-            services.AddSingleton(new AttachmentStore(S3MediaStorage.CreatePrivate(media.S3), formats));
+            services.AddSingleton(sp => S3MediaStorage.Create(media.S3, sp.GetRequiredService<TimeProvider>()));
+            services.AddSingleton(sp => new AttachmentStore(S3MediaStorage.CreatePrivate(media.S3, sp.GetRequiredService<TimeProvider>()), formats));
             return;
         }
 
